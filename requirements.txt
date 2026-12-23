@@ -1,6 +1,6 @@
 Django>=5.2,<6.1
 packaging>=24
-# Production (optional):
-# gunicorn>=23        # Linux WSGI server
-# waitress>=3         # Windows WSGI server
-# psycopg[binary]>=3  # when HUB_DB_ENGINE=postgres
+mysqlclient>=2.2.1
+# Production WSGI server (optional):
+# gunicorn>=23        # Linux
+# waitress>=3         # Windows

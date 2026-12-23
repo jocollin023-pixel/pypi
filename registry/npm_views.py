@@ -17,8 +17,7 @@ from tokens.auth import authenticate_request
 from tokens.models import APIToken
 
 from .models import NODE, Package, PackageFile, Repository, normalize_name
-from . import upstream
-from .services import PublishError, check_read, publish_npm, serve_package_file, serve_proxied_tarball
+from .services import PublishError, check_read, publish_npm, serve_package_file
 from .versioning import latest, sort_versions
 
 
@@ -43,16 +42,6 @@ def _iso(dt):
 
 def _get_package(repository, name):
     return Package.objects.filter(repository=repository, normalized_name=normalize_name(NODE, name)).first()
-
-
-def upstream_packument(request, repository, name):
-    """Rewritten upstream document for a name not hosted here, or None. Raises UpstreamError."""
-    doc = upstream.fetch_packument(repository, name)
-    if doc is None:
-        return None
-    base = _base_url(request)
-    return upstream.rewrite_packument(
-        doc, lambda fn: base + reverse("npm:tarball", args=[repository.slug, name, fn]))
 
 
 def build_packument(request, repository, package):
@@ -94,6 +83,9 @@ def build_packument(request, repository, package):
 
 def root(request, repo):
     repository = _repo(repo)
+    decision = check_read(authenticate_request(request), repository)
+    if not decision.allowed:
+        return _error(decision.message, decision.status)
     return JsonResponse({
         "db_name": repository.slug,
         "doc_count": repository.packages.count(),
@@ -186,11 +178,7 @@ def package_document(request, repo, name):
             return _error(decision.message, decision.status)
         package = _get_package(repository, name)
         if package is None:
-            try:
-                doc = upstream_packument(request, repository, name)
-            except upstream.UpstreamError as exc:
-                return _error(f"Not hosted here and {exc}", 502)
-            return JsonResponse(doc) if doc else _error("Not found", 404)
+            return _error("Not found: this hub only serves packages that have been imported into it.", 404)
         return JsonResponse(build_packument(request, repository, package))
 
     if request.method == "PUT":
@@ -228,15 +216,9 @@ def version_document(request, repo, name, version):
     if not decision.allowed:
         return _error(decision.message, decision.status)
     package = _get_package(repository, name)
-    if package is not None:
-        doc = build_packument(request, repository, package)
-    else:
-        try:
-            doc = upstream_packument(request, repository, name)
-        except upstream.UpstreamError as exc:
-            return _error(str(exc), 502)
-        if not doc:
-            return _error("Not found", 404)
+    if package is None:
+        return _error("Not found", 404)
+    doc = build_packument(request, repository, package)
     version = (doc.get("dist-tags") or {}).get(version, version)
     if version not in (doc.get("versions") or {}):
         return _error("Version not found", 404)
@@ -248,16 +230,7 @@ def tarball(request, repo, name, filename):
     package = _get_package(repository, name)
     identity = authenticate_request(request)
     if package is None:
-        # Locally hosted names never fall through to upstream (dependency-confusion protection).
-        try:
-            doc = upstream.fetch_packument(repository, name)
-        except upstream.UpstreamError as exc:
-            return _error(str(exc), 502)
-        version, url = upstream.find_tarball(doc or {}, filename)
-        if url is None:
-            return _error("Tarball not found", 404)
-        resp, decision = serve_proxied_tarball(request, identity, repository, name, version, filename, url)
-        return resp if resp is not None else _error(decision.message, decision.status)
+        return _error("Not found", 404)
     pf = (PackageFile.objects.select_related("version__package__repository")
           .filter(version__package=package, filename=filename).first())
     if pf is None:

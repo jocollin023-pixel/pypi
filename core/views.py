@@ -3,6 +3,7 @@ from django.db.models import Sum
 from django.http import JsonResponse
 from django.shortcuts import render
 
+from core.models import SiteSettings
 from forum.models import Topic
 from registry.models import NODE, PYTHON, Package, PackageVersion, Repository
 from registry.permissions import can_read_repository
@@ -62,6 +63,8 @@ def api_repositories(request):
     identity = authenticate_request(request)
     if identity.error:
         return JsonResponse({"error": identity.error}, status=401)
+    if identity.user is None and SiteSettings.get().login_required:
+        return JsonResponse({"error": "Authentication is required: use an API token."}, status=401)
     base = base_url(request)
     data = []
     for r in Repository.objects.all():

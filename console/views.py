@@ -1,5 +1,5 @@
 import csv
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from functools import wraps
 
 from django.contrib import messages
@@ -23,8 +23,8 @@ from registry.models import (NODE, PYTHON, ImportJob, Package, PackageFile, Pack
 from registry.views import daily_series
 from tokens.models import APIToken
 
-from .forms import (BlockIPForm, CreateUserForm, ImportUploadForm, ImportUpstreamForm, IssueTokenForm, MemberForm,
-                    RepositoryForm, SiteSettingsForm)
+from .forms import (BlockIPForm, CreateUserForm, ImportUploadForm, IssueTokenForm, MemberForm, RepositoryForm,
+                    SiteSettingsForm)
 
 
 def staff_required(view):
@@ -581,10 +581,11 @@ def _filtered_audit(params):
         qs = qs.filter(success=params["success"] == "1")
     start = parse_date(params.get("from") or "")
     end = parse_date(params.get("to") or "")
+    # Datetime ranges instead of __date lookups: no database-side time-zone conversion needed.
     if start:
-        qs = qs.filter(created_at__date__gte=start)
+        qs = qs.filter(created_at__gte=timezone.make_aware(datetime.combine(start, time.min)))
     if end:
-        qs = qs.filter(created_at__date__lte=end)
+        qs = qs.filter(created_at__lt=timezone.make_aware(datetime.combine(end + timedelta(days=1), time.min)))
     return qs
 
 
@@ -630,39 +631,20 @@ def audit_export(request):
 
 @staff_required
 def import_packages(request):
-    upstream_form = ImportUpstreamForm(prefix="up")
     upload_form = ImportUploadForm(prefix="file")
     if request.method == "POST":
-        kind = request.POST.get("kind")
-        if kind == "upstream":
-            upstream_form = ImportUpstreamForm(request.POST, prefix="up")
-            if upstream_form.is_valid():
-                repo = upstream_form.cleaned_data["repository"]
-                specs = [s.strip() for s in upstream_form.cleaned_data["names"].splitlines()
-                         if s.strip() and not s.strip().startswith("#")]
-                job = ImportJob.objects.create(
-                    source=ImportJob.SOURCE_PYPI if repo.is_python else ImportJob.SOURCE_NPM,
-                    repository=repo, query="\n".join(specs), created_by=request.user)
-                if repo.is_python:
-                    importers.run_pypi_import(job, specs, upstream_form.cleaned_data["mode"], request.user, request)
-                else:
-                    importers.run_npm_import(job, specs, upstream_form.cleaned_data["mode"], request.user, request)
-                _report(request, job)
-                return redirect("console:import_job", pk=job.pk)
-        elif kind == "upload":
-            upload_form = ImportUploadForm(request.POST, prefix="file")
-            files = request.FILES.getlist("files")
-            if upload_form.is_valid() and files:
-                repo = upload_form.cleaned_data["repository"]
-                job = ImportJob.objects.create(source=ImportJob.SOURCE_UPLOAD, repository=repo,
-                                               query="\n".join(f.name for f in files), created_by=request.user)
-                importers.run_upload_import(job, files, request.user, request)
-                _report(request, job)
-                return redirect("console:import_job", pk=job.pk)
-            messages.error(request, "Choose a repository and at least one file.")
+        upload_form = ImportUploadForm(request.POST, prefix="file")
+        files = request.FILES.getlist("files")
+        if upload_form.is_valid() and files:
+            repo = upload_form.cleaned_data["repository"]
+            job = ImportJob.objects.create(source=ImportJob.SOURCE_UPLOAD, repository=repo,
+                                           query="\n".join(f.name for f in files), created_by=request.user)
+            importers.run_upload_import(job, files, request.user, request)
+            _report(request, job)
+            return redirect("console:import_job", pk=job.pk)
+        messages.error(request, "Choose a repository and at least one file.")
     jobs = ImportJob.objects.select_related("repository", "created_by")[:30]
-    return render(request, "console/import.html", {"upstream_form": upstream_form, "upload_form": upload_form,
-                                                   "jobs": jobs})
+    return render(request, "console/import.html", {"upload_form": upload_form, "jobs": jobs})
 
 
 def _report(request, job):

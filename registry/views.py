@@ -1,11 +1,12 @@
 from datetime import timedelta
+from datetime import timezone as dt_timezone
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
-from django.db.models.functions import TruncDate
+from django.db.models.functions import TruncHour
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -27,11 +28,20 @@ def visible_repositories(request):
 
 
 def daily_series(qs, days=30):
-    """[{'day': date, 'count': n, 'pct': 0-100}] for the last `days` days."""
-    start = (timezone.now() - timedelta(days=days - 1)).replace(hour=0, minute=0, second=0, microsecond=0)
-    rows = (qs.filter(created_at__gte=start).annotate(day=TruncDate("created_at"))
-            .values("day").annotate(n=Count("id")))
-    counts = {r["day"]: r["n"] for r in rows}
+    """[{'day': date, 'count': n, 'pct': 0-100}] for the last `days` days (in TIME_ZONE).
+
+    Groups by UTC hour in the database and maps hours to local days in Python, so no database-side
+    time-zone conversion is needed (MySQL returns NULL for CONVERT_TZ without its tz tables loaded).
+    """
+    start = timezone.localtime() - timedelta(days=days - 1)
+    start = start.replace(hour=0, minute=0, second=0, microsecond=0)
+    rows = (qs.filter(created_at__gte=start).order_by()
+            .annotate(hour=TruncHour("created_at", tzinfo=dt_timezone.utc))
+            .values("hour").annotate(n=Count("id")))
+    counts = {}
+    for r in rows:
+        day = timezone.localtime(r["hour"]).date()
+        counts[day] = counts.get(day, 0) + r["n"]
     series = []
     peak = max(counts.values(), default=0) or 1
     for i in range(days):

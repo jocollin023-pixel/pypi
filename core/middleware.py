@@ -1,10 +1,11 @@
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout
+from django.contrib.auth.views import redirect_to_login
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect
 
-from .models import BlockedIP
+from .models import BlockedIP, SiteSettings
 
 
 def get_client_ip(request):
@@ -42,6 +43,29 @@ class IPBlockMiddleware:
                 status=403,
                 content_type="text/plain",
             )
+        return self.get_response(request)
+
+
+class LoginRequiredMiddleware:
+    """When the admins set access to 'private', every web page requires login.
+
+    Registry/API endpoints are excluded here because they authenticate with API tokens and answer
+    401 themselves (see registry.services.check_read / check_download).
+    """
+
+    OPEN_PREFIXES = (
+        "/accounts/login/", "/accounts/register/", "/accounts/password-reset/", "/accounts/reset/",
+        "/pypi/", "/npm/", "/api/", "/manage/health/", "/django-admin/",
+    )
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if not request.user.is_authenticated and not request.path.startswith(self.OPEN_PREFIXES):
+            static = settings.STATIC_URL if settings.STATIC_URL.startswith("/") else "/" + settings.STATIC_URL
+            if not request.path.startswith(static) and SiteSettings.get().login_required:
+                return redirect_to_login(request.get_full_path(), settings.LOGIN_URL)
         return self.get_response(request)
 
 

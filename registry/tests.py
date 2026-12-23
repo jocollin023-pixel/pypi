@@ -216,54 +216,6 @@ class NpmRegistryTests(HubTestCase):
         self.assertEqual(r.json()["total"], 1)
 
 
-class NpmUpstreamProxyTests(HubTestCase):
-    UPSTREAM_DOC = {"name": "is-number", "dist-tags": {"latest": "7.0.0"},
-                    "versions": {"7.0.0": {"name": "is-number", "version": "7.0.0", "dist": {
-                        "tarball": "https://registry.npmjs.org/is-number/-/is-number-7.0.0.tgz", "shasum": "x"}}}}
-
-    def setUp(self):
-        super().setUp()
-        self.npm.upstream_url = "https://registry.npmjs.org"
-        self.npm.save()
-
-    def test_proxy_document_and_tarball(self):
-        from unittest import mock
-
-        class FakeResp(io.BytesIO):
-            headers = {"Content-Length": "4"}
-
-        with mock.patch("registry.upstream.fetch_packument", return_value=self.UPSTREAM_DOC), \
-                mock.patch("registry.upstream.open_tarball", return_value=FakeResp(b"tgz!")) as opened:
-            doc = self.client.get("/npm/npm/is-number").json()
-            url = doc["versions"]["7.0.0"]["dist"]["tarball"]
-            self.assertEqual(url, "http://testserver/npm/npm/is-number/-/is-number-7.0.0.tgz")
-            r = self.client.get("/npm/npm/is-number/-/is-number-7.0.0.tgz")
-            self.assertEqual(b"".join(r.streaming_content), b"tgz!")
-            opened.assert_called_once_with("https://registry.npmjs.org/is-number/-/is-number-7.0.0.tgz")
-            ev = AuditEvent.objects.get(action="download", package_name="is-number")
-            self.assertTrue(ev.extra.get("proxied"))
-            # download rules still apply to proxied packages
-            s = SiteSettings.get()
-            s.global_download_block = True
-            s.save()
-            self.assertEqual(self.client.get("/npm/npm/is-number/-/is-number-7.0.0.tgz").status_code, 403)
-
-    def test_local_package_shadows_upstream(self):
-        from unittest import mock
-        manifest, tgz = make_npm_tgz(name="is-number", version="1.0.0")
-        self.npm_publish(self.alice_publish, manifest, tgz)
-        with mock.patch("registry.upstream.fetch_packument", return_value=self.UPSTREAM_DOC) as up:
-            doc = self.client.get("/npm/npm/is-number").json()
-            self.assertEqual(list(doc["versions"]), ["1.0.0"])
-            self.assertEqual(self.client.get("/npm/npm/is-number/-/is-number-7.0.0.tgz").status_code, 404)
-            up.assert_not_called()
-
-    def test_proxy_disabled(self):
-        self.npm.upstream_url = ""
-        self.npm.save()
-        self.assertEqual(self.client.get("/npm/npm/is-number").status_code, 404)
-
-
 class DownloadControlTests(HubTestCase):
     def setUp(self):
         super().setUp()
@@ -299,12 +251,42 @@ class DownloadControlTests(HubTestCase):
         BlockedIP.objects.create(network="127.0.0.1", scope="all")
         self.assertEqual(self.client.get("/").status_code, 403)
 
-    def test_anonymous_downloads_off(self):
+    def test_access_mode_downloads(self):
         s = SiteSettings.get()
-        s.anonymous_downloads = False
+        s.access_mode = SiteSettings.ACCESS_DOWNLOADS
         s.save()
         self.assertEqual(self.client.get(self.url).status_code, 401)
         self.assertEqual(self.client.get(self.url, HTTP_AUTHORIZATION=basic(self.alice_read)).status_code, 200)
+        self.assertEqual(self.client.get("/pypi/pypi/simple/demo-pkg/").status_code, 200)  # browsing stays open
+        self.assertEqual(self.client.get("/p/pypi/demo-pkg/").status_code, 200)
+
+    def test_access_mode_private(self):
+        s = SiteSettings.get()
+        s.access_mode = SiteSettings.ACCESS_PRIVATE
+        s.save()
+        # web pages redirect to login; auth pages stay reachable
+        for url in ["/", "/packages/", "/p/pypi/demo-pkg/", "/forum/", "/docs/"]:
+            r = self.client.get(url)
+            self.assertEqual(r.status_code, 302, url)
+            self.assertTrue(r["Location"].startswith("/accounts/login/"), url)
+        for url in ["/accounts/login/", "/accounts/register/", "/accounts/password-reset/"]:
+            self.assertEqual(self.client.get(url).status_code, 200, url)
+        # registry + API need a token
+        self.assertEqual(self.client.get("/pypi/pypi/simple/").status_code, 401)
+        self.assertEqual(self.client.get("/npm/npm/anything").status_code, 401)
+        self.assertEqual(self.client.get("/api/v1/repositories/").status_code, 401)
+        self.assertEqual(self.client.get(self.url).status_code, 401)
+        auth = {"HTTP_AUTHORIZATION": basic(self.alice_read)}
+        self.assertEqual(self.client.get("/pypi/pypi/simple/demo-pkg/", **auth).status_code, 200)
+        self.assertEqual(self.client.get(self.url, **auth).status_code, 200)
+        # logged-in users browse normally
+        self.client.login(username="bob", password="bob-pass-123")
+        self.assertEqual(self.client.get("/p/pypi/demo-pkg/").status_code, 200)
+
+    def test_offline_unknown_npm_package_is_404(self):
+        r = self.client.get("/npm/npm/express")
+        self.assertEqual(r.status_code, 404)
+        self.assertIn("imported", r.json()["error"])
 
     def test_traffic_alert_and_auto_block(self):
         s = SiteSettings.get()

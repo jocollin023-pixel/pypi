@@ -32,12 +32,6 @@ class Repository(models.Model):
         default=True, help_text="Any registered user may publish new package names."
     )
     quota_mb = models.PositiveIntegerField(null=True, blank=True, help_text="Storage quota (empty = unlimited).")
-    upstream_url = models.URLField(
-        blank=True,
-        help_text="npm only: proxy packages that are not hosted here from this registry (e.g. "
-                  "https://registry.npmjs.org). Tarballs stream through the hub, so access rules, audit and "
-                  "traffic monitoring still apply. Locally hosted names always take precedence. Empty = off.",
-    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

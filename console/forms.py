@@ -16,7 +16,7 @@ class RepositoryForm(forms.ModelForm):
     class Meta:
         model = Repository
         fields = ("name", "slug", "ecosystem", "description", "is_private", "allow_uploads", "allow_downloads",
-                  "open_publishing", "quota_mb", "upstream_url")
+                  "open_publishing", "quota_mb")
         widgets = {"description": forms.Textarea(attrs={"rows": 3})}
 
 
@@ -47,14 +47,6 @@ class CreateUserForm(forms.Form):
     email = forms.EmailField()
     password = forms.CharField(widget=forms.PasswordInput, min_length=8)
     is_staff = forms.BooleanField(required=False, label="Administrator")
-
-
-class ImportUpstreamForm(forms.Form):
-    MODE_CHOICES = [("latest", "Latest version"), ("all", "All versions (newest 20)")]
-    repository = forms.ModelChoiceField(queryset=Repository.objects.all())
-    names = forms.CharField(widget=forms.Textarea(attrs={"rows": 6, "placeholder": "requests\nflask==3.0.0\n\nlodash\n@types/node@20.11.0"}),
-                            help_text="One package per line. Pin with name==1.2 (Python) or name@1.2 (npm).")
-    mode = forms.ChoiceField(choices=MODE_CHOICES)
 
 
 class ImportUploadForm(forms.Form):

@@ -336,6 +336,8 @@ class Decision:
 def check_read(identity, repository):
     if identity.error:
         return Decision(False, 401, identity.error)
+    if identity.user is None and SiteSettings.get().login_required:
+        return Decision(False, 401, "Authentication is required: use an API token.")
     if not can_read_repository(identity, repository):
         if identity.user is None:
             return Decision(False, 401, "Authentication required for this repository.")
@@ -344,7 +346,7 @@ def check_read(identity, repository):
 
 
 def check_download(request, identity, package=None, repository=None):
-    """Download policy. `package` is None for packages proxied from an upstream registry."""
+    """Download policy for a hosted package (or a repository when `package` is None)."""
     repository = repository or package.repository
     site = SiteSettings.get()
     if site.global_download_block:
@@ -353,7 +355,7 @@ def check_download(request, identity, package=None, repository=None):
         return Decision(False, 403, "Downloads from your IP address have been blocked.")
     if identity.error:
         return Decision(False, 401, identity.error)
-    if identity.user is None and not site.anonymous_downloads:
+    if identity.user is None and site.download_login_required:
         return Decision(False, 401, "Authentication is required to download packages.")
     if identity.user is not None and identity.user.download_blocked:
         return Decision(False, 403, "Downloads have been disabled for your account.")
@@ -396,39 +398,6 @@ def serve_package_file(request, identity, pf):
         content_type = "application/zip"
     resp = FileResponse(handle, as_attachment=True, filename=pf.filename, content_type=content_type)
     resp["X-Checksum-Sha256"] = pf.sha256
-    return resp, decision
-
-
-def serve_proxied_tarball(request, identity, repository, name, version, filename, upstream_url):
-    """Stream an upstream npm tarball through the hub with the same checks/audit as hosted files."""
-    from django.http import StreamingHttpResponse
-
-    from .upstream import UpstreamError, open_tarball
-
-    decision = check_download(request, identity, repository=repository)
-    common = dict(request=request, user=identity.user, repository=repository, package_name=name,
-                  version=version, filename=filename, via_token=identity.via_token, proxied=True)
-    if not decision.allowed:
-        log_event(AuditEvent.DOWNLOAD_DENIED, success=False, message=decision.message, **common)
-        return None, decision
-    try:
-        upstream = open_tarball(upstream_url)
-    except UpstreamError as exc:
-        return None, Decision(False, 502, str(exc))
-    log_event(AuditEvent.DOWNLOAD, message="proxied from upstream", **common)
-    check_traffic(getattr(request, "client_ip", None), identity.user)
-
-    def chunks():
-        try:
-            for chunk in iter(lambda: upstream.read(64 * 1024), b""):
-                yield chunk
-        finally:
-            upstream.close()
-
-    resp = StreamingHttpResponse(chunks(), content_type="application/octet-stream")
-    length = upstream.headers.get("Content-Length")
-    if length:
-        resp["Content-Length"] = length
     return resp, decision
 
 

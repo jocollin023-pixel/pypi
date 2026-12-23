@@ -1,15 +1,32 @@
 # Python & Node Hub
 
-A self-hosted package server for **Python** (wheels and sdists, used with pip and twine) and **Node.js**
-(npm packages). It is built with Django and server-rendered templates, with no React or other SPA
-framework.
+A self-hosted, **offline** package server for **Python** (wheels and sdists, used with pip and twine)
+and **Node.js** (npm packages). It is built with Django, server-rendered templates and MySQL, with no
+React or other SPA framework.
+
+The hub never connects to pypi.org or npmjs.com. It serves only packages that have been uploaded or
+imported into it. Packages from the public registries are brought in with the separate import tool,
+which runs on a machine with internet access (see below).
 
 ## Quick start
+
+Requires **MySQL 8.0.11+** (8.4 LTS recommended). Create the database and a user:
+
+```sql
+CREATE DATABASE pynodehub CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'pynodehub'@'localhost' IDENTIFIED BY 'choose-a-password';
+GRANT ALL PRIVILEGES ON pynodehub.* TO 'pynodehub'@'localhost';
+-- only needed to run the test suite (Django creates and drops test_pynodehub):
+GRANT ALL PRIVILEGES ON test_pynodehub.* TO 'pynodehub'@'localhost';
+```
+
+Then:
 
 ```bash
 python -m venv .venv
 .venv\Scripts\activate            # Linux/macOS: source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt   # includes mysqlclient (prebuilt wheels on Windows)
+set HUB_DB_PASSWORD=choose-a-password      # Linux/macOS: export HUB_DB_PASSWORD=...
 python manage.py migrate          # also creates the "pypi" and "npm" repositories + forum categories
 python manage.py createsuperuser
 python manage.py runserver 0.0.0.0:8000
@@ -18,13 +35,13 @@ python manage.py runserver 0.0.0.0:8000
 Then open http://localhost:8000. Log in, go to **API tokens**, create a token, and follow **Docs**
 (`/docs/`), which shows copy-paste pip/twine/npm configuration for your server.
 
-Run the tests with `python manage.py test registry`.
+Run the tests with `python manage.py test registry` (this needs the `test_pynodehub` grant above).
 
 ## Client configuration (summary)
 
 | Tool | Setting |
 |---|---|
-| pip | `--index-url http://HOST/pypi/pypi/simple/` (private repos: `https://__token__:<TOKEN>@HOST/pypi/<repo>/simple/`) |
+| pip | `--index-url http://HOST/pypi/pypi/simple/` (when authentication is required: `https://__token__:<TOKEN>@HOST/pypi/<repo>/simple/`). Don't add `--extra-index-url`. |
 | twine | `--repository-url http://HOST/pypi/pypi/legacy/ -u __token__ -p <TOKEN>` |
 | npm | `.npmrc`: `registry=http://HOST/npm/npm/` and `//HOST/npm/npm/:_authToken=<TOKEN>` |
 | npm login | `npm login --auth-type=legacy --registry http://HOST/npm/npm/` (issues a 1-year publish token) |
@@ -35,6 +52,10 @@ Tested against real clients: twine 7, pip 25, npm 11 (publish, install, scoped p
 ## Features
 
 **Users and authentication**
+* **Admins choose whether authentication is required** (Admin → Settings → Authentication):
+  *Public* (anyone can browse and download), *Login required to download* (browsing stays public), or
+  *Login required for everything* (web pages redirect to login; pip and npm need an API token).
+  Private repositories always require authentication.
 * Registration (can be closed), login, logout, password change, and password reset by email.
 * Account suspension with a reason. A suspended user's sessions are ended and their tokens stop working.
   Logins are refused after too many failures from one IP.
@@ -48,12 +69,9 @@ Tested against real clients: twine 7, pip 25, npm 11 (publish, install, scoped p
   file itself.
 * npm: package documents, tarballs, `npm publish` (including scoped packages and dist-tags), legacy
   login, `whoami`, `ping`, and `search`.
-* **Upstream proxy (npm):** a package that is not hosted on the hub is read from `registry.npmjs.org`,
-  so `npm install` works for projects with public dependencies. Proxied tarballs stream through the hub,
-  so download blocks, the audit log and traffic monitoring apply to them too. A package hosted on the
-  hub always takes precedence over the upstream one with the same name (protection against dependency
-  confusion). Turn it off per repository by clearing "Upstream URL". For Python, use pip's
-  `--extra-index-url` as the fallback instead.
+* **Offline only:** a package that hasn't been imported returns 404, and nothing is fetched from the
+  internet. Every dependency of a package must be imported as well. `hub_import.py fetch --deps` collects
+  whole dependency trees.
 * Multiple repositories per ecosystem. Each can be public or private, has its own upload, download and
   open-publishing switches and storage quota, and its own member roles (read, write, admin).
 * Package maintainers (owner or maintainer), yank/deprecate, deleting files, versions or whole packages,
@@ -75,12 +93,10 @@ related forum topics.
 * **IP blocks:** a single IP or a CIDR range, for the whole site or for downloads only, permanent or
   with an expiry.
 * **Download prevention** at every level: global switch, per repository, per package (bulk action on a
-  selection or on everything matching a filter), per user, and per IP. Anonymous downloads can be
-  turned off.
+  selection or on everything matching a filter), per user, and per IP.
 * **Users:** search, create, suspend or reinstate, toggle admin rights, block a user's downloads, reset
   a password, issue or revoke tokens, and see the user's IPs and activity.
-* Pages for all tokens, repositories (members and quotas), storage, and import (from PyPI or npm by
-  name, or file upload).
+* Pages for all tokens, repositories (members and quotas), storage, and import (upload package files).
 * **Audit log:** logins, failures, token events, uploads, rejected uploads, downloads, denied downloads
   and every admin action. Filterable and exportable to CSV.
 * Raw database admin at `/django-admin/`.
@@ -88,14 +104,18 @@ related forum topics.
 **Forum:** categories (Announcements is staff-only), topics that can be linked to a package, replies,
 editing, removal, and pin/lock by staff.
 
-## Import tool (runs outside the site)
+## Getting packages in: the offline import tool
 
-`tools/hub-import/hub_import.py` uses only the Python standard library. It fetches from PyPI or npm into
-a bundle folder (optionally with the full dependency tree) and pushes folders to the hub with an API
-token, so it also works for air-gapped networks. See [tools/hub-import/README.md](tools/hub-import/README.md).
+`tools/hub-import/hub_import.py` uses only the Python standard library and runs **outside** the site:
 
-On the server you can also run:
-`python manage.py import_packages --repo pypi --dir /path/to/files` (or `--pypi NAME...` / `--npm NAME...`).
+1. On a machine with internet access, `fetch` packages from PyPI or npm into a bundle folder,
+   optionally with the full dependency tree.
+2. Carry the folder into the hub's network.
+3. `push` it to the hub with an API token, or import it on the server with
+   `python manage.py import_packages --repo pypi --dir D:\bundle\python` (and `--repo npm --dir ...\npm`).
+
+Admins can also upload files on **Admin → Import packages**. See
+[tools/hub-import/README.md](tools/hub-import/README.md).
 
 ## Configuration
 
@@ -110,18 +130,23 @@ Settings come from environment variables:
 | `HUB_PUBLIC_BASE_URL` | request host | Absolute base for npm tarball URLs behind a proxy |
 | `HUB_TRUST_X_FORWARDED_FOR` | `false` | Use the client IP from the proxy header (needed for IP blocking behind nginx and similar) |
 | `HUB_STORAGE_DIR` | `./media` | Where package files are stored |
-| `HUB_DB_ENGINE` | `sqlite` | `postgres` + `HUB_DB_NAME/USER/PASSWORD/HOST/PORT` |
+| `HUB_DB_NAME` / `HUB_DB_USER` | `pynodehub` | MySQL database and user |
+| `HUB_DB_PASSWORD` | – | MySQL password |
+| `HUB_DB_HOST` / `HUB_DB_PORT` | `127.0.0.1` / `3306` | MySQL server |
+| `HUB_DB_CONN_MAX_AGE` | `60` | Seconds to keep database connections open |
+| `HUB_TIME_ZONE` | `UTC` | Display time zone. Any zone works; MySQL's time-zone tables are not needed |
 | `HUB_EMAIL_BACKEND`, `HUB_EMAIL_HOST`, … | console | Password-reset mail (default prints mail to the console) |
 | `HUB_NPM_MAX_PUBLISH_MB` | 300 | Max `npm publish` body |
 
-Runtime settings (registration, download switches, monitoring thresholds, auto-block, upload size) are
-edited at **Admin → Settings**.
+Runtime settings (authentication requirement, registration, download switches, monitoring thresholds,
+auto-block, upload size) are edited at **Admin → Settings**.
 
 ### Production notes
 * Run behind a reverse proxy (nginx, IIS) with a WSGI server (`gunicorn hub.wsgi` / `waitress-serve hub.wsgi:application`).
 * `python manage.py collectstatic` and serve `staticfiles/` at `/static/`. Do **not** serve the storage
   directory directly: downloads must go through the app so access rules and the audit log apply.
-* Use PostgreSQL for multi-user load. Schedule `python manage.py prune_audit --days 365 --downloads-days 90`
+* Back up the MySQL database **and** the storage directory together: the database holds metadata, the
+  storage directory holds the package files. Schedule `python manage.py prune_audit --days 365 --downloads-days 90`
   to keep the audit table bounded.
 * The default cache is per-process. With several workers, an IP block or settings change can take up to
   ~30 seconds to reach every worker. Configure a shared cache (Redis or Memcached) in
@@ -131,11 +156,11 @@ edited at **Admin → Settings**.
 
 ```
 hub/        settings, root URLs
-core/       site settings, IP blocks, traffic alerts, middleware, home/docs, JSON API
+core/       site settings (incl. authentication mode), IP blocks, traffic alerts, middleware, home/docs, JSON API
 accounts/   custom User (suspension, download block), auth views, profiles
 tokens/     API tokens + request authentication (Bearer / Basic __token__)
 registry/   repositories, packages, versions, files, dependencies; pip/twine + npm protocol views,
-            web UI, publishing/download services, upstream proxy, importers
+            web UI, publishing/download services, file importer
 audit/      audit events + login signal handlers
 forum/      categories, topics, posts
 console/    admin console (/manage/)

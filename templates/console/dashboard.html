@@ -32,7 +32,7 @@
 <div class="grid two">
   <div class="card flush"><h3>Top packages (7 days)</h3><div class="table-wrap"><table>
     <tr><th>Package</th><th>Repo</th><th class="num">Downloads</th></tr>
-    {% for p in top_packages %}<tr><td>{% if p.package_id %}<a href="{% url 'registry:package_detail' p.repository__slug p.package_name %}">{{ p.package_name }}</a>{% else %}{{ p.package_name }} <span class="badge" title="Streamed from the upstream registry">proxied</span>{% endif %}</td><td>{% include "includes/eco_badge.html" with eco=p.repository__ecosystem %} {{ p.repository__slug }}</td><td class="num">{{ p.n|intcomma }}</td></tr>
+    {% for p in top_packages %}<tr><td>{% if p.package_id %}<a href="{% url 'registry:package_detail' p.repository__slug p.package_name %}">{{ p.package_name }}</a>{% else %}{{ p.package_name }} <span class="badge" title="No longer hosted">deleted</span>{% endif %}</td><td>{% include "includes/eco_badge.html" with eco=p.repository__ecosystem %} {{ p.repository__slug }}</td><td class="num">{{ p.n|intcomma }}</td></tr>
     {% empty %}<tr><td colspan="3" class="empty">No downloads.</td></tr>{% endfor %}
   </table></div></div>
   <div class="card flush"><h3>Top client IPs (24 hours)</h3><div class="table-wrap"><table>

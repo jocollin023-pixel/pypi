@@ -1,29 +1,25 @@
 {% extends "console/base_console.html" %}
 {% block title %}Import packages{% endblock %}
 {% block console %}
-<div class="page-head"><div><h1>Import packages</h1><p>Seed repositories from upstream registries or from files. Imports run in the request — large batches are better done with the command-line tool.</p></div></div>
+<div class="page-head"><div><h1>Import packages</h1><p>This hub is offline: it never downloads from pypi.org or npmjs.com. Packages are imported as files.</p></div></div>
 <div class="grid two">
   <div class="card">
-    <h3>From upstream (pypi.org / npmjs.com)</h3>
-    <form method="post" class="form">{% csrf_token %}<input type="hidden" name="kind" value="upstream">{{ upstream_form.as_div }}<button class="btn primary">Import</button></form>
-  </div>
-  <div class="card">
-    <h3>From files</h3>
-    <form method="post" enctype="multipart/form-data" class="form">{% csrf_token %}<input type="hidden" name="kind" value="upload">{{ upload_form.as_div }}
-      <div><label>Files</label><input type="file" name="files" multiple accept=".whl,.tar.gz,.tgz,.gz"><span class="helptext">.whl / .tar.gz for Python repositories, .tgz for npm repositories. Multiple files allowed.</span></div>
+    <h3>Upload files</h3>
+    <form method="post" enctype="multipart/form-data" class="form">{% csrf_token %}{{ upload_form.as_div }}
+      <div><label>Files</label><input type="file" name="files" multiple accept=".whl,.tar.gz,.tgz,.gz"><span class="helptext">.whl / .tar.gz for Python repositories, .tgz for npm repositories. Multiple files allowed. Files already present are skipped.</span></div>
       <button class="btn primary">Upload &amp; import</button></form>
   </div>
-</div>
-<div class="card">
-  <h3>Offline / bulk import tool</h3>
-  <p>For large imports or air-gapped networks use <code>tools/hub-import/hub_import.py</code> (no dependencies). It runs anywhere, outside this site:</p>
-  <pre># on a machine with internet access
+  <div class="card">
+    <h3>Offline import tool</h3>
+    <p>Use <code>tools/hub-import/hub_import.py</code> (no dependencies) on a machine that has internet access to download packages with their dependencies, carry the folder to this network, and push it:</p>
+    <pre># outside, with internet access
 python hub_import.py fetch pypi -r requirements.txt --deps -o bundle/
-python hub_import.py fetch npm express react@18.2.0 -o bundle/
+python hub_import.py fetch npm express react@18.2.0 --deps -o bundle/
 
-# copy bundle/ to the hub network, then
+# inside, next to the hub
 python hub_import.py push bundle/ --hub {{ request.scheme }}://{{ request.get_host }} --token &lt;ADMIN TOKEN&gt;</pre>
-  <p class="muted">Or on the server itself: <code>python manage.py import_packages --repo pypi --dir /path/to/files</code></p>
+    <p class="muted">Or on the server itself: <code>python manage.py import_packages --repo pypi --dir D:\bundle\python</code></p>
+  </div>
 </div>
 <div class="card flush"><h3>Recent import jobs</h3><div class="table-wrap"><table>
   <tr><th>Started</th><th>Source</th><th>Repository</th><th>By</th><th class="num">Imported</th><th class="num">Skipped</th><th class="num">Failed</th><th>Status</th></tr>

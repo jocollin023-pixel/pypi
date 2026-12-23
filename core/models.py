@@ -26,8 +26,18 @@ class SiteSettings(models.Model):
     download_block_message = models.CharField(
         max_length=200, default="Downloads are temporarily disabled by the administrators."
     )
-    anonymous_downloads = models.BooleanField(
-        default=True, help_text="Allow downloads without logging in or presenting a token."
+    ACCESS_PUBLIC = "public"
+    ACCESS_DOWNLOADS = "downloads"
+    ACCESS_PRIVATE = "private"
+    ACCESS_CHOICES = [
+        (ACCESS_PUBLIC, "Public: anyone can browse and download"),
+        (ACCESS_DOWNLOADS, "Login required to download (browsing stays public)"),
+        (ACCESS_PRIVATE, "Login required for everything (web pages, indexes and downloads)"),
+    ]
+    access_mode = models.CharField(
+        "authentication", max_length=12, choices=ACCESS_CHOICES, default=ACCESS_PUBLIC,
+        help_text="Whether visitors must log in (web) or present an API token (pip / npm). "
+                  "Private repositories always require authentication.",
     )
 
     # Traffic monitoring
@@ -58,6 +68,14 @@ class SiteSettings(models.Model):
         self.pk = 1
         super().save(*args, **kwargs)
         cache.delete(SETTINGS_CACHE_KEY)
+
+    @property
+    def login_required(self):
+        return self.access_mode == self.ACCESS_PRIVATE
+
+    @property
+    def download_login_required(self):
+        return self.access_mode in (self.ACCESS_DOWNLOADS, self.ACCESS_PRIVATE)
 
     @classmethod
     def get(cls):
