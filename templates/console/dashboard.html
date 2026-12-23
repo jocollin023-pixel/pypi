@@ -1,0 +1,51 @@
+{% extends "console/base_console.html" %}{% load humanize %}
+{% block title %}Admin dashboard{% endblock %}
+{% block console %}
+<div class="page-head"><div><h1>Dashboard</h1><p>Traffic and usage at a glance.</p></div>
+  <div class="row">{% if site.global_download_block %}<span class="badge danger">ALL DOWNLOADS BLOCKED</span>{% endif %}{% if site.auto_block %}<span class="badge ok">auto-block on</span>{% else %}<span class="badge">auto-block off</span>{% endif %}<a class="btn" href="{% url 'console:traffic' %}">Live traffic →</a></div></div>
+
+{% if alerts %}
+<div class="callout danger"><strong>{{ alerts|length }} unacknowledged traffic alert{{ alerts|length|pluralize }}.</strong>
+  {% for a in alerts|slice:":3" %}<br>{{ a.created_at|naturaltime }} — <span class="mono">{{ a.ip }}</span>: {{ a.get_kind_display }} ({{ a.count }} / {{ a.threshold }} in {{ a.window_minutes }} min){% if a.auto_blocked %} <span class="badge danger">auto-blocked</span>{% endif %}{% endfor %}
+  <br><a href="{% url 'console:traffic' %}">Review alerts →</a></div>
+{% endif %}
+
+<div class="grid four" style="margin-bottom:18px">
+  <div class="stat"><div class="label">Downloads 24h</div><div class="value">{{ counts.dl_24h|intcomma }}</div><div class="sub">{{ counts.dl_7d|intcomma }} in 7 days</div></div>
+  <div class="stat {% if counts.denied_24h %}warn{% endif %}"><div class="label">Denied 24h</div><div class="value">{{ counts.denied_24h|intcomma }}</div><div class="sub">blocked downloads</div></div>
+  <div class="stat {% if counts.failed_logins_24h > 20 %}danger{% endif %}"><div class="label">Auth failures 24h</div><div class="value">{{ counts.failed_logins_24h|intcomma }}</div><div class="sub">logins + tokens</div></div>
+  <div class="stat"><div class="label">Blocked IPs</div><div class="value">{{ counts.blocked_ips }}</div><div class="sub"><a href="{% url 'console:ip_blocks' %}">manage</a></div></div>
+  <div class="stat py"><div class="label">Python packages</div><div class="value">{{ counts.python|intcomma }}</div></div>
+  <div class="stat node"><div class="label">Node packages</div><div class="value">{{ counts.node|intcomma }}</div></div>
+  <div class="stat"><div class="label">Users</div><div class="value">{{ counts.users|intcomma }}</div><div class="sub">{{ counts.suspended }} suspended · {{ counts.tokens }} active tokens</div></div>
+  <div class="stat"><div class="label">Storage</div><div class="value">{{ counts.storage|filesizeformat }}</div><div class="sub">{{ counts.files|intcomma }} files · {{ counts.versions|intcomma }} versions</div></div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h3>Downloads — last 30 days ({{ counts.dl_30d|intcomma }})</h3><div class="legend"><span style="--c:var(--py)">Python</span><span style="--c:var(--node)">Node</span></div></div>
+  <div class="bars stacked">
+    {% for s in series %}<div class="bar" style="height:100%" title="{{ s.day|date:'M j' }}: {{ s.count }} ({{ s.py }} py / {{ s.node }} node)"><div class="seg-node" style="height:{{ s.node_pct }}%"></div><div class="seg-py" style="height:{{ s.py_pct }}%"></div></div>{% endfor %}
+  </div>
+  <div class="bar-axis"><span>{{ series.0.day|date:"M j" }}</span><span>today</span></div>
+</div>
+
+<div class="grid two">
+  <div class="card flush"><h3>Top packages (7 days)</h3><div class="table-wrap"><table>
+    <tr><th>Package</th><th>Repo</th><th class="num">Downloads</th></tr>
+    {% for p in top_packages %}<tr><td>{% if p.package_id %}<a href="{% url 'registry:package_detail' p.repository__slug p.package_name %}">{{ p.package_name }}</a>{% else %}{{ p.package_name }} <span class="badge" title="Streamed from the upstream registry">proxied</span>{% endif %}</td><td>{% include "includes/eco_badge.html" with eco=p.repository__ecosystem %} {{ p.repository__slug }}</td><td class="num">{{ p.n|intcomma }}</td></tr>
+    {% empty %}<tr><td colspan="3" class="empty">No downloads.</td></tr>{% endfor %}
+  </table></div></div>
+  <div class="card flush"><h3>Top client IPs (24 hours)</h3><div class="table-wrap"><table>
+    <tr><th>IP</th><th class="num">Downloads</th><th class="num">Packages</th><th></th></tr>
+    {% for r in top_ips %}<tr class="{% if r.ip in blocked_set %}blocked{% endif %}"><td class="mono"><a href="{% url 'console:audit' %}?ip={{ r.ip }}">{{ r.ip }}</a></td><td class="num">{{ r.n|intcomma }}</td><td class="num">{{ r.pkgs }}</td>
+      <td class="right">{% if r.ip in blocked_set %}<span class="badge danger">blocked</span>{% else %}<form class="inline" method="post" action="{% url 'console:ip_quick_block' %}" data-confirm="Block downloads from {{ r.ip }}?">{% csrf_token %}<input type="hidden" name="ip" value="{{ r.ip }}"><input type="hidden" name="next" value="{{ request.path }}"><button class="btn small danger">Block</button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="4" class="empty">No traffic.</td></tr>{% endfor %}
+  </table></div></div>
+</div>
+
+<div class="card flush"><h3>Recent uploads</h3><div class="table-wrap"><table>
+  <tr><th>When</th><th>Package</th><th>File</th><th>By</th><th>Kind</th></tr>
+  {% for e in recent_uploads %}<tr><td class="nowrap">{{ e.created_at|naturaltime }}</td><td>{{ e.package_name }} {{ e.version }}</td><td class="mono"><small>{{ e.filename }}</small></td><td>{{ e.actor_name }}</td><td><span class="badge">{{ e.action }}</span></td></tr>
+  {% empty %}<tr><td colspan="5" class="empty">No uploads yet.</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

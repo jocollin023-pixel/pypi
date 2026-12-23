@@ -1,0 +1,53 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ site.site_name }}{% endblock %} · {{ site.site_name }}</title>
+  <link rel="stylesheet" href="{% static 'css/hub.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% with url=request.resolver_match %}
+<header class="topbar">
+  <div class="inner">
+    <a class="logo" href="{% url 'core:home' %}"><span class="mark"><span class="p"></span><span class="n"></span></span>{{ site.site_name }}</a>
+    <nav class="nav">
+      <a href="{% url 'registry:python_packages' %}" class="{% if request.path == '/packages/python/' %}active{% endif %}">Python</a>
+      <a href="{% url 'registry:node_packages' %}" class="{% if request.path == '/packages/node/' %}active{% endif %}">Node</a>
+      <a href="{% url 'registry:package_list' %}" class="{% if request.path == '/packages/' %}active{% endif %}">All packages</a>
+      <a href="{% url 'forum:index' %}" class="{% if url.namespace == 'forum' %}active{% endif %}">Forum</a>
+      <a href="{% url 'core:docs' %}" class="{% if request.path == '/docs/' %}active{% endif %}">Docs</a>
+      {% if user.is_staff %}<a href="{% url 'console:dashboard' %}" class="{% if url.namespace == 'console' %}active{% endif %}">Admin{% if open_alert_count %}<span class="alert-dot">{{ open_alert_count }}</span>{% endif %}</a>{% endif %}
+    </nav>
+    <form class="searchbox" action="{% url 'registry:package_list' %}" method="get">
+      <input type="search" name="q" placeholder="Search packages…" value="{{ request.GET.q|default:'' }}">
+    </form>
+    <div class="usermenu">
+      {% if user.is_authenticated %}
+        <a class="pill" href="{% url 'accounts:profile' %}">{{ user.username }}</a>
+        <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="linkbtn">Log out</button></form>
+      {% else %}
+        <a href="{% url 'accounts:login' %}">Log in</a>
+        {% if site.registration_open %}<a class="pill" href="{% url 'accounts:register' %}">Register</a>{% endif %}
+      {% endif %}
+    </div>
+  </div>
+</header>
+{% endwith %}
+{% if site.global_download_block %}<div class="global-block">⛔ {{ site.download_block_message }}</div>{% endif %}
+{% if site.announcement %}<div class="announcement">{{ site.announcement }}</div>{% endif %}
+<main>
+  {% if messages %}<ul class="messages">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="footer">
+  <div class="inner">
+    <span>{{ site.site_name }} — private Python &amp; Node package registry</span>
+    <span><a href="{% url 'core:docs' %}">Getting started</a> · <a href="{% url 'forum:index' %}">Forum</a>{% if user.is_authenticated %} · <a href="{% url 'tokens:list' %}">API tokens</a>{% endif %}</span>
+  </div>
+</footer>
+<script src="{% static 'js/hub.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

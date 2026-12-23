@@ -1,0 +1,4 @@
+<div class="bars{% if small %} small{% endif %}">
+  {% for s in series %}<div class="bar" style="height: {{ s.pct }}%" title="{{ s.day|date:'M j' }}: {{ s.count }}"></div>{% endfor %}
+</div>
+<div class="bar-axis"><span>{{ series.0.day|date:"M j" }}</span><span>{% with series|last as l %}{{ l.day|date:"M j" }}{% endwith %}</span></div>

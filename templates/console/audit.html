@@ -1,0 +1,29 @@
+{% extends "console/base_console.html" %}
+{% block title %}Audit log{% endblock %}
+{% block console %}
+<div class="page-head"><div><h1>Audit log</h1><p>{{ page.paginator.count }} event{{ page.paginator.count|pluralize }} — uploads, downloads, authentication and administration.</p></div>
+  <a class="btn" href="{% url 'console:audit_export' %}?{{ querystring }}">Export CSV</a></div>
+<form method="get" class="filters card" style="padding:12px 14px">
+  <div><label>Category</label><select name="category"><option value="">All</option>{% for c in categories %}<option value="{{ c }}" {% if f.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+  <div><label>Action</label><select name="action"><option value="">All</option>{% for a in actions %}<option value="{{ a }}" {% if f.action == a %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></div>
+  <div><label>User</label><input type="text" name="user" value="{{ f.user|default:'' }}"></div>
+  <div><label>IP</label><input type="text" name="ip" value="{{ f.ip|default:'' }}"></div>
+  <div><label>Package</label><input type="text" name="package" value="{{ f.package|default:'' }}"></div>
+  <div><label>Result</label><select name="success"><option value="">Any</option><option value="1" {% if f.success == "1" %}selected{% endif %}>Success</option><option value="0" {% if f.success == "0" %}selected{% endif %}>Failure</option></select></div>
+  <div><label>From</label><input type="date" name="from" value="{{ f.from|default:'' }}"></div>
+  <div><label>To</label><input type="date" name="to" value="{{ f.to|default:'' }}"></div>
+  <div style="min-width:0"><button class="btn primary">Filter</button> <a class="btn ghost" href="{% url 'console:audit' %}">Reset</a></div>
+</form>
+<div class="card flush"><div class="table-wrap"><table>
+  <tr><th>Time</th><th>Action</th><th>User</th><th>IP</th><th>Package</th><th>Details</th></tr>
+  {% for e in page %}
+  <tr><td class="nowrap"><small>{{ e.created_at|date:"Y-m-d H:i:s" }}</small></td>
+    <td><a href="?action={{ e.action }}" class="badge {% if not e.success %}danger{% elif e.category == 'admin' %}info{% elif e.category == 'package' %}ok{% endif %}">{{ e.action }}</a></td>
+    <td>{% if e.actor_name %}<a href="?user={{ e.actor_name|urlencode }}">{{ e.actor_name }}</a>{% else %}<span class="muted">—</span>{% endif %}{% if e.via_token %} <small class="badge">token</small>{% endif %}</td>
+    <td class="mono">{% if e.ip %}<a href="?ip={{ e.ip }}">{{ e.ip }}</a>{% endif %}</td>
+    <td>{% if e.package_name %}{{ e.package_name }} <small>{{ e.version }}</small>{% endif %}{% if e.filename %}<br><small class="mono">{{ e.filename }}</small>{% endif %}</td>
+    <td><small>{{ e.message }}{% if e.target_user %} → <a href="{% url 'console:user_detail' e.target_user.pk %}">{{ e.target_user.username }}</a>{% endif %}</small>{% if e.user_agent %}<br><small class="muted" title="{{ e.user_agent }}">{{ e.user_agent|truncatechars:50 }}</small>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="empty">No events match.</td></tr>{% endfor %}
+</table></div></div>
+{% include "includes/pagination.html" %}
+{% endblock %}

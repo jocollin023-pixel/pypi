@@ -1,0 +1,283 @@
+import os
+import re
+
+from django.conf import settings
+from django.db import models
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
+from django.urls import reverse
+
+PYTHON = "python"
+NODE = "node"
+ECOSYSTEM_CHOICES = [(PYTHON, "Python"), (NODE, "Node.js")]
+
+
+def normalize_name(ecosystem, name):
+    """PEP 503 normalisation for Python; npm names are already lower-case."""
+    name = (name or "").strip()
+    if ecosystem == PYTHON:
+        return re.sub(r"[-_.]+", "-", name).lower()
+    return name.lower()
+
+
+class Repository(models.Model):
+    name = models.CharField(max_length=80)
+    slug = models.SlugField(max_length=50, unique=True, help_text="Used in registry URLs.")
+    ecosystem = models.CharField(max_length=10, choices=ECOSYSTEM_CHOICES)
+    description = models.TextField(blank=True)
+    is_private = models.BooleanField(default=False, help_text="Reading requires membership or a scoped token.")
+    allow_uploads = models.BooleanField(default=True)
+    allow_downloads = models.BooleanField(default=True)
+    open_publishing = models.BooleanField(
+        default=True, help_text="Any registered user may publish new package names."
+    )
+    quota_mb = models.PositiveIntegerField(null=True, blank=True, help_text="Storage quota (empty = unlimited).")
+    upstream_url = models.URLField(
+        blank=True,
+        help_text="npm only: proxy packages that are not hosted here from this registry (e.g. "
+                  "https://registry.npmjs.org). Tarballs stream through the hub, so access rules, audit and "
+                  "traffic monitoring still apply. Locally hosted names always take precedence. Empty = off.",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["ecosystem", "name"]
+        verbose_name_plural = "repositories"
+
+    def __str__(self):
+        return f"{self.name} ({self.get_ecosystem_display()})"
+
+    @property
+    def is_python(self):
+        return self.ecosystem == PYTHON
+
+    @property
+    def is_node(self):
+        return self.ecosystem == NODE
+
+    def storage_used(self):
+        return PackageFile.objects.filter(repository=self).aggregate(s=models.Sum("size"))["s"] or 0
+
+    def registry_path(self):
+        if self.is_python:
+            return reverse("pypi:simple_index", args=[self.slug])
+        return reverse("npm:root", args=[self.slug])
+
+
+class RepositoryMember(models.Model):
+    ROLE_READ = "read"
+    ROLE_WRITE = "write"
+    ROLE_ADMIN = "admin"
+    ROLE_CHOICES = [(ROLE_READ, "Read"), (ROLE_WRITE, "Write (publish)"), (ROLE_ADMIN, "Admin")]
+
+    repository = models.ForeignKey(Repository, on_delete=models.CASCADE, related_name="members")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="repository_roles")
+    role = models.CharField(max_length=10, choices=ROLE_CHOICES, default=ROLE_READ)
+    added_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [("repository", "user")]
+
+    def __str__(self):
+        return f"{self.user} @ {self.repository.slug}: {self.role}"
+
+
+class Package(models.Model):
+    repository = models.ForeignKey(Repository, on_delete=models.CASCADE, related_name="packages")
+    name = models.CharField(max_length=214)
+    normalized_name = models.CharField(max_length=214, db_index=True)
+    summary = models.CharField(max_length=512, blank=True)
+    description = models.TextField(blank=True)
+    description_content_type = models.CharField(max_length=80, blank=True)
+    homepage = models.URLField(max_length=500, blank=True)
+    repository_url = models.CharField(max_length=500, blank=True)
+    license = models.CharField(max_length=200, blank=True)
+    author = models.CharField(max_length=200, blank=True)
+    keywords = models.CharField(max_length=500, blank=True)
+    dist_tags = models.JSONField(default=dict, blank=True)
+
+    download_blocked = models.BooleanField(default=False)
+    blocked_reason = models.CharField(max_length=255, blank=True)
+
+    download_count = models.PositiveBigIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["normalized_name"]
+        unique_together = [("repository", "normalized_name")]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def ecosystem(self):
+        return self.repository.ecosystem
+
+    def get_absolute_url(self):
+        return reverse("registry:package_detail", args=[self.repository.slug, self.name])
+
+    def latest_version(self):
+        from .versioning import latest
+
+        tag = (self.dist_tags or {}).get("latest")
+        versions = list(self.versions.all())
+        if tag:
+            for v in versions:
+                if v.version == tag:
+                    return v
+        return latest(versions, ecosystem=self.ecosystem)
+
+    def sorted_versions(self):
+        from .versioning import sort_versions
+
+        return sort_versions(list(self.versions.all()), ecosystem=self.ecosystem, reverse=True)
+
+    def is_maintainer(self, user):
+        if not user or not user.is_authenticated:
+            return False
+        return self.maintainers.filter(user=user).exists()
+
+    def is_owner(self, user):
+        if not user or not user.is_authenticated:
+            return False
+        return self.maintainers.filter(user=user, role=PackageMaintainer.ROLE_OWNER).exists()
+
+    def total_size(self):
+        return PackageFile.objects.filter(version__package=self).aggregate(s=models.Sum("size"))["s"] or 0
+
+
+class PackageMaintainer(models.Model):
+    ROLE_OWNER = "owner"
+    ROLE_MAINTAINER = "maintainer"
+    ROLE_CHOICES = [(ROLE_OWNER, "Owner"), (ROLE_MAINTAINER, "Maintainer")]
+
+    package = models.ForeignKey(Package, on_delete=models.CASCADE, related_name="maintainers")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="maintained")
+    role = models.CharField(max_length=12, choices=ROLE_CHOICES, default=ROLE_MAINTAINER)
+    added_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [("package", "user")]
+        ordering = ["role", "added_at"]
+
+
+class PackageVersion(models.Model):
+    package = models.ForeignKey(Package, on_delete=models.CASCADE, related_name="versions")
+    version = models.CharField(max_length=128)
+    summary = models.CharField(max_length=512, blank=True)
+    requires_python = models.CharField(max_length=100, blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+    yanked = models.BooleanField(default=False)
+    yanked_reason = models.CharField(max_length=255, blank=True)
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+    download_count = models.PositiveBigIntegerField(default=0)
+
+    class Meta:
+        unique_together = [("package", "version")]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.package.name} {self.version}"
+
+    def get_absolute_url(self):
+        return reverse("registry:version_detail", args=[self.package.repository.slug, self.package.name, self.version])
+
+
+class Dependency(models.Model):
+    KIND_RUNTIME = "runtime"
+    KIND_DEV = "dev"
+    KIND_PEER = "peer"
+    KIND_OPTIONAL = "optional"
+    KIND_CHOICES = [(KIND_RUNTIME, "Runtime"), (KIND_DEV, "Development"), (KIND_PEER, "Peer"),
+                    (KIND_OPTIONAL, "Optional / extra")]
+
+    version = models.ForeignKey(PackageVersion, on_delete=models.CASCADE, related_name="dependencies")
+    name = models.CharField(max_length=214)
+    normalized_name = models.CharField(max_length=214, db_index=True)
+    specifier = models.CharField(max_length=255, blank=True)
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES, default=KIND_RUNTIME)
+    marker = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ["kind", "normalized_name"]
+
+    def __str__(self):
+        return f"{self.name} {self.specifier}".strip()
+
+
+def package_upload_to(instance, filename):
+    pkg = instance.version.package
+    return os.path.join("packages", pkg.repository.slug, pkg.normalized_name.replace("/", "__"), filename)
+
+
+class PackageFile(models.Model):
+    TYPE_WHEEL = "bdist_wheel"
+    TYPE_SDIST = "sdist"
+    TYPE_NPM = "npm"
+    TYPE_CHOICES = [(TYPE_WHEEL, "Wheel"), (TYPE_SDIST, "Source distribution"), (TYPE_NPM, "npm tarball")]
+
+    repository = models.ForeignKey(Repository, on_delete=models.CASCADE, related_name="files")
+    version = models.ForeignKey(PackageVersion, on_delete=models.CASCADE, related_name="files")
+    filename = models.CharField(max_length=255)
+    file = models.FileField(upload_to=package_upload_to, max_length=500)
+    packagetype = models.CharField(max_length=16, choices=TYPE_CHOICES)
+    python_version = models.CharField(max_length=50, blank=True)
+    size = models.PositiveBigIntegerField(default=0)
+    sha256 = models.CharField(max_length=64)
+    sha1 = models.CharField(max_length=40, blank=True)
+    integrity = models.CharField(max_length=120, blank=True)
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+    download_count = models.PositiveBigIntegerField(default=0)
+
+    class Meta:
+        # Python filenames are unique per repository (checked on upload); npm scoped packages
+        # can share a tarball basename (@a/x-1.0.0.tgz vs @b/x-1.0.0.tgz), so uniqueness is per version.
+        unique_together = [("version", "filename")]
+        indexes = [models.Index(fields=["repository", "filename"])]
+        ordering = ["packagetype", "filename"]
+
+    def __str__(self):
+        return self.filename
+
+
+@receiver(post_delete, sender=PackageFile)
+def _remove_stored_file(sender, instance, **kwargs):
+    if instance.file:
+        try:
+            instance.file.storage.delete(instance.file.name)
+        except Exception:
+            pass
+
+
+class ImportJob(models.Model):
+    SOURCE_UPLOAD = "upload"
+    SOURCE_PYPI = "pypi"
+    SOURCE_NPM = "npm"
+    SOURCE_TOOL = "tool"
+    SOURCE_CHOICES = [(SOURCE_UPLOAD, "File upload"), (SOURCE_PYPI, "PyPI (upstream)"),
+                      (SOURCE_NPM, "npm registry (upstream)"), (SOURCE_TOOL, "Import tool / CLI")]
+    STATUS_RUNNING = "running"
+    STATUS_DONE = "done"
+    STATUS_PARTIAL = "partial"
+    STATUS_FAILED = "failed"
+
+    source = models.CharField(max_length=10, choices=SOURCE_CHOICES)
+    repository = models.ForeignKey(Repository, on_delete=models.CASCADE)
+    query = models.TextField(blank=True)
+    status = models.CharField(max_length=10, default=STATUS_RUNNING)
+    imported = models.PositiveIntegerField(default=0)
+    skipped = models.PositiveIntegerField(default=0)
+    failed = models.PositiveIntegerField(default=0)
+    log = models.TextField(blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def write(self, line):
+        self.log += line.rstrip() + "\n"

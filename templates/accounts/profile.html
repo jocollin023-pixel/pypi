@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Your profile{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ user.username }}</h1><p>Member since {{ user.date_joined|date:"M Y" }}{% if user.is_staff %} · <span class="badge info">administrator</span>{% endif %}</p></div></div>
+{% include "includes/account_nav.html" with tab="profile" %}
+<div class="grid four" style="margin-bottom:18px">
+  <div class="stat"><div class="label">Packages</div><div class="value">{{ package_count }}</div></div>
+  <div class="stat"><div class="label">Total downloads</div><div class="value">{{ download_total|intcomma }}</div></div>
+  <div class="stat"><div class="label">Active tokens</div><div class="value">{{ token_count }}</div></div>
+  <div class="stat"><div class="label">Download access</div><div class="value" style="font-size:1.1rem;margin-top:8px">{% if user.download_blocked %}<span class="badge danger">blocked</span>{% else %}<span class="badge ok">allowed</span>{% endif %}</div></div>
+</div>
+<div class="grid sidebar">
+  <div class="card">
+    <h2>Edit profile</h2>
+    <form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">Save</button></form>
+  </div>
+  <div>
+    <div class="card">
+      <div class="card-head"><h3>Your packages</h3><a href="{% url 'accounts:my_packages' %}">All →</a></div>
+      <ul class="side-list">{% for p in packages %}<li><a href="{{ p.get_absolute_url }}">{{ p.name }}</a>{% include "includes/eco_badge.html" with eco=p.repository.ecosystem %}</li>{% empty %}<li class="muted">None yet — <a href="{% url 'core:docs' %}">publish one</a>.</li>{% endfor %}</ul>
+    </div>
+    <div class="card">
+      <h3>Recent activity</h3>
+      <ul class="side-list">{% for e in recent_activity %}<li><span>{{ e.label }}{% if e.package_name %} <strong>{{ e.package_name }}</strong>{% endif %}</span><span class="muted nowrap">{{ e.created_at|naturaltime }}</span></li>{% empty %}<li class="muted">No activity.</li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Python &amp; Node packages, in one place.</h1>
+  <p>Host your private wheels, source distributions and npm packages. Install them with <code style="background:rgba(255,255,255,.15);color:#fff">pip</code> and <code style="background:rgba(255,255,255,.15);color:#fff">npm</code>, publish with <code style="background:rgba(255,255,255,.15);color:#fff">twine</code> and <code style="background:rgba(255,255,255,.15);color:#fff">npm publish</code>.</p>
+  <form action="{% url 'registry:package_list' %}" method="get">
+    <input type="search" name="q" placeholder="Search Python and Node packages…" autofocus>
+    <button class="btn primary">Search</button>
+  </form>
+</section>
+
+<div class="grid four" style="margin-bottom:22px">
+  <div class="stat py"><div class="label">Python packages</div><div class="value">{{ stats.python|intcomma }}</div></div>
+  <div class="stat node"><div class="label">Node packages</div><div class="value">{{ stats.node|intcomma }}</div></div>
+  <div class="stat"><div class="label">Versions</div><div class="value">{{ stats.versions|intcomma }}</div></div>
+  <div class="stat"><div class="label">Downloads</div><div class="value">{{ stats.downloads|intcomma }}</div></div>
+</div>
+
+<div class="grid two">
+  <div class="card flush">
+    <h3>Recently published</h3>
+    <ul class="pkg-list">
+      {% for v in recent %}
+      <li>
+        <div class="eco-icon {{ v.package.repository.ecosystem }}">{% if v.package.repository.ecosystem == "python" %}PY{% else %}JS{% endif %}</div>
+        <div>
+          <a class="name" href="{{ v.get_absolute_url }}">{{ v.package.name }}</a> <span class="muted">{{ v.version }}</span>
+          <p class="summary">{{ v.summary|default:v.package.summary|truncatechars:110 }}</p>
+          <div class="meta"><span>{{ v.created_at|naturaltime }}</span><span>{{ v.package.repository.slug }}</span></div>
+        </div>
+      </li>
+      {% empty %}<li class="empty">Nothing published yet. <a href="{% url 'core:docs' %}">Learn how to publish.</a></li>{% endfor %}
+    </ul>
+  </div>
+  <div>
+    <div class="card flush">
+      <h3>Most downloaded</h3>
+      <ul class="pkg-list">
+        {% for p in popular %}
+        <li>
+          <div class="eco-icon {{ p.repository.ecosystem }}">{% if p.repository.ecosystem == "python" %}PY{% else %}JS{% endif %}</div>
+          <div style="flex:1"><a class="name" href="{{ p.get_absolute_url }}">{{ p.name }}</a><p class="summary">{{ p.summary|truncatechars:90 }}</p></div>
+          <div class="muted nowrap">{{ p.download_count|intcomma }} ↓</div>
+        </li>
+        {% empty %}<li class="empty">No downloads yet.</li>{% endfor %}
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Forum</h3><a href="{% url 'forum:index' %}">All topics →</a></div>
+      <ul class="side-list">
+        {% for t in topics %}<li><a href="{{ t.get_absolute_url }}">{{ t.title|truncatechars:60 }}</a><span class="muted nowrap">{{ t.updated_at|naturaltime }}</span></li>
+        {% empty %}<li class="muted">No discussions yet.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

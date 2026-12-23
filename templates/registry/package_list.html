@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}{% if fixed_eco == "python" %}Python packages{% elif fixed_eco == "node" %}Node packages{% else %}Packages{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{% if fixed_eco == "python" %}Python packages{% elif fixed_eco == "node" %}Node packages{% else %}All packages{% endif %}</h1>
+  <p>{{ page.paginator.count|intcomma }} package{{ page.paginator.count|pluralize }}{% if q %} matching “{{ q }}”{% endif %}</p></div>
+  {% if user.is_authenticated %}<a class="btn primary" href="{% url 'registry:upload' %}">Upload</a>{% endif %}
+</div>
+<form method="get" class="filters card" style="padding:12px 14px">
+  <div style="flex:1;min-width:220px"><label>Search</label><input type="search" name="q" value="{{ q }}" placeholder="name, keyword, author…"></div>
+  {% if not fixed_eco %}<div><label>Ecosystem</label><select name="eco"><option value="">All</option><option value="python" {% if eco == "python" %}selected{% endif %}>Python</option><option value="node" {% if eco == "node" %}selected{% endif %}>Node</option></select></div>{% endif %}
+  <div><label>Repository</label><select name="repo"><option value="">All</option>{% for r in repositories %}<option value="{{ r.slug }}" {% if r.slug == repo_slug %}selected{% endif %}>{{ r.slug }}</option>{% endfor %}</select></div>
+  <div><label>Sort</label><select name="sort">
+    <option value="updated" {% if sort == "updated" %}selected{% endif %}>Recently updated</option>
+    <option value="downloads" {% if sort == "downloads" %}selected{% endif %}>Most downloaded</option>
+    <option value="new" {% if sort == "new" %}selected{% endif %}>Newest</option>
+    <option value="name" {% if sort == "name" %}selected{% endif %}>Name</option></select></div>
+  <div style="min-width:0"><button class="btn primary">Apply</button></div>
+</form>
+<div class="card flush">
+  <ul class="pkg-list">
+    {% for p in page %}
+    <li>
+      <div class="eco-icon {{ p.repository.ecosystem }}">{% if p.repository.ecosystem == "python" %}PY{% else %}JS{% endif %}</div>
+      <div style="flex:1;min-width:0">
+        <a class="name" href="{{ p.get_absolute_url }}">{{ p.name }}</a>
+        {% if p.download_blocked %}<span class="badge danger">downloads blocked</span>{% endif %}
+        {% if p.repository.is_private %}<span class="badge warn">private</span>{% endif %}
+        <p class="summary">{{ p.summary|default:"No description."|truncatechars:160 }}</p>
+        <div class="meta"><span>{{ p.repository.slug }}</span><span>{{ p.version_count }} version{{ p.version_count|pluralize }}</span><span>updated {{ p.updated_at|naturaltime }}</span>{% if p.license %}<span>{{ p.license|truncatechars:30 }}</span>{% endif %}</div>
+      </div>
+      <div class="muted nowrap">{{ p.download_count|intcomma }} ↓</div>
+    </li>
+    {% empty %}<li class="empty">No packages found.</li>{% endfor %}
+  </ul>
+</div>
+{% with querystring=request.GET.urlencode %}{% include "includes/pagination.html" %}{% endwith %}
+{% endblock %}

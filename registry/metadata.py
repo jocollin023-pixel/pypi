@@ -1,0 +1,187 @@
+"""Extract metadata from Python distributions and npm tarballs."""
+import io
+import json
+import re
+import tarfile
+import zipfile
+from email.parser import HeaderParser
+
+from packaging.requirements import InvalidRequirement, Requirement
+
+WHEEL_RE = re.compile(
+    r"^(?P<name>[^-]+)-(?P<version>[^-]+)(-(?P<build>\d[^-]*))?-(?P<py>[^-]+)-(?P<abi>[^-]+)-(?P<plat>[^-]+)\.whl$"
+)
+
+
+class MetadataError(ValueError):
+    pass
+
+
+def python_file_kind(filename):
+    if filename.endswith(".whl"):
+        return "bdist_wheel"
+    if filename.endswith(".tar.gz"):
+        return "sdist"
+    return None
+
+
+def parse_python_filename(filename):
+    """Return (name, version, python_tag) guessed from the file name."""
+    if filename.endswith(".whl"):
+        m = WHEEL_RE.match(filename)
+        if not m:
+            raise MetadataError(f"Invalid wheel filename: {filename}")
+        return m.group("name"), m.group("version"), m.group("py")
+    if filename.endswith(".tar.gz"):
+        stem = filename[: -len(".tar.gz")]
+        if "-" not in stem:
+            raise MetadataError(f"Invalid sdist filename: {filename}")
+        name, version = stem.rsplit("-", 1)
+        return name, version, "source"
+    raise MetadataError("Only .whl and .tar.gz files are accepted for Python packages.")
+
+
+def _parse_core_metadata(text):
+    msg = HeaderParser().parsestr(text)
+    body = msg.get_payload()
+    data = {
+        "name": msg.get("Name", ""),
+        "version": msg.get("Version", ""),
+        "summary": msg.get("Summary", "") or "",
+        "home_page": msg.get("Home-page", "") or "",
+        "author": msg.get("Author", "") or msg.get("Author-email", "") or "",
+        "license": msg.get("License-Expression", "") or msg.get("License", "") or "",
+        "keywords": msg.get("Keywords", "") or "",
+        "requires_python": msg.get("Requires-Python", "") or "",
+        "requires_dist": msg.get_all("Requires-Dist") or [],
+        "project_urls": msg.get_all("Project-URL") or [],
+        "description_content_type": msg.get("Description-Content-Type", "") or "",
+        "description": (msg.get("Description") or body or "").strip(),
+        "classifiers": msg.get_all("Classifier") or [],
+    }
+    if len(data["license"]) > 200:  # some projects paste the full licence text
+        data["license"] = data["license"][:197] + "..."
+    return data
+
+
+def read_wheel_metadata(fileobj):
+    try:
+        with zipfile.ZipFile(fileobj) as zf:
+            for name in zf.namelist():
+                parts = name.split("/")
+                if len(parts) == 2 and parts[0].endswith(".dist-info") and parts[1] == "METADATA":
+                    return _parse_core_metadata(zf.read(name).decode("utf-8", "replace"))
+    except zipfile.BadZipFile as exc:
+        raise MetadataError("File is not a valid wheel (zip) archive.") from exc
+    raise MetadataError("Wheel does not contain a .dist-info/METADATA file.")
+
+
+def read_sdist_metadata(fileobj):
+    try:
+        with tarfile.open(fileobj=fileobj, mode="r:gz") as tf:
+            candidates = [m for m in tf.getmembers() if m.isfile() and m.name.endswith("PKG-INFO")]
+            candidates.sort(key=lambda m: m.name.count("/"))
+            for member in candidates:
+                if member.name.count("/") <= 1:
+                    data = tf.extractfile(member).read().decode("utf-8", "replace")
+                    return _parse_core_metadata(data)
+    except (tarfile.TarError, OSError, EOFError) as exc:
+        raise MetadataError("File is not a valid .tar.gz archive.") from exc
+    return None  # sdists without PKG-INFO are tolerated; filename is used instead
+
+
+def read_python_metadata(fileobj, filename):
+    fileobj.seek(0)
+    try:
+        if filename.endswith(".whl"):
+            return read_wheel_metadata(fileobj)
+        return read_sdist_metadata(fileobj)
+    finally:
+        fileobj.seek(0)
+
+
+def parse_requires_dist(requirements):
+    """['requests (>=2.0); extra == "socks"'] -> [dict(name, specifier, marker, kind)]"""
+    deps = []
+    for raw in requirements:
+        raw = raw.strip()
+        if not raw:
+            continue
+        try:
+            req = Requirement(raw)
+        except InvalidRequirement:
+            name = re.split(r"[\s;(<>=!~\[]", raw, maxsplit=1)[0]
+            deps.append({"name": name, "specifier": "", "marker": "", "kind": "runtime"})
+            continue
+        marker = str(req.marker) if req.marker else ""
+        kind = "optional" if "extra" in marker else "runtime"
+        spec = str(req.specifier)
+        if req.extras:
+            spec = f"[{','.join(sorted(req.extras))}] {spec}".strip()
+        deps.append({"name": req.name, "specifier": spec, "marker": marker, "kind": kind})
+    return deps
+
+
+def read_npm_tarball(fileobj):
+    """Return package.json from an npm .tgz (it lives under 'package/')."""
+    fileobj.seek(0)
+    try:
+        with tarfile.open(fileobj=fileobj, mode="r:gz") as tf:
+            members = [m for m in tf.getmembers() if m.isfile() and m.name.endswith("package.json")]
+            members.sort(key=lambda m: m.name.count("/"))
+            for m in members:
+                if m.name.count("/") == 1:
+                    manifest = json.loads(tf.extractfile(m).read().decode("utf-8"))
+                    readme = ""
+                    prefix = m.name.split("/")[0] + "/"
+                    for r in tf.getmembers():
+                        if r.isfile() and r.name.lower() in (prefix + "readme.md", prefix + "readme"):
+                            readme = tf.extractfile(r).read().decode("utf-8", "replace")
+                            break
+                    if readme and not manifest.get("readme"):
+                        manifest["readme"] = readme
+                    return manifest
+    except (tarfile.TarError, OSError, EOFError, json.JSONDecodeError) as exc:
+        raise MetadataError("File is not a valid npm tarball.") from exc
+    finally:
+        fileobj.seek(0)
+    raise MetadataError("npm tarball does not contain package/package.json.")
+
+
+def npm_dependencies(manifest):
+    deps = []
+    for field, kind in (("dependencies", "runtime"), ("devDependencies", "dev"),
+                        ("peerDependencies", "peer"), ("optionalDependencies", "optional")):
+        value = manifest.get(field) or {}
+        if isinstance(value, dict):
+            for name, spec in value.items():
+                deps.append({"name": name, "specifier": str(spec)[:255], "marker": "", "kind": kind})
+    return deps
+
+
+NPM_NAME_RE = re.compile(r"^(?:@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$")
+PY_NAME_RE = re.compile(r"^([A-Z0-9]|[A-Z0-9][A-Z0-9._-]*[A-Z0-9])$", re.IGNORECASE)
+
+
+_SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
+
+
+def _SEMVER_OK(version):
+    return bool(_SEMVER_RE.match(version)) and len(version) <= 128
+
+
+def valid_npm_name(name):
+    return bool(name) and len(name) <= 214 and bool(NPM_NAME_RE.match(name))
+
+
+def valid_python_name(name):
+    return bool(name) and len(name) <= 214 and bool(PY_NAME_RE.match(name))
+
+
+def npm_tarball_filename(name, version):
+    base = name.split("/")[-1]
+    return f"{base}-{version}.tgz"
+
+
+def as_bytes_io(data):
+    return io.BytesIO(data)

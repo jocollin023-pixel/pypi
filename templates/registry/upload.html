@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Upload{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Upload a package</h1><p>Prefer the command line? See <a href="{% url 'core:docs' %}">Getting started</a> for twine and npm publish.</p></div></div>
+<div class="grid two">
+  <div class="card">
+    <form method="post" enctype="multipart/form-data" class="form">{% csrf_token %}
+      <div><label>Repository</label><select name="repository" required>{% for r in repositories %}<option value="{{ r.pk }}">{{ r.name }} ({{ r.slug }}, {{ r.get_ecosystem_display }})</option>{% endfor %}</select></div>
+      <div><label>File</label><input type="file" name="file" accept=".whl,.tar.gz,.tgz,.gz" required><span class="helptext">Python: <code>.whl</code> or <code>.tar.gz</code> · Node: <code>.tgz</code> created by <code>npm pack</code></span></div>
+      <button class="btn primary">Upload</button>
+    </form>
+  </div>
+  <div class="card">
+    <h3>What happens</h3>
+    <ul>
+      <li>Name, version, description and dependencies are read from the file's metadata.</li>
+      <li>New package names make you their owner.</li>
+      <li>Existing packages require you to be a maintainer.</li>
+      <li>A file or version can only be uploaded once.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

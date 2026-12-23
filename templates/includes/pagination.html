@@ -1,0 +1,8 @@
+{% if page.paginator.num_pages > 1 %}
+<div class="pagination">
+  {% if page.has_previous %}<a href="?{{ querystring|default:'' }}{% if querystring %}&{% endif %}page={{ page.previous_page_number }}">‹ Prev</a>{% endif %}
+  <span class="current">{{ page.number }}</span>
+  <span class="muted" style="border:0;background:none">of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="?{{ querystring|default:'' }}{% if querystring %}&{% endif %}page={{ page.next_page_number }}">Next ›</a>{% endif %}
+</div>
+{% endif %}

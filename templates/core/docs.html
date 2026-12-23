@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Getting started{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Getting started</h1><p>Configure pip, twine and npm to use this hub.</p></div>
+{% if user.is_authenticated %}<a class="btn primary" href="{% url 'tokens:list' %}">Create an API token</a>{% else %}<a class="btn primary" href="{% url 'accounts:login' %}">Log in to create a token</a>{% endif %}</div>
+
+<div class="callout">All command-line access uses <strong>API tokens</strong>. Create one on the <a href="{% url 'tokens:list' %}">API tokens</a> page: choose the <em>read</em> scope to install, <em>publish</em> to upload. Replace <code>&lt;TOKEN&gt;</code> below with your token.</div>
+
+<div class="grid two">
+<div class="card">
+  <h2><span class="badge py">Python</span> pip &amp; twine</h2>
+  {% for r in python_repos %}
+  <h3>Repository <code>{{ r.slug }}</code>{% if r.is_private %} <span class="badge warn">private</span>{% endif %}</h3>
+  <p class="muted">Index URL: <code>{{ base }}/pypi/{{ r.slug }}/simple/</code></p>
+  <p><strong>Install</strong></p>
+  <pre>pip install --index-url {{ base }}/pypi/{{ r.slug }}/simple/ PACKAGE{% if r.is_private %}
+
+# private repository: put the token in the URL
+pip install --index-url https://__token__:&lt;TOKEN&gt;@{{ host }}/pypi/{{ r.slug }}/simple/ PACKAGE{% endif %}</pre>
+  <p><strong>Use it permanently</strong> (<code>pip.conf</code> / <code>pip.ini</code>)</p>
+  <pre>[global]
+index-url = {{ base }}/pypi/{{ r.slug }}/simple/
+# keep public PyPI as a fallback:
+extra-index-url = https://pypi.org/simple/</pre>
+  <p><strong>Publish with twine</strong> (<code>~/.pypirc</code>)</p>
+  <pre>[distutils]
+index-servers = hub
+
+[hub]
+repository = {{ base }}/pypi/{{ r.slug }}/legacy/
+username = __token__
+password = &lt;TOKEN&gt;</pre>
+  <pre>python -m build
+twine upload --repository hub dist/*</pre>
+  {% empty %}<p class="muted">No Python repository is visible to you.</p>{% endfor %}
+</div>
+
+<div class="card">
+  <h2><span class="badge node">Node</span> npm</h2>
+  {% for r in node_repos %}
+  <h3>Repository <code>{{ r.slug }}</code>{% if r.is_private %} <span class="badge warn">private</span>{% endif %}</h3>
+  <p class="muted">Registry URL: <code>{{ base }}/npm/{{ r.slug }}/</code></p>
+  <p><strong>Configure</strong> (project or user <code>.npmrc</code>)</p>
+  <pre>registry={{ base }}/npm/{{ r.slug }}/
+//{{ host }}/npm/{{ r.slug }}/:_authToken=&lt;TOKEN&gt;</pre>
+  <p><strong>Or only for one scope</strong></p>
+  <pre>@mycompany:registry={{ base }}/npm/{{ r.slug }}/
+//{{ host }}/npm/{{ r.slug }}/:_authToken=&lt;TOKEN&gt;</pre>
+  <p><strong>Install &amp; publish</strong></p>
+  <pre>npm install PACKAGE
+npm publish --registry {{ base }}/npm/{{ r.slug }}/</pre>
+  <p><strong>Log in with your password instead</strong> (creates a 1-year publish token)</p>
+  <pre>npm login --auth-type=legacy --registry {{ base }}/npm/{{ r.slug }}/
+npm whoami --registry {{ base }}/npm/{{ r.slug }}/</pre>
+  {% empty %}<p class="muted">No Node repository is visible to you.</p>{% endfor %}
+</div>
+</div>
+
+<div class="card">
+  <h2>Import tool</h2>
+  <p>The standalone <code>tools/hub-import/hub_import.py</code> script (Python standard library only) runs outside the site: it downloads packages from PyPI / npmjs into a folder (on a machine with internet access) and pushes folders of packages into the hub using an API token. Useful for seeding or for air-gapped networks.</p>
+  <pre>python hub_import.py fetch pypi requests flask==3.0.0 --deps -o bundle/
+python hub_import.py fetch npm lodash @types/node@20.11.0 -o bundle/
+python hub_import.py push bundle/ --hub {{ base }} --token &lt;TOKEN&gt; --pypi-repo pypi --npm-repo npm</pre>
+</div>
+
+<div class="card">
+  <h2>HTTP API</h2>
+  <table>
+    <tr><th>Endpoint</th><th>Purpose</th></tr>
+    <tr><td><code>GET /pypi/&lt;repo&gt;/simple/</code></td><td>PEP 503 simple index</td></tr>
+    <tr><td><code>POST /pypi/&lt;repo&gt;/legacy/</code></td><td>Upload (twine-compatible)</td></tr>
+    <tr><td><code>GET /npm/&lt;repo&gt;/&lt;name&gt;</code></td><td>npm package document</td></tr>
+    <tr><td><code>PUT /npm/&lt;repo&gt;/&lt;name&gt;</code></td><td>npm publish</td></tr>
+    <tr><td><code>GET /api/v1/whoami/</code></td><td>Check a token (<code>Authorization: Bearer &lt;TOKEN&gt;</code>)</td></tr>
+    <tr><td><code>GET /api/v1/repositories/</code></td><td>List repositories visible to the caller</td></tr>
+  </table>
+</div>
+{% endblock %}

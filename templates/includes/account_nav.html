@@ -1,0 +1,7 @@
+<div class="tabs">
+  <a href="{% url 'accounts:profile' %}" class="{% if tab == 'profile' %}active{% endif %}">Profile</a>
+  <a href="{% url 'accounts:my_packages' %}" class="{% if tab == 'packages' %}active{% endif %}">My packages</a>
+  <a href="{% url 'tokens:list' %}" class="{% if tab == 'tokens' %}active{% endif %}">API tokens</a>
+  <a href="{% url 'accounts:security' %}" class="{% if tab == 'security' %}active{% endif %}">Security</a>
+  <a href="{% url 'accounts:public_profile' user.username %}">Public page ↗</a>
+</div>

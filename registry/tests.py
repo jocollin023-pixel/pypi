@@ -1,0 +1,469 @@
+import base64
+import hashlib
+import io
+import json
+import tarfile
+import tempfile
+import zipfile
+
+from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
+from django.urls import reverse
+
+from accounts.models import User
+from audit.models import AuditEvent
+from core.models import BlockedIP, SiteSettings, TrafficAlert
+from forum.models import Category, Topic
+from registry.models import Package, PackageFile, Repository, RepositoryMember
+from tokens.models import APIToken
+
+TMP_MEDIA = tempfile.mkdtemp(prefix="hub-test-media-")
+
+
+def make_wheel(name="demo_pkg", version="1.0.0", requires=("requests>=2.0", 'pytest; extra == "test"')):
+    buf = io.BytesIO()
+    meta = [f"Metadata-Version: 2.1", f"Name: {name}", f"Version: {version}", "Summary: A demo package",
+            "License: MIT", "Requires-Python: >=3.8"] + [f"Requires-Dist: {r}" for r in requires]
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr(f"{name}/__init__.py", "")
+        zf.writestr(f"{name}-{version}.dist-info/METADATA", "\n".join(meta) + "\n\nLong description here.\n")
+    return f"{name}-{version}-py3-none-any.whl", buf.getvalue()
+
+
+def make_sdist(name="demo-pkg", version="1.0.0"):
+    buf = io.BytesIO()
+    pkginfo = f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\nSummary: sdist demo\n".encode()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+        info = tarfile.TarInfo(f"{name}-{version}/PKG-INFO")
+        info.size = len(pkginfo)
+        tf.addfile(info, io.BytesIO(pkginfo))
+    return f"{name}-{version}.tar.gz", buf.getvalue()
+
+
+def make_npm_tgz(name="left-pad-demo", version="1.0.0", deps=None):
+    manifest = {"name": name, "version": version, "description": "npm demo", "license": "MIT",
+                "dependencies": deps or {"lodash": "^4.17.0"}}
+    data = json.dumps(manifest).encode()
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+        info = tarfile.TarInfo("package/package.json")
+        info.size = len(data)
+        tf.addfile(info, io.BytesIO(data))
+    return manifest, buf.getvalue()
+
+
+def npm_publish_body(manifest, tgz):
+    name, version = manifest["name"], manifest["version"]
+    return {
+        "_id": name, "name": name, "dist-tags": {"latest": version},
+        "versions": {version: {**manifest, "dist": {"shasum": hashlib.sha1(tgz).hexdigest(),
+                                                    "integrity": "sha512-" + base64.b64encode(hashlib.sha512(tgz).digest()).decode()}}},
+        "_attachments": {f"{name}-{version}.tgz": {"content_type": "application/octet-stream",
+                                                   "data": base64.b64encode(tgz).decode(), "length": len(tgz)}},
+    }
+
+
+def basic(token):
+    return "Basic " + base64.b64encode(f"__token__:{token}".encode()).decode()
+
+
+@override_settings(MEDIA_ROOT=TMP_MEDIA)
+class HubTestCase(TestCase):
+    def setUp(self):
+        cache.clear()  # site settings / IP blocklist are cached; DB rollbacks don't invalidate them
+        self.admin = User.objects.create_superuser("admin", "admin@example.com", "admin-pass-123")
+        self.alice = User.objects.create_user("alice", "alice@example.com", "alice-pass-123")
+        self.bob = User.objects.create_user("bob", "bob@example.com", "bob-pass-123")
+        self.pypi = Repository.objects.get(slug="pypi")
+        self.npm = Repository.objects.get(slug="npm")
+        _, self.alice_publish = APIToken.issue(self.alice, "publish", scope=APIToken.SCOPE_PUBLISH)
+        _, self.alice_read = APIToken.issue(self.alice, "read", scope=APIToken.SCOPE_READ)
+        _, self.bob_publish = APIToken.issue(self.bob, "publish", scope=APIToken.SCOPE_PUBLISH)
+
+    def twine_upload(self, token, filename, data, repo="pypi", **fields):
+        return self.client.post(
+            f"/pypi/{repo}/legacy/",
+            {":action": "file_upload", "protocol_version": "1", **fields,
+             "content": SimpleUploadedFile(filename, data)},
+            HTTP_AUTHORIZATION=basic(token),
+        )
+
+    def npm_publish(self, token, manifest, tgz, repo="npm"):
+        name = manifest["name"].replace("/", "%2f")
+        return self.client.put(f"/npm/{repo}/{name}", data=json.dumps(npm_publish_body(manifest, tgz)),
+                               content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {token}")
+
+
+class PythonRegistryTests(HubTestCase):
+    def test_upload_index_download(self):
+        fn, data = make_wheel()
+        r = self.twine_upload(self.alice_publish, fn, data, sha256_digest=hashlib.sha256(data).hexdigest())
+        self.assertEqual(r.status_code, 200, r.content)
+        pkg = Package.objects.get(normalized_name="demo-pkg")
+        self.assertTrue(pkg.is_owner(self.alice))
+        self.assertEqual(pkg.summary, "A demo package")
+        deps = {d.name: d for d in pkg.versions.get().dependencies.all()}
+        self.assertEqual(deps["requests"].specifier, ">=2.0")
+        self.assertEqual(deps["pytest"].kind, "optional")
+
+        # simple index & name normalisation redirect
+        r = self.client.get("/pypi/pypi/simple/")
+        self.assertContains(r, "demo_pkg")
+        r = self.client.get("/pypi/pypi/simple/Demo_Pkg/")
+        self.assertEqual(r.status_code, 301)
+        r = self.client.get("/pypi/pypi/simple/demo-pkg/")
+        self.assertContains(r, fn)
+        self.assertContains(r, "#sha256=" + hashlib.sha256(data).hexdigest())
+        self.assertContains(r, 'data-requires-python="&gt;=3.8"')
+
+        r = self.client.get(f"/pypi/pypi/packages/demo-pkg/{fn}")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(b"".join(r.streaming_content), data)
+        pkg.refresh_from_db()
+        self.assertEqual(pkg.download_count, 1)
+        self.assertTrue(AuditEvent.objects.filter(action="download", package=pkg).exists())
+
+    def test_sdist_and_duplicate(self):
+        fn, data = make_sdist()
+        self.assertEqual(self.twine_upload(self.alice_publish, fn, data).status_code, 200)
+        r = self.twine_upload(self.alice_publish, fn, data)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn(b"already exists", r.content)
+
+    def test_permissions(self):
+        fn, data = make_wheel()
+        # no auth
+        r = self.client.post("/pypi/pypi/legacy/", {"content": SimpleUploadedFile(fn, data)})
+        self.assertEqual(r.status_code, 401)
+        # read-only token
+        self.assertEqual(self.twine_upload(self.alice_read, fn, data).status_code, 403)
+        # owner publishes, other user cannot add versions
+        self.assertEqual(self.twine_upload(self.alice_publish, fn, data).status_code, 200)
+        fn2, data2 = make_wheel(version="1.1.0")
+        r = self.twine_upload(self.bob_publish, fn2, data2)
+        self.assertEqual(r.status_code, 403)
+        self.assertTrue(AuditEvent.objects.filter(action="upload_rejected", actor=self.bob).exists())
+        # revoked token
+        t = APIToken.objects.get(user=self.alice, name="publish")
+        t.revoke()
+        self.assertEqual(self.twine_upload(self.alice_publish, fn2, data2).status_code, 401)
+
+    def test_bad_digest_and_bad_file(self):
+        fn, data = make_wheel()
+        self.assertEqual(self.twine_upload(self.alice_publish, fn, data, sha256_digest="0" * 64).status_code, 400)
+        self.assertEqual(self.twine_upload(self.alice_publish, "x-1.0-py3-none-any.whl", b"junk").status_code, 400)
+        self.assertEqual(self.twine_upload(self.alice_publish, "evil.exe", b"junk").status_code, 400)
+
+    def test_private_repository(self):
+        repo = Repository.objects.create(name="Private", slug="private-py", ecosystem="python", is_private=True,
+                                         open_publishing=False)
+        fn, data = make_wheel()
+        self.assertEqual(self.twine_upload(self.alice_publish, fn, data, repo="private-py").status_code, 403)
+        RepositoryMember.objects.create(repository=repo, user=self.alice, role="write")
+        self.assertEqual(self.twine_upload(self.alice_publish, fn, data, repo="private-py").status_code, 200)
+        self.assertEqual(self.client.get("/pypi/private-py/simple/").status_code, 401)
+        r = self.client.get("/pypi/private-py/simple/", HTTP_AUTHORIZATION=basic(self.alice_read))
+        self.assertEqual(r.status_code, 200)
+        r = self.client.get("/pypi/private-py/simple/", HTTP_AUTHORIZATION=basic(self.bob_publish))
+        self.assertEqual(r.status_code, 403)
+
+
+class NpmRegistryTests(HubTestCase):
+    def test_publish_install(self):
+        manifest, tgz = make_npm_tgz()
+        r = self.npm_publish(self.alice_publish, manifest, tgz)
+        self.assertEqual(r.status_code, 201, r.content)
+        r = self.client.get("/npm/npm/left-pad-demo")
+        doc = r.json()
+        self.assertEqual(doc["dist-tags"]["latest"], "1.0.0")
+        tarball = doc["versions"]["1.0.0"]["dist"]["tarball"]
+        self.assertTrue(tarball.endswith("/npm/npm/left-pad-demo/-/left-pad-demo-1.0.0.tgz"))
+        self.assertEqual(doc["versions"]["1.0.0"]["dist"]["shasum"], hashlib.sha1(tgz).hexdigest())
+        r = self.client.get("/npm/npm/left-pad-demo/-/left-pad-demo-1.0.0.tgz")
+        self.assertEqual(b"".join(r.streaming_content), tgz)
+        # republish same version is refused
+        self.assertEqual(self.npm_publish(self.alice_publish, manifest, tgz).status_code, 403)
+        # version document
+        self.assertEqual(self.client.get("/npm/npm/left-pad-demo/latest").json()["version"], "1.0.0")
+
+    def test_scoped_package(self):
+        manifest, tgz = make_npm_tgz(name="@acme/widget", version="2.0.0-beta.1")
+        self.assertEqual(self.npm_publish(self.alice_publish, manifest, tgz).status_code, 201)
+        doc = self.client.get("/npm/npm/@acme%2fwidget").json()
+        self.assertIn("2.0.0-beta.1", doc["versions"])
+        url = doc["versions"]["2.0.0-beta.1"]["dist"]["tarball"]
+        path = url.split("testserver", 1)[1]
+        self.assertEqual(self.client.get(path).status_code, 200)
+        # second scope with same basename does not collide
+        m2, t2 = make_npm_tgz(name="@other/widget", version="2.0.0-beta.1")
+        self.assertEqual(self.npm_publish(self.bob_publish, m2, t2).status_code, 201)
+
+    def test_login_whoami_search(self):
+        r = self.client.put("/npm/npm/-/user/org.couchdb.user:alice",
+                            data=json.dumps({"name": "alice", "password": "alice-pass-123"}),
+                            content_type="application/json")
+        self.assertEqual(r.status_code, 201)
+        token = r.json()["token"]
+        r = self.client.get("/npm/npm/-/whoami", HTTP_AUTHORIZATION=f"Bearer {token}")
+        self.assertEqual(r.json()["username"], "alice")
+        bad = self.client.put("/npm/npm/-/user/org.couchdb.user:alice",
+                              data=json.dumps({"name": "alice", "password": "nope"}), content_type="application/json")
+        self.assertEqual(bad.status_code, 401)
+        manifest, tgz = make_npm_tgz()
+        self.npm_publish(token, manifest, tgz)
+        r = self.client.get("/npm/npm/-/v1/search?text=left")
+        self.assertEqual(r.json()["total"], 1)
+
+
+class NpmUpstreamProxyTests(HubTestCase):
+    UPSTREAM_DOC = {"name": "is-number", "dist-tags": {"latest": "7.0.0"},
+                    "versions": {"7.0.0": {"name": "is-number", "version": "7.0.0", "dist": {
+                        "tarball": "https://registry.npmjs.org/is-number/-/is-number-7.0.0.tgz", "shasum": "x"}}}}
+
+    def setUp(self):
+        super().setUp()
+        self.npm.upstream_url = "https://registry.npmjs.org"
+        self.npm.save()
+
+    def test_proxy_document_and_tarball(self):
+        from unittest import mock
+
+        class FakeResp(io.BytesIO):
+            headers = {"Content-Length": "4"}
+
+        with mock.patch("registry.upstream.fetch_packument", return_value=self.UPSTREAM_DOC), \
+                mock.patch("registry.upstream.open_tarball", return_value=FakeResp(b"tgz!")) as opened:
+            doc = self.client.get("/npm/npm/is-number").json()
+            url = doc["versions"]["7.0.0"]["dist"]["tarball"]
+            self.assertEqual(url, "http://testserver/npm/npm/is-number/-/is-number-7.0.0.tgz")
+            r = self.client.get("/npm/npm/is-number/-/is-number-7.0.0.tgz")
+            self.assertEqual(b"".join(r.streaming_content), b"tgz!")
+            opened.assert_called_once_with("https://registry.npmjs.org/is-number/-/is-number-7.0.0.tgz")
+            ev = AuditEvent.objects.get(action="download", package_name="is-number")
+            self.assertTrue(ev.extra.get("proxied"))
+            # download rules still apply to proxied packages
+            s = SiteSettings.get()
+            s.global_download_block = True
+            s.save()
+            self.assertEqual(self.client.get("/npm/npm/is-number/-/is-number-7.0.0.tgz").status_code, 403)
+
+    def test_local_package_shadows_upstream(self):
+        from unittest import mock
+        manifest, tgz = make_npm_tgz(name="is-number", version="1.0.0")
+        self.npm_publish(self.alice_publish, manifest, tgz)
+        with mock.patch("registry.upstream.fetch_packument", return_value=self.UPSTREAM_DOC) as up:
+            doc = self.client.get("/npm/npm/is-number").json()
+            self.assertEqual(list(doc["versions"]), ["1.0.0"])
+            self.assertEqual(self.client.get("/npm/npm/is-number/-/is-number-7.0.0.tgz").status_code, 404)
+            up.assert_not_called()
+
+    def test_proxy_disabled(self):
+        self.npm.upstream_url = ""
+        self.npm.save()
+        self.assertEqual(self.client.get("/npm/npm/is-number").status_code, 404)
+
+
+class DownloadControlTests(HubTestCase):
+    def setUp(self):
+        super().setUp()
+        fn, data = make_wheel()
+        self.twine_upload(self.alice_publish, fn, data)
+        self.url = f"/pypi/pypi/packages/demo-pkg/{fn}"
+        self.pkg = Package.objects.get(normalized_name="demo-pkg")
+
+    def test_package_block(self):
+        self.pkg.download_blocked = True
+        self.pkg.save()
+        r = self.client.get(self.url)
+        self.assertEqual(r.status_code, 403)
+        self.assertTrue(AuditEvent.objects.filter(action="download_denied").exists())
+
+    def test_global_block(self):
+        s = SiteSettings.get()
+        s.global_download_block = True
+        s.save()
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_ip_block_and_user_block(self):
+        BlockedIP.objects.create(network="127.0.0.0/8", scope="downloads")
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertEqual(self.client.get("/").status_code, 200)  # downloads-only scope
+        BlockedIP.objects.all().delete()
+        self.bob.download_blocked = True
+        self.bob.save()
+        self.assertEqual(self.client.get(self.url, HTTP_AUTHORIZATION=basic(self.bob_publish)).status_code, 403)
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+
+    def test_site_wide_ip_block(self):
+        BlockedIP.objects.create(network="127.0.0.1", scope="all")
+        self.assertEqual(self.client.get("/").status_code, 403)
+
+    def test_anonymous_downloads_off(self):
+        s = SiteSettings.get()
+        s.anonymous_downloads = False
+        s.save()
+        self.assertEqual(self.client.get(self.url).status_code, 401)
+        self.assertEqual(self.client.get(self.url, HTTP_AUTHORIZATION=basic(self.alice_read)).status_code, 200)
+
+    def test_traffic_alert_and_auto_block(self):
+        s = SiteSettings.get()
+        s.max_downloads_per_window = 3
+        s.auto_block = True
+        s.save()
+        for _ in range(3):
+            self.assertEqual(self.client.get(self.url).status_code, 200)
+        self.assertEqual(TrafficAlert.objects.count(), 1)
+        self.assertTrue(BlockedIP.objects.filter(automatic=True).exists())
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+
+
+class AccountTests(HubTestCase):
+    def test_register_login_suspend(self):
+        r = self.client.post("/accounts/register/", {"username": "carol", "email": "carol@example.com",
+                                                     "password1": "Sup3r-secret-pw", "password2": "Sup3r-secret-pw"})
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(AuditEvent.objects.filter(action="register").exists())
+        self.client.logout()
+        carol = User.objects.get(username="carol")
+        carol.suspend("spam")
+        r = self.client.post("/accounts/login/", {"username": "carol", "password": "Sup3r-secret-pw"})
+        self.assertContains(r, "suspended")
+        # suspended users' tokens stop working
+        _, raw = APIToken.issue(carol, "t", scope="publish")
+        fn, data = make_wheel()
+        self.assertEqual(self.twine_upload(raw, fn, data).status_code, 401)
+
+    def test_failed_login_lockout(self):
+        for _ in range(10):
+            self.client.post("/accounts/login/", {"username": "alice", "password": "wrong"})
+        r = self.client.post("/accounts/login/", {"username": "alice", "password": "alice-pass-123"})
+        self.assertContains(r, "Too many failed login attempts")
+
+    def test_password_reset_flow(self):
+        from django.core import mail
+        r = self.client.post("/accounts/password-reset/", {"email": "alice@example.com"})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        link = [l for l in mail.outbox[0].body.splitlines() if "/accounts/reset/" in l][0]
+        path = link.split("testserver", 1)[1]
+        r = self.client.get(path, follow=True)
+        r = self.client.post(r.redirect_chain[-1][0], {"new_password1": "N3w-password-x", "new_password2": "N3w-password-x"})
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(self.client.login(username="alice", password="N3w-password-x"))
+
+    def test_token_page(self):
+        self.client.login(username="bob", password="bob-pass-123")
+        r = self.client.post("/account/tokens/", {"name": "ci", "scope": "read", "expires_days": "30"})
+        self.assertContains(r, "phub_")
+        token = APIToken.objects.get(user=self.bob, name="ci")
+        self.assertIsNotNone(token.expires_at)
+        self.client.post(f"/account/tokens/{token.pk}/revoke/")
+        token.refresh_from_db()
+        self.assertTrue(token.is_revoked)
+
+
+class WebAndConsoleTests(HubTestCase):
+    def setUp(self):
+        super().setUp()
+        fn, data = make_wheel()
+        self.twine_upload(self.alice_publish, fn, data)
+        manifest, tgz = make_npm_tgz()
+        self.npm_publish(self.alice_publish, manifest, tgz)
+        self.client.get(f"/pypi/pypi/packages/demo-pkg/{fn}")
+
+    def test_public_pages(self):
+        for url in ["/", "/packages/", "/packages/python/", "/packages/node/?q=left", "/docs/", "/forum/",
+                    "/forum/c/general/", "/p/pypi/demo_pkg/", "/p/pypi/demo-pkg/v/1.0.0/", "/p/npm/left-pad-demo/",
+                    "/accounts/u/alice/", "/accounts/login/", "/accounts/register/", "/accounts/password-reset/"]:
+            r = self.client.get(url)
+            self.assertEqual(r.status_code, 200, url)
+
+    def test_user_pages_and_manage(self):
+        self.client.login(username="alice", password="alice-pass-123")
+        for url in ["/accounts/profile/", "/accounts/security/", "/accounts/packages/", "/account/tokens/",
+                    "/upload/", "/p/pypi/demo-pkg/manage/"]:
+            self.assertEqual(self.client.get(url).status_code, 200, url)
+        r = self.client.post("/p/pypi/demo-pkg/manage/action/", {"action": "add_maintainer", "username": "bob"})
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(Package.objects.get(normalized_name="demo-pkg").is_maintainer(self.bob))
+        # bob (maintainer) may now publish a new version
+        fn2, d2 = make_wheel(version="1.1.0")
+        self.assertEqual(self.twine_upload(self.bob_publish, fn2, d2).status_code, 200)
+        # web upload of npm tarball
+        manifest, tgz = make_npm_tgz(name="web-upload-demo")
+        r = self.client.post("/upload/", {"repository": self.npm.pk,
+                                          "file": SimpleUploadedFile("web-upload-demo-1.0.0.tgz", tgz)})
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(Package.objects.filter(name="web-upload-demo").exists())
+
+    def test_forum(self):
+        self.client.login(username="bob", password="bob-pass-123")
+        r = self.client.post("/forum/c/general/new/", {"title": "Hello", "body": "First post", "package": "demo-pkg"})
+        topic = Topic.objects.get(title="Hello")
+        self.assertEqual(topic.package.name, "demo_pkg")
+        self.client.post(f"/forum/t/{topic.pk}/", {"body": "A reply"})
+        topic.refresh_from_db()
+        self.assertEqual(topic.reply_count, 1)
+        r = self.client.post("/forum/c/announcements/new/", {"title": "x", "body": "y"})
+        self.assertFalse(Topic.objects.filter(category=Category.objects.get(slug="announcements")).exists())
+
+    def test_console_requires_staff(self):
+        self.client.login(username="alice", password="alice-pass-123")
+        self.assertEqual(self.client.get("/manage/").status_code, 403)
+
+    def test_console_pages(self):
+        self.client.login(username="admin", password="admin-pass-123")
+        for url in ["/manage/", "/manage/traffic/", "/manage/traffic.json", "/manage/ip-blocks/", "/manage/users/",
+                    f"/manage/users/{self.alice.pk}/", "/manage/tokens/", "/manage/packages/",
+                    "/manage/repositories/", f"/manage/repositories/{self.pypi.pk}/", "/manage/repositories/new/",
+                    "/manage/storage/", "/manage/audit/", "/manage/audit/?category=download&ip=127.0.0.1",
+                    "/manage/import/", "/manage/settings/"]:
+            r = self.client.get(url)
+            self.assertEqual(r.status_code, 200, url)
+        r = self.client.get("/manage/audit/export.csv")
+        self.assertIn(b"download", b"".join(r.streaming_content))
+
+    def test_console_actions(self):
+        self.client.login(username="admin", password="admin-pass-123")
+        # suspend user + revoke tokens
+        self.client.post(f"/manage/users/{self.bob.pk}/action/", {"action": "suspend", "reason": "abuse",
+                                                                  "revoke_tokens": "on"})
+        self.bob.refresh_from_db()
+        self.assertTrue(self.bob.is_suspended)
+        self.assertFalse(self.bob.api_tokens.active().exists())
+        # issue token for a user
+        self.client.post(f"/manage/users/{self.alice.pk}/action/", {"action": "issue_token", "name": "from admin",
+                                                                    "scope": "read", "expires_days": "30"})
+        t = APIToken.objects.get(name="from admin")
+        self.assertEqual(t.created_by, self.admin)
+        # block IP
+        self.client.post("/manage/ip-blocks/", {"network": "10.1.2.0/24", "scope": "downloads", "reason": "scraper"})
+        self.assertTrue(BlockedIP.match("10.1.2.99", downloads=True))
+        # bulk block packages
+        pkg = Package.objects.get(normalized_name="demo-pkg")
+        self.client.post("/manage/packages/", {"action": "block", "ids": [pkg.pk], "reason": "license"})
+        pkg.refresh_from_db()
+        self.assertTrue(pkg.download_blocked)
+        self.client.post("/manage/packages/", {"action": "unblock", "scope": "filtered", "q": "", "repo": "pypi"})
+        pkg.refresh_from_db()
+        self.assertFalse(pkg.download_blocked)
+        # global switch
+        self.client.post("/manage/packages/", {"action": "global_block", "message": "maintenance"})
+        self.assertTrue(SiteSettings.get().global_download_block)
+        # import uploaded files
+        fn, data = make_sdist(name="imported-pkg", version="0.1.0")
+        r = self.client.post("/manage/import/", {"kind": "upload", "file-repository": self.pypi.pk,
+                                                 "files": [SimpleUploadedFile(fn, data)]})
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(Package.objects.filter(normalized_name="imported-pkg").exists())
+        self.assertTrue(AuditEvent.objects.filter(action="import").exists())
+
+
+class VersioningTests(TestCase):
+    def test_sorting(self):
+        from registry.versioning import latest, sort_versions
+        self.assertEqual(sort_versions(["1.10.0", "1.2.0", "1.9.0rc1"], "python"), ["1.2.0", "1.9.0rc1", "1.10.0"])
+        self.assertEqual(latest(["1.0.0", "2.0.0-beta.1", "1.5.0"], "node"), "1.5.0")
+        self.assertEqual(sort_versions(["1.0.0-alpha", "1.0.0", "1.0.0-beta.2", "1.0.0-beta.11"], "node"),
+                         ["1.0.0-alpha", "1.0.0-beta.2", "1.0.0-beta.11", "1.0.0"])

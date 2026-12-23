@@ -1,0 +1,17 @@
+{% extends "console/base_console.html" %}{% load humanize %}
+{% block title %}Storage{% endblock %}
+{% block console %}
+<div class="page-head"><div><h1>Storage</h1><p>{{ total.s|default:0|filesizeformat }} in {{ total.n|intcomma }} files.</p></div></div>
+<div class="grid two">
+  <div class="card flush"><h3>By repository</h3><table><tr><th>Repository</th><th class="num">Files</th><th class="num">Size</th></tr>
+    {% for r in by_repo %}<tr><td>{% include "includes/eco_badge.html" with eco=r.repository__ecosystem %} {{ r.repository__slug }}</td><td class="num">{{ r.n|intcomma }}</td><td class="num">{{ r.s|filesizeformat }}</td></tr>{% empty %}<tr><td colspan="3" class="empty">Empty.</td></tr>{% endfor %}</table></div>
+  <div class="card flush"><h3>By file type</h3><table><tr><th>Type</th><th class="num">Files</th><th class="num">Size</th></tr>
+    {% for r in by_type %}<tr><td>{{ r.packagetype }}</td><td class="num">{{ r.n|intcomma }}</td><td class="num">{{ r.s|filesizeformat }}</td></tr>{% empty %}<tr><td colspan="3" class="empty">Empty.</td></tr>{% endfor %}</table></div>
+</div>
+<div class="grid two">
+  <div class="card flush"><h3>Largest packages</h3><table><tr><th>Package</th><th class="num">Files</th><th class="num">Size</th></tr>
+    {% for p in largest_pkgs %}<tr><td><a href="{{ p.get_absolute_url }}">{{ p.name }}</a> <small class="muted">{{ p.repository.slug }}</small></td><td class="num">{{ p.n }}</td><td class="num">{{ p.s|filesizeformat }}</td></tr>{% empty %}<tr><td colspan="3" class="empty">Empty.</td></tr>{% endfor %}</table></div>
+  <div class="card flush"><h3>Largest files</h3><table><tr><th>File</th><th class="num">Size</th></tr>
+    {% for f in largest_files %}<tr><td class="mono"><a href="{{ f.version.get_absolute_url }}"><small>{{ f.filename }}</small></a></td><td class="num nowrap">{{ f.size|filesizeformat }}</td></tr>{% empty %}<tr><td colspan="2" class="empty">Empty.</td></tr>{% endfor %}</table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="auth-box card">
+  <h1>Log in</h1>
+  <form method="post" class="form">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="callout danger">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+    <div><label for="id_username">Username</label>{{ form.username }}</div>
+    <div><label for="id_password">Password</label>{{ form.password }}</div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn primary" style="width:100%;justify-content:center">Log in</button>
+  </form>
+  <hr>
+  <p class="muted"><a href="{% url 'accounts:password_reset' %}">Forgot your password?</a>{% if site.registration_open %} · <a href="{% url 'accounts:register' %}">Create an account</a>{% endif %}</p>
+</div>
+{% endblock %}

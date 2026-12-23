@@ -1,0 +1,697 @@
+import csv
+from datetime import timedelta
+from functools import wraps
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
+from django.db.models import Count, Max, Q, Sum
+from django.http import HttpResponse, HttpResponseForbidden, JsonResponse, StreamingHttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.utils.dateparse import parse_date
+from django.views.decorators.http import require_POST
+
+from accounts.models import User
+from audit.models import AuditEvent
+from audit.utils import log_event
+from core.models import BlockedIP, SiteSettings, TrafficAlert
+from registry import importers
+from registry.models import (NODE, PYTHON, ImportJob, Package, PackageFile, PackageVersion, Repository,
+                             RepositoryMember)
+from registry.views import daily_series
+from tokens.models import APIToken
+
+from .forms import (BlockIPForm, CreateUserForm, ImportUploadForm, ImportUpstreamForm, IssueTokenForm, MemberForm,
+                    RepositoryForm, SiteSettingsForm)
+
+
+def staff_required(view):
+    @wraps(view)
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_staff:
+            return HttpResponseForbidden("Administrators only.")
+        return view(request, *args, **kwargs)
+    return wrapper
+
+
+def _downloads():
+    return AuditEvent.objects.filter(action=AuditEvent.DOWNLOAD)
+
+
+# --------------------------------------------------------------------------- dashboard
+
+
+@staff_required
+def dashboard(request):
+    now = timezone.now()
+    dl = _downloads()
+    series = daily_series(dl, 30)
+    py_series = daily_series(dl.filter(repository__ecosystem=PYTHON), 30)
+    node_series = daily_series(dl.filter(repository__ecosystem=NODE), 30)
+    peak = max([s["count"] for s in series] or [0]) or 1
+    for s, p, n in zip(series, py_series, node_series):
+        s["py_pct"] = round(p["count"] * 100 / peak)
+        s["node_pct"] = round(n["count"] * 100 / peak)
+        s["py"] = p["count"]
+        s["node"] = n["count"]
+    since24 = now - timedelta(hours=24)
+    ctx = {
+        "series": series,
+        "counts": {
+            "users": User.objects.count(),
+            "suspended": User.objects.filter(is_suspended=True).count(),
+            "python": Package.objects.filter(repository__ecosystem=PYTHON).count(),
+            "node": Package.objects.filter(repository__ecosystem=NODE).count(),
+            "versions": PackageVersion.objects.count(),
+            "files": PackageFile.objects.count(),
+            "storage": PackageFile.objects.aggregate(s=Sum("size"))["s"] or 0,
+            "tokens": APIToken.objects.active().count(),
+            "dl_24h": dl.filter(created_at__gte=since24).count(),
+            "dl_7d": dl.filter(created_at__gte=now - timedelta(days=7)).count(),
+            "dl_30d": sum(s["count"] for s in series),
+            "denied_24h": AuditEvent.objects.filter(action=AuditEvent.DOWNLOAD_DENIED, created_at__gte=since24).count(),
+            "uploads_7d": AuditEvent.objects.filter(action__in=[AuditEvent.UPLOAD, AuditEvent.IMPORT],
+                                                    created_at__gte=now - timedelta(days=7)).count(),
+            "failed_logins_24h": AuditEvent.objects.filter(action__in=[AuditEvent.LOGIN_FAILED,
+                                                                       AuditEvent.TOKEN_AUTH_FAILED],
+                                                           created_at__gte=since24).count(),
+            "blocked_ips": BlockedIP.objects.active().count(),
+        },
+        "top_packages": (dl.filter(created_at__gte=now - timedelta(days=7))
+                         .values("package_name", "package_id", "repository__slug", "repository__ecosystem")
+                         .annotate(n=Count("id")).order_by("-n")[:10]),
+        "top_ips": (dl.filter(created_at__gte=since24).exclude(ip__isnull=True).values("ip")
+                    .annotate(n=Count("id"), pkgs=Count("package_name", distinct=True)).order_by("-n")[:10]),
+        "alerts": TrafficAlert.objects.filter(acknowledged=False).select_related("user")[:10],
+        "recent_uploads": AuditEvent.objects.filter(action__in=[AuditEvent.UPLOAD, AuditEvent.IMPORT])[:8],
+        "site": SiteSettings.get(),
+    }
+    blocked = {str(n.network_address) for n, _ in BlockedIP.blocklist() if n.num_addresses == 1}
+    ctx["blocked_set"] = blocked
+    return render(request, "console/dashboard.html", ctx)
+
+
+# --------------------------------------------------------------------------- traffic
+
+
+def _traffic_rows(hours, limit=200):
+    since = timezone.now() - timedelta(hours=hours)
+    rows = list(
+        AuditEvent.objects.filter(action__in=[AuditEvent.DOWNLOAD, AuditEvent.DOWNLOAD_DENIED],
+                                  created_at__gte=since)
+        .exclude(ip__isnull=True).values("ip")
+        .annotate(downloads=Count("id", filter=Q(action=AuditEvent.DOWNLOAD)),
+                  denied=Count("id", filter=Q(action=AuditEvent.DOWNLOAD_DENIED)),
+                  packages=Count("package_name", distinct=True), last=Max("created_at"),
+                  users=Count("actor", distinct=True))
+        .order_by("-downloads")[:limit]
+    )
+    site = SiteSettings.get()
+    window_since = timezone.now() - timedelta(minutes=site.monitor_window_minutes)
+    recent = dict(_downloads().filter(created_at__gte=window_since).exclude(ip__isnull=True)
+                  .values_list("ip").annotate(n=Count("id")))
+    for r in rows:
+        r["blocked"] = BlockedIP.match(r["ip"], downloads=True)
+        r["window"] = recent.get(r["ip"], 0)
+        r["hot"] = r["window"] >= site.max_downloads_per_window * 0.5
+        # order_by() clears Meta.ordering, which would otherwise be added to SELECT DISTINCT.
+        names = list(AuditEvent.objects.filter(ip=r["ip"], actor__isnull=False, created_at__gte=since)
+                     .order_by().values_list("actor_name", flat=True).distinct()[:3])
+        r["usernames"] = names
+    return rows
+
+
+@staff_required
+def traffic(request):
+    hours = int(request.GET.get("hours", 24)) if request.GET.get("hours", "24").isdigit() else 24
+    hours = max(1, min(hours, 24 * 30))
+    since = timezone.now() - timedelta(hours=hours)
+    per_minute = []
+    start = timezone.now() - timedelta(minutes=59)
+    start = start.replace(second=0, microsecond=0)
+    events = _downloads().filter(created_at__gte=start).values_list("created_at", flat=True)
+    buckets = [0] * 60
+    for ts in events:
+        idx = int((ts - start).total_seconds() // 60)
+        if 0 <= idx < 60:
+            buckets[idx] += 1
+    peak = max(buckets) or 1
+    for i, n in enumerate(buckets):
+        per_minute.append({"label": (start + timedelta(minutes=i)).strftime("%H:%M"), "count": n,
+                           "pct": round(n * 100 / peak)})
+    ctx = {
+        "rows": _traffic_rows(hours),
+        "hours": hours,
+        "per_minute": per_minute,
+        "alerts": TrafficAlert.objects.select_related("user", "acknowledged_by")[:50],
+        "site": SiteSettings.get(),
+        "recent_downloads": _downloads().filter(created_at__gte=since).select_related("package")[:30],
+    }
+    return render(request, "console/traffic.html", ctx)
+
+
+@staff_required
+def traffic_json(request):
+    hours = 1
+    rows = _traffic_rows(hours, limit=20)
+    for r in rows:
+        r["last"] = r["last"].isoformat() if r["last"] else None
+    now = timezone.now()
+    return JsonResponse({
+        "time": now.isoformat(),
+        "last_minute": _downloads().filter(created_at__gte=now - timedelta(minutes=1)).count(),
+        "last_hour": _downloads().filter(created_at__gte=now - timedelta(hours=1)).count(),
+        "open_alerts": TrafficAlert.objects.filter(acknowledged=False).count(),
+        "rows": rows,
+    })
+
+
+@staff_required
+@require_POST
+def alert_ack(request, pk):
+    alert = get_object_or_404(TrafficAlert, pk=pk)
+    alert.acknowledged = True
+    alert.acknowledged_by = request.user
+    alert.save(update_fields=["acknowledged", "acknowledged_by"])
+    messages.success(request, f"Alert for {alert.ip} acknowledged.")
+    return redirect(request.POST.get("next") or "console:traffic")
+
+
+@staff_required
+@require_POST
+def alert_ack_all(request):
+    n = TrafficAlert.objects.filter(acknowledged=False).update(acknowledged=True, acknowledged_by=request.user)
+    messages.success(request, f"{n} alert(s) acknowledged.")
+    return redirect("console:traffic")
+
+
+# --------------------------------------------------------------------------- IP blocking
+
+
+@staff_required
+def ip_blocks(request):
+    form = BlockIPForm(request.POST or None, initial={"network": request.GET.get("ip", ""),
+                                                      "scope": BlockedIP.SCOPE_DOWNLOADS})
+    if request.method == "POST" and form.is_valid():
+        block = form.save(commit=False)
+        try:
+            block.clean()
+        except ValidationError as exc:
+            form.add_error("network", exc.message_dict.get("network", ["Invalid"])[0])
+        else:
+            block.created_by = request.user
+            hours = form.cleaned_data.get("hours")
+            if hours:
+                block.expires_at = timezone.now() + timedelta(hours=hours)
+            block.save()
+            log_event(AuditEvent.IP_BLOCKED, request=request, message=f"{block.network} ({block.scope}) "
+                      f"{block.reason}".strip(), blocked=block.network)
+            messages.success(request, f"{block.network} blocked.")
+            return redirect(request.POST.get("next") or "console:ip_blocks")
+    show = request.GET.get("show", "active")
+    qs = BlockedIP.objects.select_related("created_by")
+    if show == "active":
+        qs = qs.active()
+    page = Paginator(qs, 50).get_page(request.GET.get("page"))
+    return render(request, "console/ip_blocks.html", {"form": form, "page": page, "show": show})
+
+
+@staff_required
+@require_POST
+def ip_quick_block(request):
+    ip = request.POST.get("ip", "").strip()
+    block = BlockedIP(network=ip, scope=request.POST.get("scope", BlockedIP.SCOPE_DOWNLOADS),
+                      reason=request.POST.get("reason", "Blocked from traffic monitor")[:255],
+                      created_by=request.user)
+    try:
+        block.clean()
+    except ValidationError:
+        messages.error(request, f"Invalid IP: {ip}")
+        return redirect(request.POST.get("next") or "console:traffic")
+    hours = request.POST.get("hours")
+    if hours and hours.isdigit():
+        block.expires_at = timezone.now() + timedelta(hours=int(hours))
+    block.save()
+    log_event(AuditEvent.IP_BLOCKED, request=request, message=f"{block.network} ({block.scope})", blocked=ip)
+    messages.success(request, f"{ip} blocked.")
+    return redirect(request.POST.get("next") or "console:traffic")
+
+
+@staff_required
+@require_POST
+def ip_unblock(request, pk):
+    block = get_object_or_404(BlockedIP, pk=pk)
+    log_event(AuditEvent.IP_UNBLOCKED, request=request, message=block.network)
+    block.delete()
+    messages.success(request, f"{block.network} unblocked.")
+    return redirect(request.POST.get("next") or "console:ip_blocks")
+
+
+@staff_required
+@require_POST
+def ip_unblock_address(request):
+    ip = request.POST.get("ip", "")
+    removed = 0
+    for b in BlockedIP.objects.active():
+        if b.network in (ip, f"{ip}/32", f"{ip}/128"):
+            b.delete()
+            removed += 1
+    if removed:
+        log_event(AuditEvent.IP_UNBLOCKED, request=request, message=ip)
+        messages.success(request, f"{ip} unblocked.")
+    else:
+        messages.info(request, f"{ip} is blocked by a range rule; remove it on the IP blocks page.")
+    return redirect(request.POST.get("next") or "console:traffic")
+
+
+# --------------------------------------------------------------------------- users
+
+
+@staff_required
+def users(request):
+    qs = User.objects.annotate(package_count=Count("maintained", distinct=True),
+                               token_count=Count("api_tokens", filter=Q(api_tokens__revoked_at__isnull=True),
+                                                 distinct=True))
+    q = request.GET.get("q", "").strip()
+    if q:
+        qs = qs.filter(Q(username__icontains=q) | Q(email__icontains=q) | Q(first_name__icontains=q)
+                       | Q(last_name__icontains=q))
+    status = request.GET.get("status", "")
+    if status == "suspended":
+        qs = qs.filter(is_suspended=True)
+    elif status == "staff":
+        qs = qs.filter(is_staff=True)
+    elif status == "download_blocked":
+        qs = qs.filter(download_blocked=True)
+    page = Paginator(qs.order_by("-date_joined"), 50).get_page(request.GET.get("page"))
+    form = CreateUserForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        if User.objects.filter(Q(username__iexact=d["username"]) | Q(email__iexact=d["email"])).exists():
+            messages.error(request, "A user with that username or email already exists.")
+        else:
+            u = User.objects.create_user(d["username"], d["email"], d["password"], is_staff=d["is_staff"])
+            log_event(AuditEvent.USER_UPDATED, request=request, target_user=u, message="User created by admin")
+            messages.success(request, f"User {u.username} created.")
+            return redirect("console:user_detail", pk=u.pk)
+    return render(request, "console/users.html", {"page": page, "q": q, "status": status, "form": form})
+
+
+@staff_required
+def user_detail(request, pk):
+    u = get_object_or_404(User, pk=pk)
+    token_form = IssueTokenForm()
+    issued = request.session.pop("issued_token", None)
+    since = timezone.now() - timedelta(days=30)
+    ips = (AuditEvent.objects.filter(actor=u, created_at__gte=since).exclude(ip__isnull=True).values("ip")
+           .annotate(n=Count("id"), last=Max("created_at")).order_by("-last")[:15])
+    return render(request, "console/user_detail.html", {
+        "u": u,
+        "tokens": u.api_tokens.select_related("repository", "created_by"),
+        "token_form": token_form,
+        "issued": issued,
+        "packages": Package.objects.filter(maintainers__user=u).select_related("repository"),
+        "memberships": RepositoryMember.objects.filter(user=u).select_related("repository"),
+        "events": AuditEvent.objects.filter(Q(actor=u) | Q(target_user=u))[:40],
+        "ips": ips,
+        "downloads_30d": _downloads().filter(actor=u, created_at__gte=since).count(),
+    })
+
+
+@staff_required
+@require_POST
+def user_action(request, pk):
+    u = get_object_or_404(User, pk=pk)
+    action = request.POST.get("action")
+    if u == request.user and action in ("suspend", "toggle_staff"):
+        messages.error(request, "You cannot do that to your own account.")
+        return redirect("console:user_detail", pk=pk)
+    if action == "suspend":
+        reason = request.POST.get("reason", "")[:255]
+        u.suspend(reason)
+        revoke = request.POST.get("revoke_tokens") == "on"
+        if revoke:
+            for t in u.api_tokens.active():
+                t.revoke(by=request.user)
+        log_event(AuditEvent.USER_SUSPENDED, request=request, target_user=u,
+                  message=reason + (" (tokens revoked)" if revoke else ""))
+        messages.success(request, f"{u.username} suspended.")
+    elif action == "unsuspend":
+        u.unsuspend()
+        log_event(AuditEvent.USER_UNSUSPENDED, request=request, target_user=u)
+        messages.success(request, f"{u.username} reinstated.")
+    elif action == "toggle_staff":
+        u.is_staff = not u.is_staff
+        u.save(update_fields=["is_staff"])
+        log_event(AuditEvent.USER_UPDATED, request=request, target_user=u,
+                  message=f"Administrator: {u.is_staff}")
+    elif action == "toggle_download_block":
+        u.download_blocked = not u.download_blocked
+        u.save(update_fields=["download_blocked"])
+        log_event(AuditEvent.DOWNLOADS_BLOCKED if u.download_blocked else AuditEvent.DOWNLOADS_UNBLOCKED,
+                  request=request, target_user=u, message=f"User {u.username}")
+        messages.success(request, f"Downloads {'blocked' if u.download_blocked else 'allowed'} for {u.username}.")
+    elif action == "issue_token":
+        form = IssueTokenForm(request.POST)
+        if form.is_valid():
+            token, raw = APIToken.issue(u, form.cleaned_data["name"], scope=form.cleaned_data["scope"],
+                                        expires_days=form.cleaned_data["expires_days"] or None,
+                                        repository=form.cleaned_data["repository"], created_by=request.user)
+            log_event(AuditEvent.TOKEN_CREATED, request=request, target_user=u,
+                      message=f"Token {token.prefix}… issued to {u.username} by admin")
+            request.session["issued_token"] = {"raw": raw, "name": token.name}
+            messages.success(request, "Token issued. Copy it now: it will not be shown again.")
+    elif action == "revoke_token":
+        t = get_object_or_404(APIToken, pk=request.POST.get("token_id"), user=u)
+        t.revoke(by=request.user)
+        log_event(AuditEvent.TOKEN_REVOKED, request=request, target_user=u, message=f"Token {t.prefix}… revoked by admin")
+        messages.success(request, "Token revoked.")
+    elif action == "revoke_all_tokens":
+        n = 0
+        for t in u.api_tokens.active():
+            t.revoke(by=request.user)
+            n += 1
+        log_event(AuditEvent.TOKEN_REVOKED, request=request, target_user=u, message=f"{n} tokens revoked by admin")
+        messages.success(request, f"{n} token(s) revoked.")
+    elif action == "set_password":
+        pw = request.POST.get("password", "")
+        if len(pw) < 8:
+            messages.error(request, "Password must be at least 8 characters.")
+        else:
+            u.set_password(pw)
+            u.save()
+            log_event(AuditEvent.USER_UPDATED, request=request, target_user=u, message="Password reset by admin")
+            messages.success(request, "Password updated.")
+    return redirect("console:user_detail", pk=pk)
+
+
+@staff_required
+def tokens(request):
+    qs = APIToken.objects.select_related("user", "repository", "created_by")
+    status = request.GET.get("status", "active")
+    if status == "active":
+        qs = qs.active()
+    elif status == "revoked":
+        qs = qs.filter(revoked_at__isnull=False)
+    elif status == "expired":
+        qs = qs.filter(revoked_at__isnull=True, expires_at__lte=timezone.now())
+    q = request.GET.get("q", "").strip()
+    if q:
+        qs = qs.filter(Q(user__username__icontains=q) | Q(name__icontains=q) | Q(prefix__icontains=q))
+    page = Paginator(qs, 50).get_page(request.GET.get("page"))
+    return render(request, "console/tokens.html", {"page": page, "status": status, "q": q})
+
+
+@staff_required
+@require_POST
+def token_revoke(request, pk):
+    t = get_object_or_404(APIToken, pk=pk)
+    if t.is_active:
+        t.revoke(by=request.user)
+        log_event(AuditEvent.TOKEN_REVOKED, request=request, target_user=t.user,
+                  message=f"Token {t.prefix}… revoked by admin")
+        messages.success(request, "Token revoked.")
+    return redirect(request.POST.get("next") or "console:tokens")
+
+
+# --------------------------------------------------------------------------- packages
+
+
+@staff_required
+def packages(request):
+    site = SiteSettings.get()
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action in ("global_block", "global_unblock"):
+            site.global_download_block = action == "global_block"
+            if request.POST.get("message"):
+                site.download_block_message = request.POST["message"][:200]
+            site.save()
+            log_event(AuditEvent.DOWNLOADS_BLOCKED if site.global_download_block else AuditEvent.DOWNLOADS_UNBLOCKED,
+                      request=request, message="Global download switch")
+            messages.success(request, "All downloads are now " + ("BLOCKED." if site.global_download_block
+                                                                  else "allowed."))
+            return redirect("console:packages")
+        ids = request.POST.getlist("ids")
+        selected = Package.objects.filter(pk__in=ids)
+        if request.POST.get("scope") == "filtered":
+            selected = _filtered_packages(request.POST)
+        n = selected.count()
+        if action == "block":
+            reason = request.POST.get("reason", "")[:255]
+            selected.update(download_blocked=True, blocked_reason=reason)
+            log_event(AuditEvent.DOWNLOADS_BLOCKED, request=request, message=f"{n} package(s): {reason}",
+                      packages=list(selected.values_list("name", flat=True)[:200]))
+            messages.success(request, f"Downloads blocked for {n} package(s).")
+        elif action == "unblock":
+            selected.update(download_blocked=False, blocked_reason="")
+            log_event(AuditEvent.DOWNLOADS_UNBLOCKED, request=request, message=f"{n} package(s)",
+                      packages=list(selected.values_list("name", flat=True)[:200]))
+            messages.success(request, f"Downloads allowed for {n} package(s).")
+        elif action == "delete":
+            for p in selected:
+                log_event(AuditEvent.PACKAGE_DELETED, request=request, package=p, message="Deleted by admin")
+                for f in PackageFile.objects.filter(version__package=p):
+                    f.delete()
+                p.delete()
+            messages.success(request, f"{n} package(s) deleted.")
+        return redirect(request.get_full_path())
+
+    qs = _filtered_packages(request.GET)
+    page = Paginator(qs, 50).get_page(request.GET.get("page"))
+    return render(request, "console/packages.html", {
+        "page": page, "site": site, "repositories": Repository.objects.all(),
+        "q": request.GET.get("q", ""), "repo": request.GET.get("repo", ""),
+        "blocked": request.GET.get("blocked", ""), "total": qs.count(),
+        "blocked_count": Package.objects.filter(download_blocked=True).count(),
+    })
+
+
+def _filtered_packages(params):
+    qs = (Package.objects.select_related("repository")
+          .annotate(version_count=Count("versions", distinct=True), size=Sum("versions__files__size")))
+    q = params.get("q", "").strip()
+    if q:
+        qs = qs.filter(Q(name__icontains=q) | Q(summary__icontains=q))
+    if params.get("repo"):
+        qs = qs.filter(repository__slug=params["repo"])
+    if params.get("blocked") == "1":
+        qs = qs.filter(download_blocked=True)
+    elif params.get("blocked") == "0":
+        qs = qs.filter(download_blocked=False)
+    return qs.order_by("normalized_name")
+
+
+# --------------------------------------------------------------------------- repositories / storage
+
+
+@staff_required
+def repositories(request):
+    repos = Repository.objects.annotate(package_count=Count("packages", distinct=True))
+    rows = []
+    for r in repos:
+        used = r.storage_used()
+        rows.append({"repo": r, "used": used,
+                     "pct": round(used * 100 / (r.quota_mb * 1024 * 1024)) if r.quota_mb else None})
+    return render(request, "console/repositories.html", {"rows": rows})
+
+
+@staff_required
+def repository_edit(request, pk=None):
+    repo = get_object_or_404(Repository, pk=pk) if pk else None
+    form = RepositoryForm(request.POST or None, instance=repo)
+    if repo is not None:
+        form.fields["ecosystem"].disabled = True
+    member_form = MemberForm()
+    if request.method == "POST":
+        if request.POST.get("action") == "add_member" and repo:
+            member_form = MemberForm(request.POST)
+            if member_form.is_valid():
+                user = User.objects.filter(username__iexact=member_form.cleaned_data["username"]).first()
+                if user is None:
+                    messages.error(request, "User not found.")
+                else:
+                    RepositoryMember.objects.update_or_create(repository=repo, user=user,
+                                                              defaults={"role": member_form.cleaned_data["role"]})
+                    log_event(AuditEvent.REPOSITORY_CHANGED, request=request, repository=repo, target_user=user,
+                              message=f"Member {user.username}: {member_form.cleaned_data['role']}")
+                    messages.success(request, f"{user.username} added.")
+                return redirect("console:repository_edit", pk=repo.pk)
+        elif request.POST.get("action") == "remove_member" and repo:
+            m = get_object_or_404(RepositoryMember, pk=request.POST.get("member_id"), repository=repo)
+            log_event(AuditEvent.REPOSITORY_CHANGED, request=request, repository=repo, target_user=m.user,
+                      message=f"Member {m.user.username} removed")
+            m.delete()
+            return redirect("console:repository_edit", pk=repo.pk)
+        elif request.POST.get("action") == "delete" and repo:
+            if repo.packages.exists():
+                messages.error(request, "Delete or move the repository's packages first.")
+                return redirect("console:repository_edit", pk=repo.pk)
+            log_event(AuditEvent.REPOSITORY_CHANGED, request=request, message=f"Repository {repo.slug} deleted")
+            repo.delete()
+            return redirect("console:repositories")
+        elif form.is_valid():
+            repo = form.save()
+            log_event(AuditEvent.REPOSITORY_CHANGED, request=request, repository=repo,
+                      message=f"Repository {repo.slug} saved", changed=form.changed_data)
+            messages.success(request, f"Repository {repo.slug} saved.")
+            return redirect("console:repository_edit", pk=repo.pk)
+    return render(request, "console/repository_edit.html", {
+        "form": form, "repo": repo, "member_form": member_form,
+        "members": repo.members.select_related("user") if repo else [],
+    })
+
+
+@staff_required
+def storage(request):
+    total = PackageFile.objects.aggregate(s=Sum("size"), n=Count("id"))
+    by_repo = (PackageFile.objects.values("repository__slug", "repository__ecosystem")
+               .annotate(s=Sum("size"), n=Count("id")).order_by("-s"))
+    largest_pkgs = (Package.objects.select_related("repository")
+                    .annotate(s=Sum("versions__files__size"), n=Count("versions__files"))
+                    .filter(s__isnull=False).order_by("-s")[:25])
+    largest_files = PackageFile.objects.select_related("version__package__repository").order_by("-size")[:25]
+    by_type = PackageFile.objects.values("packagetype").annotate(s=Sum("size"), n=Count("id")).order_by("-s")
+    return render(request, "console/storage.html", {
+        "total": total, "by_repo": by_repo, "largest_pkgs": largest_pkgs, "largest_files": largest_files,
+        "by_type": by_type,
+    })
+
+
+# --------------------------------------------------------------------------- audit
+
+
+def _filtered_audit(params):
+    qs = AuditEvent.objects.select_related("package__repository", "target_user")
+    if params.get("category"):
+        qs = qs.filter(category=params["category"])
+    if params.get("action"):
+        qs = qs.filter(action=params["action"])
+    if params.get("user"):
+        qs = qs.filter(actor_name__icontains=params["user"])
+    if params.get("ip"):
+        qs = qs.filter(ip=params["ip"].strip()) if params["ip"].count(".") == 3 or ":" in params["ip"] \
+            else qs.filter(ip__startswith=params["ip"].strip())
+    if params.get("package"):
+        qs = qs.filter(package_name__icontains=params["package"])
+    if params.get("success") in ("0", "1"):
+        qs = qs.filter(success=params["success"] == "1")
+    start = parse_date(params.get("from") or "")
+    end = parse_date(params.get("to") or "")
+    if start:
+        qs = qs.filter(created_at__date__gte=start)
+    if end:
+        qs = qs.filter(created_at__date__lte=end)
+    return qs
+
+
+@staff_required
+def audit(request):
+    qs = _filtered_audit(request.GET)
+    page = Paginator(qs, 100).get_page(request.GET.get("page"))
+    actions = sorted({a for acts in AuditEvent.CATEGORIES.values() for a in acts})
+    params = request.GET.copy()
+    params.pop("page", None)
+    return render(request, "console/audit.html", {
+        "page": page, "f": request.GET, "actions": actions, "categories": list(AuditEvent.CATEGORIES.keys()),
+        "querystring": params.urlencode(),
+    })
+
+
+class _Echo:
+    def write(self, value):
+        return value
+
+
+@staff_required
+def audit_export(request):
+    qs = _filtered_audit(request.GET).order_by("-created_at")[:200000]
+    writer = csv.writer(_Echo())
+
+    def rows():
+        yield writer.writerow(["time", "category", "action", "success", "user", "ip", "via_token", "repository",
+                               "package", "version", "filename", "target_user", "message", "user_agent"])
+        for e in qs.iterator(chunk_size=2000):
+            yield writer.writerow([e.created_at.isoformat(), e.category, e.action, e.success, e.actor_name, e.ip,
+                                   e.via_token, e.package.repository.slug if e.package else "", e.package_name,
+                                   e.version, e.filename, e.target_user.username if e.target_user else "",
+                                   e.message, e.user_agent])
+
+    resp = StreamingHttpResponse(rows(), content_type="text/csv")
+    resp["Content-Disposition"] = f'attachment; filename="audit-{timezone.now():%Y%m%d-%H%M}.csv"'
+    return resp
+
+
+# --------------------------------------------------------------------------- import
+
+
+@staff_required
+def import_packages(request):
+    upstream_form = ImportUpstreamForm(prefix="up")
+    upload_form = ImportUploadForm(prefix="file")
+    if request.method == "POST":
+        kind = request.POST.get("kind")
+        if kind == "upstream":
+            upstream_form = ImportUpstreamForm(request.POST, prefix="up")
+            if upstream_form.is_valid():
+                repo = upstream_form.cleaned_data["repository"]
+                specs = [s.strip() for s in upstream_form.cleaned_data["names"].splitlines()
+                         if s.strip() and not s.strip().startswith("#")]
+                job = ImportJob.objects.create(
+                    source=ImportJob.SOURCE_PYPI if repo.is_python else ImportJob.SOURCE_NPM,
+                    repository=repo, query="\n".join(specs), created_by=request.user)
+                if repo.is_python:
+                    importers.run_pypi_import(job, specs, upstream_form.cleaned_data["mode"], request.user, request)
+                else:
+                    importers.run_npm_import(job, specs, upstream_form.cleaned_data["mode"], request.user, request)
+                _report(request, job)
+                return redirect("console:import_job", pk=job.pk)
+        elif kind == "upload":
+            upload_form = ImportUploadForm(request.POST, prefix="file")
+            files = request.FILES.getlist("files")
+            if upload_form.is_valid() and files:
+                repo = upload_form.cleaned_data["repository"]
+                job = ImportJob.objects.create(source=ImportJob.SOURCE_UPLOAD, repository=repo,
+                                               query="\n".join(f.name for f in files), created_by=request.user)
+                importers.run_upload_import(job, files, request.user, request)
+                _report(request, job)
+                return redirect("console:import_job", pk=job.pk)
+            messages.error(request, "Choose a repository and at least one file.")
+    jobs = ImportJob.objects.select_related("repository", "created_by")[:30]
+    return render(request, "console/import.html", {"upstream_form": upstream_form, "upload_form": upload_form,
+                                                   "jobs": jobs})
+
+
+def _report(request, job):
+    level = messages.SUCCESS if job.status == ImportJob.STATUS_DONE else messages.WARNING
+    messages.add_message(request, level, f"Import finished: {job.imported} imported, {job.skipped} skipped, "
+                                         f"{job.failed} failed.")
+
+
+@staff_required
+def import_job(request, pk):
+    return render(request, "console/import_job.html", {"job": get_object_or_404(ImportJob, pk=pk)})
+
+
+# --------------------------------------------------------------------------- settings
+
+
+@staff_required
+def site_settings(request):
+    site = SiteSettings.get()
+    site = SiteSettings.objects.get(pk=site.pk)
+    form = SiteSettingsForm(request.POST or None, instance=site)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        log_event(AuditEvent.SETTINGS_CHANGED, request=request, message=", ".join(form.changed_data),
+                  changed=form.changed_data)
+        messages.success(request, "Settings saved.")
+        return redirect("console:settings")
+    return render(request, "console/settings.html", {"form": form})
+
+
+def health(request):
+    return HttpResponse("ok", content_type="text/plain")

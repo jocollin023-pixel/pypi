@@ -1,0 +1,48 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python bytecode / build artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Django runtime data
+db.sqlite3
+db.sqlite3-journal
+# uploaded package files (HUB_STORAGE_DIR) and collectstatic output
+media/
+staticfiles/
+
+# Secrets / local config
+.env
+.env.*
+*.pem
+.pypirc
+.npmrc
+
+# Import tool output
+bundle/
+tools/hub-import/bundle/
+
+# Node (test projects, npm pack output)
+node_modules/
+*.tgz
+
+# Tests / coverage
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Logs
+*.log
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

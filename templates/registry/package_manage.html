@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Manage {{ package.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Manage {{ package.name }}</h1><p><a href="{{ package.get_absolute_url }}">← Back to package page</a></p></div></div>
+<div class="grid sidebar">
+  <div>
+    <div class="card flush">
+      <h3>Versions &amp; files</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Version</th><th>Files</th><th>Status</th><th class="right">Actions</th></tr>
+        {% for v in versions %}
+        <tr>
+          <td><strong>{{ v.version }}</strong><br><small>{{ v.created_at|date:"Y-m-d" }}</small></td>
+          <td>{% for f in v.files.all %}<div class="row" style="gap:6px"><span class="mono"><small>{{ f.filename }}</small></span>
+            <form class="inline" method="post" action="{% url 'registry:package_action' package.repository.slug package.name %}" data-confirm="Delete {{ f.filename }}?">{% csrf_token %}<input type="hidden" name="action" value="delete_file"><input type="hidden" name="file_id" value="{{ f.pk }}"><button class="btn small ghost" title="Delete file">✕</button></form></div>{% endfor %}</td>
+          <td>{% if v.yanked %}<span class="badge danger">{% if package.ecosystem == 'python' %}yanked{% else %}deprecated{% endif %}</span><br><small>{{ v.yanked_reason }}</small>{% else %}<span class="badge ok">available</span>{% endif %}</td>
+          <td class="right nowrap">
+            <form class="inline" method="post" action="{% url 'registry:package_action' package.repository.slug package.name %}">{% csrf_token %}<input type="hidden" name="version_id" value="{{ v.pk }}">
+              {% if v.yanked %}<input type="hidden" name="action" value="unyank"><button class="btn small">Restore</button>
+              {% else %}<input type="hidden" name="action" value="yank"><input type="text" name="reason" placeholder="reason" style="width:110px;padding:3px 6px"><button class="btn small warn">{% if package.ecosystem == 'python' %}Yank{% else %}Deprecate{% endif %}</button>{% endif %}
+            </form>
+            <form class="inline" method="post" action="{% url 'registry:package_action' package.repository.slug package.name %}" data-confirm="Permanently delete version {{ v.version }} and its files?">{% csrf_token %}<input type="hidden" name="action" value="delete_version"><input type="hidden" name="version_id" value="{{ v.pk }}"><button class="btn small danger">Delete</button></form>
+          </td>
+        </tr>
+        {% empty %}<tr><td colspan="4" class="empty">No versions.</td></tr>{% endfor %}
+      </table></div>
+    </div>
+    {% if package.ecosystem == "node" %}
+    <div class="card">
+      <h3>dist-tags</h3>
+      <p>{% for k, v in package.dist_tags.items %}<span class="badge">{{ k }}: {{ v }}</span> {% empty %}<span class="muted">none</span>{% endfor %}</p>
+      <form method="post" class="row" action="{% url 'registry:package_action' package.repository.slug package.name %}">{% csrf_token %}<input type="hidden" name="action" value="set_tag">
+        <input type="text" name="tag" placeholder="tag (e.g. latest, beta)" style="width:200px">
+        <select name="version" style="width:160px">{% for v in versions %}<option>{{ v.version }}</option>{% endfor %}</select>
+        <button class="btn">Set tag</button></form>
+    </div>
+    {% endif %}
+    <div class="card" style="border-color:#f3c1bb">
+      <h3 style="color:var(--danger)">Delete package</h3>
+      <p>This permanently deletes <strong>{{ package.name }}</strong>, all versions and files. Type the package name to confirm.</p>
+      <form method="post" class="row" action="{% url 'registry:package_action' package.repository.slug package.name %}">{% csrf_token %}<input type="hidden" name="action" value="delete_package">
+        <input type="text" name="confirm" placeholder="{{ package.name }}" style="width:260px"><button class="btn danger">Delete package</button></form>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Maintainers</h3>
+    <ul class="side-list">
+      {% for m in maintainers %}<li><span><a href="{% url 'accounts:public_profile' m.user.username %}">{{ m.user.username }}</a> <span class="badge">{{ m.role }}</span></span>
+        <form class="inline" method="post" action="{% url 'registry:package_action' package.repository.slug package.name %}" data-confirm="Remove {{ m.user.username }}?">{% csrf_token %}<input type="hidden" name="action" value="remove_maintainer"><input type="hidden" name="maintainer_id" value="{{ m.pk }}"><button class="btn small ghost">Remove</button></form></li>{% endfor %}
+    </ul>
+    <hr>
+    <form method="post" class="form" action="{% url 'registry:package_action' package.repository.slug package.name %}">{% csrf_token %}<input type="hidden" name="action" value="add_maintainer">
+      <div><label>Username</label><input type="text" name="username" required></div>
+      <div><label>Role</label><select name="role"><option value="maintainer">Maintainer (can publish)</option><option value="owner">Owner (can manage)</option></select></div>
+      <button class="btn primary">Add maintainer</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

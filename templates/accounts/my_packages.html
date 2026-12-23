@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}My packages{% endblock %}
+{% block content %}
+<div class="page-head"><h1>My packages</h1><a class="btn primary" href="{% url 'registry:upload' %}">Upload a package</a></div>
+{% include "includes/account_nav.html" with tab="packages" %}
+<div class="card flush"><div class="table-wrap"><table>
+  <tr><th>Package</th><th>Repository</th><th class="num">Downloads</th><th>Updated</th><th></th></tr>
+  {% for p in packages %}
+  <tr><td><a href="{{ p.get_absolute_url }}"><strong>{{ p.name }}</strong></a>{% if p.download_blocked %} <span class="badge danger">downloads blocked</span>{% endif %}<br><small>{{ p.summary|truncatechars:80 }}</small></td>
+  <td>{% include "includes/eco_badge.html" with eco=p.repository.ecosystem %} {{ p.repository.slug }}</td>
+  <td class="num">{{ p.download_count|intcomma }}</td><td class="nowrap">{{ p.updated_at|naturaltime }}</td>
+  <td class="right"><a class="btn small" href="{% url 'registry:package_manage' p.repository.slug p.name %}">Manage</a></td></tr>
+  {% empty %}<tr><td colspan="5" class="empty">You don't maintain any packages yet. See <a href="{% url 'core:docs' %}">Getting started</a>.</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}
