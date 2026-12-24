@@ -31,6 +31,7 @@ urlpatterns = [
     path("import/folder/", views.import_folder, name="import_folder"),
     path("approvals/", views.approvals, name="approvals"),
     path("import/<int:pk>/", views.import_job, name="import_job"),
+    path("import/<int:pk>/status/", views.import_job_status, name="import_job_status"),
     path("settings/", views.site_settings, name="settings"),
     path("faq/", views.faq_list, name="faq"),
     path("faq/new/", views.faq_edit, name="faq_new"),

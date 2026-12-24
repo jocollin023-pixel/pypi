@@ -8,18 +8,18 @@
 <div class="card"><h3>Folder</h3>
   <p><code>{{ root }}</code></p>
   {% if not exists %}<p class="muted">This folder does not exist yet. Create it and copy package files into it, or set <code>HUB_IMPORT_DIR</code> to another folder and restart the hub.</p>{% endif %}
-  <p class="muted">Sub-folders are scanned. Python files ({{ file_types.python }}) go to the Python repository, npm tarballs ({{ file_types.node }}) to the npm repository. <code>.tar.gz</code> and <code>.tgz</code> archives are opened to tell a Python sdist (PKG-INFO / setup.py / pyproject.toml) from an npm tarball (package.json). The <code>_imported</code> sub-folder (where imported files are moved) is ignored.</p>
+  <p class="muted">Sub-folders are scanned. Python files ({{ file_types.python }}) go to the Python repository, npm tarballs ({{ file_types.node }}) to the npm repository. <code>.tar.gz</code> and <code>.tgz</code> archives are opened to tell a Python sdist (PKG-INFO / setup.py / pyproject.toml) from an npm tarball (package.json). Installed npm packages (a <code>node_modules</code> folder or unpacked package folders with a <code>package.json</code>) are packed like <code>npm pack</code> and go to the npm repository; these folders are always left in place. The <code>_imported</code> sub-folder (where imported files are moved) is ignored.</p>
 </div>
 
 <form method="post" class="card flush">{% csrf_token %}
   <div class="form" style="padding:1rem 1.25rem 0">{{ form.as_div }}</div>
-  <h3 style="padding:0 1.25rem">{{ files|length }} file{{ files|length|pluralize }} waiting{% if files %} · {{ new_count }} new{% endif %}{% if truncated %} <small class="muted">(list truncated; "Import all" still imports everything)</small>{% endif %}</h3>
+  <h3 style="padding:0 1.25rem">{{ files|length }} item{{ files|length|pluralize }} waiting{% if files %} · {{ new_count }} new{% endif %}{% if truncated %} <small class="muted">(list truncated; "Import all" still imports everything)</small>{% endif %}</h3>
   <div class="table-wrap"><table>
     <tr><th><input type="checkbox" data-select-all="files"></th><th>File</th><th>Type</th><th>Package</th><th>Version</th><th class="num">Size</th><th>Status</th></tr>
     {% for f in files %}<tr>
       <td><input type="checkbox" name="files" value="{{ f.relpath }}"{% if not f.present %} checked{% endif %}></td>
       <td class="mono"><small>{{ f.relpath }}</small>{% if f.stored_filename %}<br><small class="muted">→ stored as {{ f.stored_filename }}</small>{% endif %}</td>
-      <td class="nowrap">{% include "includes/eco_badge.html" with eco=f.ecosystem %} <small class="muted">{% if f.kind == "bdist_wheel" %}wheel{% elif f.kind == "sdist" %}sdist{% else %}tarball{% endif %}</small></td>
+      <td class="nowrap">{% include "includes/eco_badge.html" with eco=f.ecosystem %} <small class="muted">{% if f.kind == "bdist_wheel" %}wheel{% elif f.kind == "sdist" %}sdist{% elif f.kind == "npm_dir" %}installed folder{% else %}tarball{% endif %}</small></td>
       <td>{{ f.name|default:"?" }}</td><td>{{ f.version|default:"?" }}</td>
       <td class="num nowrap">{{ f.size|filesizeformat }}</td>
       <td>{% if f.present %}<span class="badge">already present</span>{% elif not f.name %}<span class="badge warn">unreadable</span>{% else %}<span class="badge ok">new</span>{% endif %}</td>
@@ -33,9 +33,9 @@
 
 <div class="card flush"><h3>Recent folder imports</h3><div class="table-wrap"><table>
   <tr><th>Started</th><th>Repository</th><th class="num">Imported</th><th class="num">Skipped</th><th class="num">Failed</th><th>Status</th></tr>
-  {% for j in jobs %}<tr><td class="nowrap"><a href="{% url 'console:import_job' j.pk %}">{{ j.created_at|date:"Y-m-d H:i" }}</a></td><td>{{ j.repository.slug }}</td>
-    <td class="num">{{ j.imported }}</td><td class="num">{{ j.skipped }}</td><td class="num">{{ j.failed }}</td>
-    <td><span class="badge {% if j.status == 'done' %}ok{% elif j.status == 'failed' %}danger{% elif j.status == 'partial' %}warn{% endif %}">{{ j.status }}</span></td></tr>
+  {% for j in jobs %}<tr data-import-job="{% url 'console:import_job_status' j.pk %}" data-running="{{ j.is_running|yesno:'1,0' }}"><td class="nowrap"><a href="{% url 'console:import_job' j.pk %}">{{ j.created_at|date:"Y-m-d H:i" }}</a></td><td>{{ j.repository.slug }}</td>
+    <td class="num" data-f="imported">{{ j.imported }}</td><td class="num" data-f="skipped">{{ j.skipped }}</td><td class="num" data-f="failed">{{ j.failed }}</td>
+    <td class="nowrap">{% include "console/_import_status.html" with job=j %}{% if j.is_running %}<div class="meter small-meter" title="progress"><div data-f="bar" style="width:{{ j.percent }}%"></div></div><small class="muted" data-f="count">{{ j.done }} / {{ j.total }}</small>{% endif %}</td></tr>
   {% empty %}<tr><td colspan="6" class="empty">No folder imports yet.</td></tr>{% endfor %}
 </table></div></div>
 {% endblock %}

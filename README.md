@@ -205,6 +205,10 @@ Package files already on the server are imported straight from disk; nothing goe
    name, version and whether it is already in the hub. Choose the target repositories, what to do with
    each processed file (move to `import/_imported/<date-time>/`, leave in place, or delete), then
    **Import selected** or **Import all**. Failed files always stay where they are.
+3. The import runs in the background and its job page shows live progress: a progress bar, the item being
+   processed, the counts and the log. You can leave the page; the import goes on. A job that stops making
+   progress for 10 minutes (for example because the server was restarted) is shown as *stalled*; run the
+   import again to pick up the remaining files.
 
 Or from the command line, with any folder:
 
@@ -214,9 +218,27 @@ python manage.py import_packages --after move              # import everything i
 python manage.py import_packages --dir D:\bundle           # any folder; pypi / npm repositories
 python manage.py import_packages --dir D:\bundle --pypi-repo internal-py --npm-repo internal-npm
 python manage.py import_packages --dir D:\bundle\python --repo pypi   # one repository only
+python manage.py import_packages --dir C:\project\node_modules         # installed npm packages
 ```
 
-Files already in the repository are skipped, so re-running an import is safe. Every import is logged
+**Installed npm packages.** Besides `.tgz` files, the import takes installed (unpacked) npm packages: point
+it at a `node_modules` folder, a project folder, or a folder of unpacked package folders. Every folder with
+a `package.json` that has a name and version (and is not `"private": true`) is packed the way `npm pack`
+does and imported, including dependencies nested in `node_modules/` and scoped packages (`@scope/name`).
+Packing:
+
+* leaves out `node_modules` (nested packages are imported on their own) and links pointing outside the
+  package folder;
+* drops the `_resolved`, `_integrity`, ... fields older npm versions write into an installed
+  `package.json`;
+* never moves or deletes the folders, whatever *after import* says.
+
+npm runs install scripts and may build native add-ons when the package is installed from the hub, as it
+would from the original tarball. An installed folder can hold files built during installation (for example
+`build/` of a native add-on); they are included as they are.
+
+The command prints one line per item as it goes (`[12/120  10%] OK  path`). Files already in the repository
+are skipped, so re-running an import is safe. Every import is logged
 as a job (Admin → Import packages) and in the audit log.
 
 ## Configuration
@@ -241,6 +263,7 @@ comment and values may be quoted. Set `HUB_ENV_FILE` to read a different file.
 | `HUB_DB_CONN_MAX_AGE` | `60` | Seconds to keep database connections open |
 | `HUB_TIME_ZONE` | `UTC` | Display time zone. Any zone works; MySQL's time-zone tables are not needed |
 | `HUB_NPM_MAX_PUBLISH_MB` | 300 | Max `npm publish` body |
+| `HUB_IMPORT_BACKGROUND` | `true` | Run server-folder imports in a background thread with live progress (`false`: run them inside the request) |
 
 Runtime settings (authentication requirement, registration, download switches, monitoring thresholds,
 auto-block, upload size) are edited at **Admin → Settings**.

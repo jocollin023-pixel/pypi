@@ -8,7 +8,7 @@ import zipfile
 
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import User
@@ -100,7 +100,7 @@ def basic(token):
     return "Basic " + base64.b64encode(f"__token__:{token}".encode()).decode()
 
 
-@override_settings(MEDIA_ROOT=TMP_MEDIA)
+@override_settings(MEDIA_ROOT=TMP_MEDIA, IMPORT_BACKGROUND=False)
 class HubTestCase(TestCase):
     def setUp(self):
         cache.clear()  # site settings / IP blocklist are cached; DB rollbacks don't invalidate them
@@ -567,7 +567,7 @@ class LocalFolderImportTests(HubTestCase):
         from django.core.management import call_command
         out = io.StringIO()
         call_command("import_packages", dir=self.root, list=True, stdout=out)
-        self.assertIn("3 files, 3 new", out.getvalue())
+        self.assertIn("3 found, 3 new", out.getvalue())
         call_command("import_packages", dir=self.root, after="move", stdout=out)
         self.assertEqual(Package.objects.filter(name__in=["folder_pkg", "folder-pkg", "folder-npm"]).count(), 2)
         self.assertFalse(self._exists("npm", "deep", "folder-npm-2.0.0.tgz"))
@@ -1402,3 +1402,183 @@ class RstDescriptionTests(HubTestCase):
             self.assertNotIn(bad, html)
         plain = str(readme("a < b\n  indented", "text/plain"))
         self.assertIn('<pre class="readme-plain">a &lt; b', plain)
+
+
+class InstalledNpmImportTests(HubTestCase):
+    def write(self, path, data):
+        import os
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(data if isinstance(data, str) else json.dumps(data))
+
+    def make_tree(self, root):
+        import os
+        nm = os.path.join(root, "app", "node_modules")
+        self.write(os.path.join(root, "app", "package.json"), {"name": "my-app", "version": "1.0.0", "private": True})
+        self.write(os.path.join(nm, "left-pad", "package.json"),
+                   {"name": "left-pad", "version": "1.3.0", "main": "index.js", "_resolved": "https://registry.npmjs.org/x",
+                    "_integrity": "sha512-x", "dependencies": {"tiny": "^2.0.0"}})
+        self.write(os.path.join(nm, "left-pad", "index.js"), "module.exports = 1;\n")
+        self.write(os.path.join(nm, "left-pad", "README.md"), "# left-pad\n")
+        self.write(os.path.join(nm, "left-pad", "test", "fixture", "package.json"), {"name": "fixture", "version": "0.0.1"})
+        self.write(os.path.join(nm, "left-pad", "node_modules", "tiny", "package.json"), {"name": "tiny", "version": "2.0.1"})
+        self.write(os.path.join(nm, "@acme", "util", "package.json"), {"name": "@acme/util", "version": "0.2.0"})
+        self.write(os.path.join(nm, "@acme", "util", "lib", "index.js"), "export default 1;\n")
+        self.write(os.path.join(nm, ".bin", "package.json"), {"name": "not-a-package", "version": "1.0.0"})
+        self.write(os.path.join(nm, "broken", "package.json"), "{not json")
+        self.write(os.path.join(root, "secret.txt"), "server secret")
+        try:   # a link that points outside the package folder must not be packed
+            os.symlink(os.path.join(root, "secret.txt"), os.path.join(nm, "left-pad", "leak.txt"))
+        except (OSError, NotImplementedError):
+            pass
+        return nm
+
+    def test_scan_pack_and_import(self):
+        from registry import importers, npmdir
+        with tempfile.TemporaryDirectory() as root:
+            self.make_tree(root)
+            files, _ = importers.scan_import_dir(root, self.pypi, self.npm)
+            found = {f.relpath: (f.kind, f.name, f.version) for f in files}
+            self.assertEqual(found, {
+                "app/node_modules/@acme/util": ("npm_dir", "@acme/util", "0.2.0"),
+                "app/node_modules/left-pad": ("npm_dir", "left-pad", "1.3.0"),
+                "app/node_modules/left-pad/node_modules/tiny": ("npm_dir", "tiny", "2.0.1"),
+            })
+            # the packed tarball looks like npm pack output and is reproducible
+            import os
+            pad = os.path.join(root, "app", "node_modules", "left-pad")
+            first, _ = npmdir.pack(pad)
+            second, _ = npmdir.pack(pad)
+            data = first.read()
+            self.assertEqual(data, second.read())
+            with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tf:
+                names = sorted(tf.getnames())
+                manifest = json.loads(tf.extractfile("package/package.json").read())
+            self.assertEqual(names, ["package/README.md", "package/index.js", "package/package.json",
+                                     "package/test/fixture/package.json"])
+            self.assertNotIn("_resolved", manifest)
+            self.assertEqual(manifest["dependencies"], {"tiny": "^2.0.0"})
+
+            jobs, unrouted = importers.import_folder([f.relpath for f in files], self.pypi, self.npm, self.admin,
+                                                     after="move", root=root)
+            [job] = jobs
+            self.assertEqual((job.imported, job.skipped, job.failed), (3, 0, 0), job.log)
+            self.assertIn("left in place", job.log)
+            self.assertTrue(os.path.isdir(pad))                        # folders are never moved
+            pkg = Package.objects.get(repository=self.npm, name="left-pad")
+            self.assertEqual(pkg.latest_version().version, "1.3.0")
+            self.assertEqual(pkg.versions.get().files.get().filename, "left-pad-1.3.0.tgz")
+            self.assertTrue(Package.objects.filter(repository=self.npm, name="@acme/util").exists())
+            # served to npm like any other package
+            r = self.client.get("/node/npm/left-pad", HTTP_AUTHORIZATION=basic(self.alice_read))
+            self.assertEqual(r.json()["dist-tags"]["latest"], "1.3.0")
+            # a second scan marks them present and a second import skips them
+            files, _ = importers.scan_import_dir(root, self.pypi, self.npm)
+            self.assertTrue(all(f.present for f in files))
+            [job] = importers.import_folder([f.relpath for f in files], self.pypi, self.npm, self.admin, root=root)[0]
+            self.assertEqual((job.imported, job.skipped), (0, 3))
+
+    def test_management_command_on_node_modules(self):
+        from django.core.management import call_command
+        with tempfile.TemporaryDirectory() as root:
+            nm = self.make_tree(root)
+            out = io.StringIO()
+            call_command("import_packages", "--dir", nm, "--list", stdout=out)
+            self.assertIn("folder", out.getvalue())
+            self.assertIn("(@acme/util 0.2.0)", out.getvalue())
+            self.assertIn("3 found, 3 new", out.getvalue())
+            out = io.StringIO()
+            call_command("import_packages", "--dir", nm, stdout=out)
+            self.assertIn("3 imported, 0 skipped, 0 failed", out.getvalue())
+
+
+class ImportProgressTests(HubTestCase):
+    write = InstalledNpmImportTests.write
+    make_tree = InstalledNpmImportTests.make_tree
+
+    def test_status_endpoint_and_job_page(self):
+        from registry import importers
+        from registry.models import ImportJob
+        with tempfile.TemporaryDirectory() as root:
+            self.make_tree(root)
+            rels = [f.relpath for f in importers.scan_import_dir(root)[0]]
+            plan, _ = importers.plan_folder_import(rels, self.pypi, self.npm, self.admin, root=root)
+            [(job, _)] = plan
+            self.client.force_login(self.admin)
+            d = self.client.get(reverse("console:import_job_status", args=[job.pk])).json()
+            self.assertEqual((d["running"], d["total"], d["done"], d["percent"]), (True, 3, 0, 0))
+            r = self.client.get(reverse("console:import_job", args=[job.pk]))
+            self.assertContains(r, 'data-running="1"')
+            self.assertContains(r, "Importing… 0%")
+            seen = []
+            importers.run_plan(plan, self.admin, root=root,
+                               progress=lambda j, n, status, rel, msg: seen.append((n, j.total, status, rel)))
+            self.assertEqual([x[:3] for x in seen], [(1, 3, "ok"), (2, 3, "ok"), (3, 3, "ok")])
+            d = self.client.get(reverse("console:import_job_status", args=[job.pk])).json()
+            self.assertEqual((d["running"], d["status"], d["done"], d["percent"], d["current"]),
+                             (False, "done", 3, 100, ""))
+            self.assertIn("OK      app/node_modules/left-pad/", d["log"])
+            self.assertContains(self.client.get(reverse("console:import_job", args=[job.pk])), 'data-running="0"')
+            # staff only
+            self.client.force_login(self.alice)
+            self.assertEqual(self.client.get(reverse("console:import_job_status", args=[job.pk])).status_code, 403)
+            # a job left "running" by a restarted server shows as stalled
+            from django.utils import timezone
+            from datetime import timedelta
+            ImportJob.objects.filter(pk=job.pk).update(status="running", updated_at=timezone.now() - timedelta(hours=1))
+            self.client.force_login(self.admin)
+            self.assertTrue(self.client.get(reverse("console:import_job_status", args=[job.pk])).json()["stalled"])
+
+    def test_crash_marks_job_failed(self):
+        from unittest import mock
+        from registry import importers
+        with tempfile.TemporaryDirectory() as root:
+            self.make_tree(root)
+            rels = [f.relpath for f in importers.scan_import_dir(root)[0]]
+            plan, _ = importers.plan_folder_import(rels, self.pypi, self.npm, self.admin, root=root)
+            with mock.patch.object(importers, "import_npm_folder", side_effect=RuntimeError("disk gone")):
+                [job] = importers.run_plan(plan, self.admin, root=root)
+            self.assertEqual((job.status, job.failed), ("failed", 3))
+            self.assertIn("the import stopped: RuntimeError: disk gone", job.log)
+
+    def test_command_prints_progress(self):
+        from django.core.management import call_command
+        with tempfile.TemporaryDirectory() as root:
+            nm = self.make_tree(root)
+            out = io.StringIO()
+            call_command("import_packages", "--dir", nm, stdout=out)
+            text = out.getvalue()
+            self.assertIn("Scanning", text)
+            self.assertIn("Importing 3 items into npm", text)
+            self.assertIn("[1/3  33%] OK", text)
+            self.assertIn("[3/3 100%] OK", text)
+
+
+@override_settings(MEDIA_ROOT=TMP_MEDIA, IMPORT_BACKGROUND=True)
+class BackgroundImportTests(TransactionTestCase):
+    """The console starts folder imports in a thread and the job page polls their progress."""
+
+    def test_folder_import_runs_in_background(self):
+        import os
+        import time
+        from registry.models import ImportJob
+        admin = User.objects.create_superuser("bgadmin", "bg-pass-123", name="BG", phone="1")
+        npm = Repository.objects.create(slug="bgnpm", name="BG npm", ecosystem="node")
+        with tempfile.TemporaryDirectory() as root:
+            helper = InstalledNpmImportTests("test_scan_pack_and_import")
+            helper.make_tree(root)
+            self.client.force_login(admin)
+            with override_settings(HUB_IMPORT_DIR=root):
+                r = self.client.post(reverse("console:import_folder"), {
+                    "python_repository": "", "node_repository": npm.pk, "after": "keep", "all": "1"})
+            job = ImportJob.objects.get()
+            self.assertRedirects(r, reverse("console:import_job", args=[job.pk]), fetch_redirect_response=False)
+            deadline = time.time() + 30
+            while time.time() < deadline:
+                d = self.client.get(reverse("console:import_job_status", args=[job.pk])).json()
+                if not d["running"]:
+                    break
+                time.sleep(0.2)
+            self.assertEqual((d["status"], d["imported"], d["total"]), ("done", 3, 3), d["log"])
+            self.assertEqual(Package.objects.filter(repository=npm).count(), 3)
+            self.assertTrue(os.path.isdir(os.path.join(root, "app", "node_modules", "left-pad")))

@@ -250,6 +250,13 @@ input[type=checkbox] { width: 16px; height: 16px; vertical-align: middle; }
 .meter { height: 8px; background: #eef0f4; border-radius: 4px; overflow: hidden; }
 .meter > div { height: 100%; background: var(--accent); }
 .meter.danger > div { background: var(--danger); }
+.meter > div { transition: width .4s ease; }
+.meter.big { height: 12px; border-radius: 6px; margin: 10px 0 8px; }
+.meter.small-meter { width: 110px; height: 6px; margin: 6px 0 2px; }
+.import-progress .progress-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.import-progress .current { margin: 0; min-height: 1.4em; overflow-wrap: anywhere; font-family: var(--mono); font-size: .84rem; }
+.import-progress.finished .meter > div { background: var(--ok); }
+.import-progress.finished.has-failures .meter > div { background: var(--warn); }
 
 /* ---------- console ---------- */
 .console-nav { position: sticky; top: 16px; }

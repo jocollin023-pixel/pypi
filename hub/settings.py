@@ -159,6 +159,9 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 # npm publish sends the tarball base64-encoded in a JSON body.
 NPM_MAX_PUBLISH_BYTES = int(env("NPM_MAX_PUBLISH_MB", "300")) * 1024 * 1024
 
+# Imports from the server folder run in a background thread, and the job page shows their progress.
+IMPORT_BACKGROUND = env_bool("IMPORT_BACKGROUND", True)
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}

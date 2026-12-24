@@ -229,3 +229,68 @@ document.querySelectorAll("textarea[data-markdown]").forEach(function (area) {
     if (target) { target.open = true; target.scrollIntoView(); }
   }
 })();
+
+// Import jobs: live progress while a job runs (job page and the import folder page's recent jobs list).
+(function () {
+  const BADGE = { done: "ok", failed: "danger", partial: "warn", running: "info" };
+  document.querySelectorAll("[data-import-job]").forEach(function (el) {
+    if (el.dataset.running !== "1") return;
+    const url = el.dataset.importJob;
+    const all = function (f) { return el.querySelectorAll('[data-f="' + f + '"]'); };
+    const set = function (f, v) { all(f).forEach(function (n) { n.textContent = v; }); };
+    const fmt = function (n) { return Number(n).toLocaleString(); };
+    function render(d) {
+      ["imported", "skipped", "failed"].forEach(function (k) { set(k, fmt(d[k])); });
+      set("count", fmt(d.done) + (d.total ? " / " + fmt(d.total) : ""));
+      all("bar").forEach(function (b) {
+        b.style.width = d.percent + "%";
+        const meter = b.parentElement;
+        if (meter.getAttribute("role") === "progressbar") meter.setAttribute("aria-valuenow", d.percent);
+      });
+      all("status").forEach(function (b) {
+        b.textContent = d.stalled ? "stalled" : d.status;
+        b.className = "badge " + (d.stalled ? "danger" : (BADGE[d.status] || ""));
+      });
+      if (d.stalled) {
+        set("headline", "No progress for 10 minutes");
+        set("current", "The server may have been restarted during the import. Files that were not reached can be imported again.");
+      } else if (d.running) {
+        set("headline", "Importing… " + d.percent + "%");
+        set("current", d.current ? "Working on " + d.current : "Starting…");
+      } else {
+        set("headline", "Finished: " + fmt(d.imported) + " imported, " + fmt(d.skipped) + " skipped, " + fmt(d.failed) + " failed");
+        set("current", "");
+      }
+      const box = el.querySelector(".import-progress");
+      if (box) {
+        box.classList.toggle("finished", !d.running);
+        box.classList.toggle("has-failures", !d.running && d.failed > 0);
+      }
+      all("log").forEach(function (log) {
+        const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 24;
+        log.textContent = (d.log_truncated ? "… (earlier lines hidden until the job finishes)\n" : "") + (d.log || "(empty)");
+        if (atEnd) log.scrollTop = log.scrollHeight;
+      });
+      if (!d.running) {
+        el.querySelectorAll(".small-meter").forEach(function (m) { m.remove(); });
+        if (el.tagName === "TR") all("count").forEach(function (n) { n.remove(); });
+      }
+    }
+    function tick() {
+      fetch(url, { headers: { Accept: "application/json" }, credentials: "same-origin" })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (d) {
+          render(d);
+          if (!d.running) {
+            // the full log (not only its tail) once the job is done
+            if (d.log_truncated && el.querySelector('[data-f="log"]')) location.reload();
+            return;
+          }
+          setTimeout(tick, d.stalled ? 30000 : 1000);
+        })
+        .catch(function () { setTimeout(tick, 5000); });
+    }
+    all("log").forEach(function (log) { log.scrollTop = log.scrollHeight; });   // newest lines first in view
+    tick();
+  });
+})();

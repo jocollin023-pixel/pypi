@@ -1,11 +1,13 @@
 import os
 import re
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.urls import reverse
+from django.utils import timezone
 
 PYTHON = "python"
 NODE = "node"
@@ -299,16 +301,41 @@ class ImportJob(models.Model):
     imported = models.PositiveIntegerField(default=0)
     skipped = models.PositiveIntegerField(default=0)
     failed = models.PositiveIntegerField(default=0)
+    total = models.PositiveIntegerField(default=0, help_text="Number of items to process (0 if unknown).")
+    current = models.CharField(max_length=255, blank=True, help_text="Item being processed right now.")
     log = models.TextField(blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
     finished_at = models.DateTimeField(null=True, blank=True)
+
+    STALLED_AFTER = timedelta(minutes=10)
 
     class Meta:
         ordering = ["-created_at"]
 
     def write(self, line):
         self.log += line.rstrip() + "\n"
+
+    @property
+    def done(self):
+        return self.imported + self.skipped + self.failed
+
+    @property
+    def percent(self):
+        if self.status != self.STATUS_RUNNING:
+            return 100
+        return min(99, int(self.done * 100 / self.total)) if self.total else 0
+
+    @property
+    def is_running(self):
+        return self.status == self.STATUS_RUNNING
+
+    @property
+    def is_stalled(self):
+        """Still "running" but not updated for a while: the server was probably restarted during the import."""
+        return self.is_running and self.updated_at is not None and \
+            timezone.now() - self.updated_at > self.STALLED_AFTER
 
 
 class UserDownloadDay(models.Model):

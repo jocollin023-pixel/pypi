@@ -682,14 +682,19 @@ def import_folder(request):
             if not selected:
                 messages.error(request, "Select at least one file.")
             else:
-                jobs, unrouted = importers.import_folder(
+                jobs, unrouted = importers.start_folder_import(
                     selected, form.cleaned_data["python_repository"], form.cleaned_data["node_repository"],
                     request.user, after=form.cleaned_data["after"], request=request)
                 if unrouted:
-                    messages.warning(request, f"{len(unrouted)} file(s) not imported: choose a target repository "
+                    messages.warning(request, f"{len(unrouted)} item(s) not imported: choose a target repository "
                                               f"for their type.")
                 for job in jobs:
-                    _report(request, job)
+                    job.refresh_from_db()
+                    if job.is_running:
+                        messages.info(request, f"Import job #{job.pk} started ({job.total} item"
+                                               f"{'' if job.total == 1 else 's'} for {job.repository.slug}).")
+                    else:
+                        _report(request, job)
                 if len(jobs) == 1:
                     return redirect("console:import_job", pk=jobs[0].pk)
                 return redirect("console:import_folder")
@@ -714,6 +719,22 @@ def _report(request, job):
 @staff_required
 def import_job(request, pk):
     return render(request, "console/import_job.html", {"job": get_object_or_404(ImportJob, pk=pk)})
+
+
+LOG_TAIL_LINES = 300
+
+
+@staff_required
+def import_job_status(request, pk):
+    """Progress of an import job, polled by the job page and the import folder page while it runs."""
+    job = get_object_or_404(ImportJob, pk=pk)
+    lines = job.log.splitlines()
+    return JsonResponse({
+        "id": job.pk, "status": job.status, "running": job.is_running, "stalled": job.is_stalled,
+        "total": job.total, "done": job.done, "percent": job.percent, "imported": job.imported,
+        "skipped": job.skipped, "failed": job.failed, "current": job.current,
+        "log": "\n".join(lines[-LOG_TAIL_LINES:]), "log_truncated": len(lines) > LOG_TAIL_LINES,
+    })
 
 
 # --------------------------------------------------------------------------- approvals
