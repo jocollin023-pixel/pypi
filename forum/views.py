@@ -9,6 +9,7 @@ from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from django.utils.translation import gettext_lazy as _
 
 from core.markdown import render_markdown
 from registry.models import Package
@@ -16,7 +17,7 @@ from registry.models import Package
 from .models import Category, Post, Topic
 
 
-MARKDOWN_HELP = "Markdown supported: **bold**, *italic*, `code`, ```code blocks```, [links](https://...), lists, > quotes, tables."
+MARKDOWN_HELP = _("Markdown supported: **bold**, *italic*, `code`, ```code blocks```, [links](https://...), lists, > quotes, tables.")
 
 
 @login_required
@@ -26,18 +27,23 @@ def preview(request):
     return HttpResponse(render_markdown(request.POST.get("body", "")[:20000], hard_breaks=True))
 
 
+class CategoryField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        return obj.label
+
+
 class TopicForm(forms.Form):
-    category = forms.ModelChoiceField(queryset=Category.objects.none(), empty_label=None)
-    title = forms.CharField(max_length=200)
+    category = CategoryField(queryset=Category.objects.none(), empty_label=None, label=_("Category"))
+    title = forms.CharField(max_length=200, label=_("Title"))
     body = forms.CharField(widget=forms.Textarea(attrs={"rows": 10, "data-markdown": "1"}), max_length=20000,
-                           help_text=MARKDOWN_HELP)
-    package = forms.CharField(required=False, max_length=214,
-                              help_text="Optional: name of a package this topic is about.")
+                           label=_("Text"), help_text=MARKDOWN_HELP)
+    package = forms.CharField(required=False, max_length=214, label=_("Package"),
+                              help_text=_("Optional: name of a package this topic is about."))
 
 
 class ReplyForm(forms.Form):
     body = forms.CharField(widget=forms.Textarea(attrs={"rows": 6, "data-markdown": "1"}), max_length=20000,
-                           label="Your reply", help_text=MARKDOWN_HELP)
+                           label=_("Your reply"), help_text=MARKDOWN_HELP)
 
 
 NEW_DAYS = 7          # topics younger than this get a "new" badge
@@ -113,7 +119,7 @@ def topic(request, pk):
         if not request.user.is_authenticated:
             return redirect("accounts:login")
         if t.locked and not request.user.is_staff:
-            messages.error(request, "This topic is locked.")
+            messages.error(request, _("This topic is locked."))
             return redirect(t)
         form = ReplyForm(request.POST)
         if form.is_valid():
@@ -135,7 +141,7 @@ def new_topic(request, slug=None):
     if slug:
         cat = get_object_or_404(Category, slug=slug)
         if not allowed.filter(pk=cat.pk).exists():
-            messages.error(request, "Only staff can start topics in this category.")
+            messages.error(request, _("Only staff can start topics in this category."))
             return redirect(cat)
     else:
         cat = allowed.filter(slug=request.GET.get("category", "")).first() or \
@@ -193,7 +199,7 @@ def moderate(request, pk):
     elif action == "delete":
         cat = t.category
         t.delete()
-        messages.success(request, "Topic deleted.")
+        messages.success(request, _("Topic deleted."))
         return redirect(cat)
     t.save()
     return redirect(t)

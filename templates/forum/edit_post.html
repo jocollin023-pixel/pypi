@@ -1,6 +1,7 @@
 {% extends "forum/base_forum.html" %}
-{% block title %}Edit post{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Edit post" %}{% endblock %}
 {% block forum_content %}
-<div class="page-head"><div><p style="margin:0"><a href="{{ post.topic.get_absolute_url }}">← {{ post.topic.title }}</a></p><h1>Edit post</h1></div></div>
-<div class="card" style="max-width:820px"><form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">Save</button></form></div>
+<div class="page-head"><div><p style="margin:0"><a href="{{ post.topic.get_absolute_url }}">← {{ post.topic.title }}</a></p><h1>{% translate "Edit post" %}</h1></div></div>
+<div class="card" style="max-width:820px"><form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">{% translate "Save" %}</button></form></div>
 {% endblock %}

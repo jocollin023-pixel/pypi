@@ -7,97 +7,111 @@ from django.db import models
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.utils import timezone
+from django.utils.translation import gettext, gettext_noop
+from django.utils.translation import gettext_lazy as _
 
 SETTINGS_CACHE_KEY = "core:site-settings"
 BLOCKLIST_CACHE_KEY = "core:ip-blocklist"
 
 
+DEFAULT_BLOCK_MESSAGE = gettext_noop("Downloads are temporarily disabled by the administrators.")
+
 class SiteSettings(models.Model):
     """Singleton holding runtime-tunable settings (edited from the admin console)."""
 
-    site_name = models.CharField(max_length=80, default="Python & Node Hub")
-    registration_open = models.BooleanField(default=True)
-    announcement = models.CharField(max_length=300, blank=True, help_text="Banner shown on every page.")
+    site_name = models.CharField(_("site name"), max_length=80, default="Python & Node Hub")
+    language = models.CharField(_("language"), max_length=8, choices=[("en", "English"), ("ru", "Русский")], default="en",
+                                help_text=_("Language of the whole site, for every visitor."))
+    registration_open = models.BooleanField(_("registration open"), default=True)
+    announcement = models.CharField(_("announcement"), max_length=300, blank=True, help_text=_("Banner shown on every page."))
 
     # Download controls
     global_download_block = models.BooleanField(
-        default=False, help_text="Refuse every package download (all repositories)."
+        _("global download block"), default=False, help_text=_("Refuse every package download (all repositories).")
     )
     download_block_message = models.CharField(
-        max_length=200, default="Downloads are temporarily disabled by the administrators."
+        _("download block message"), max_length=200, default=DEFAULT_BLOCK_MESSAGE
     )
+
+    @property
+    def download_block_text(self):
+        """The message shown when all downloads are blocked: the default one in the site language."""
+        msg = self.download_block_message
+        return gettext(msg) if msg == DEFAULT_BLOCK_MESSAGE else msg
     ACCESS_PUBLIC = "public"
     ACCESS_DOWNLOADS = "downloads"
     ACCESS_PRIVATE = "private"
     ACCESS_CHOICES = [
-        (ACCESS_PUBLIC, "Public: anyone can browse and download"),
-        (ACCESS_DOWNLOADS, "Login required to download (browsing stays public)"),
-        (ACCESS_PRIVATE, "Login required for everything (web pages, indexes and downloads)"),
+        (ACCESS_PUBLIC, _("Public: anyone can browse and download")),
+        (ACCESS_DOWNLOADS, _("Login required to download (browsing stays public)")),
+        (ACCESS_PRIVATE, _("Login required for everything (web pages, indexes and downloads)")),
     ]
     access_mode = models.CharField(
-        "authentication", max_length=12, choices=ACCESS_CHOICES, default=ACCESS_PUBLIC,
-        help_text="Whether visitors must log in (web) or present an API key (pip / npm). "
-                  "Private repositories always require authentication.",
+        _("authentication"), max_length=12, choices=ACCESS_CHOICES, default=ACCESS_PUBLIC,
+        help_text=_("Whether visitors must log in (web) or present an API key (pip / npm). "
+                    "Private repositories always require authentication."),
     )
     require_api_key = models.BooleanField(
-        "require API key to install", default=False,
-        help_text="pip and npm must send an API key (any scope) to install packages: indexes, package "
-                  "documents and downloads. The Getting started page then shows install commands that include "
-                  "the key. Always on when the authentication setting requires login for downloads.",
+        _("require API key to install"), default=False,
+        help_text=_("pip and npm must send an API key (any scope) to install packages: indexes, package "
+                    "documents and downloads. The Getting started page then shows install commands that include "
+                    "the key. Always on when the authentication setting requires login for downloads."),
     )
 
     # Traffic monitoring
-    monitor_window_minutes = models.PositiveIntegerField(default=10)
+    monitor_window_minutes = models.PositiveIntegerField(_("monitor window (minutes)"), default=10)
     max_downloads_per_window = models.PositiveIntegerField(
-        default=300, help_text="Downloads from a single IP inside the window before it is flagged."
+        _("max downloads per window"), default=300,
+        help_text=_("Downloads from a single IP inside the window before it is flagged.")
     )
     max_distinct_packages_per_window = models.PositiveIntegerField(
-        default=100, help_text="Distinct packages from a single IP inside the window before it is flagged."
+        _("max distinct packages per window"), default=100,
+        help_text=_("Distinct packages from a single IP inside the window before it is flagged.")
     )
-    auto_block = models.BooleanField(default=False, help_text="Automatically block IPs that get flagged.")
-    auto_block_hours = models.PositiveIntegerField(default=24)
+    auto_block = models.BooleanField(_("auto-block"), default=False, help_text=_("Automatically block IPs that get flagged."))
+    auto_block_hours = models.PositiveIntegerField(_("auto-block hours"), default=24)
 
     # Security
     max_failed_logins = models.PositiveIntegerField(
-        default=10, help_text="Failed logins per IP in 15 minutes before login is refused."
+        _("max failed logins"), default=10, help_text=_("Failed logins per IP in 15 minutes before login is refused.")
     )
-    max_upload_mb = models.PositiveIntegerField(default=200)
+    max_upload_mb = models.PositiveIntegerField(_("max upload size (MB)"), default=200)
 
     # Downloads only through package managers (anti-scraping)
     package_manager_only = models.BooleanField(
-        "downloads only through package managers", default=False,
-        help_text="Package files can only be downloaded by pip / npm installs. Browsers, curl, wget and scraping "
-                  "scripts are refused, and the download buttons on package pages are hidden (administrators "
-                  "keep them). Combine with traffic monitoring below to catch scrapers that fake a client.")
+        _("downloads only through package managers"), default=False,
+        help_text=_("Package files can only be downloaded by pip / npm installs. Browsers, curl, wget and scraping "
+                    "scripts are refused, and the download buttons on package pages are hidden (administrators "
+                    "keep them). Combine with traffic monitoring below to catch scrapers that fake a client."))
     allowed_clients = models.CharField(
-        "allowed install clients", max_length=100, default="pip,npm",
-        help_text="Package managers allowed to download when the setting above is on.")
+        _("allowed install clients"), max_length=100, default="pip,npm",
+        help_text=_("Package managers allowed to download when the setting above is on."))
 
     # Upload moderation
     APPROVAL_OFF = "off"
     APPROVAL_NEW = "new"
     APPROVAL_ALL = "all"
     APPROVAL_CHOICES = [
-        (APPROVAL_OFF, "No approval: uploads are available immediately"),
-        (APPROVAL_NEW, "New packages from users need administrator approval"),
-        (APPROVAL_ALL, "Every upload from users (new packages and new versions) needs approval"),
+        (APPROVAL_OFF, _("No approval: uploads are available immediately")),
+        (APPROVAL_NEW, _("New packages from users need administrator approval")),
+        (APPROVAL_ALL, _("Every upload from users (new packages and new versions) needs approval")),
     ]
     upload_approval = models.CharField(
-        max_length=8, choices=APPROVAL_CHOICES, default=APPROVAL_OFF,
-        help_text="Uploads waiting for approval are hidden from pip, npm and the package pages until an "
-                  "administrator approves them (Admin -> Approvals). Uploads by administrators and admin imports "
-                  "never need approval.")
+        _("upload approval"), max_length=8, choices=APPROVAL_CHOICES, default=APPROVAL_OFF,
+        help_text=_("Uploads waiting for approval are hidden from pip, npm and the package pages until an "
+                    "administrator approves them (Admin → Approvals). Uploads by administrators and admin imports "
+                    "never need approval."))
 
     # Packages
     rename_invalid_names = models.BooleanField(
-        default=True,
-        help_text="When a package has an invalid name (e.g. legacy npm names with capitals such as JSONStream, "
-                  "or a Python file whose name does not match its metadata), store it under a corrected valid "
-                  "name instead of rejecting it. The original name is kept, and npm requests for it still work.")
+        _("rename invalid names"), default=True,
+        help_text=_("When a package has an invalid name (e.g. legacy npm names with capitals such as JSONStream, "
+                    "or a Python file whose name does not match its metadata), store it under a corrected valid "
+                    "name instead of rejecting it. The original name is kept, and npm requests for it still work."))
 
     class Meta:
-        verbose_name = "site settings"
-        verbose_name_plural = "site settings"
+        verbose_name = _("site settings")
+        verbose_name_plural = _("site settings")
 
     def __str__(self):
         return "Site settings"
@@ -127,7 +141,7 @@ class SiteSettings(models.Model):
     def get(cls):
         obj = cache.get(SETTINGS_CACHE_KEY)
         if obj is None:
-            obj, _ = cls.objects.get_or_create(pk=1)
+            obj, _created = cls.objects.get_or_create(pk=1)
             cache.set(SETTINGS_CACHE_KEY, obj, 30)
         return obj
 
@@ -141,11 +155,11 @@ class BlockedIPQuerySet(models.QuerySet):
 class BlockedIP(models.Model):
     SCOPE_ALL = "all"
     SCOPE_DOWNLOADS = "downloads"
-    SCOPE_CHOICES = [(SCOPE_ALL, "Entire site"), (SCOPE_DOWNLOADS, "Package downloads only")]
+    SCOPE_CHOICES = [(SCOPE_ALL, _("Entire site")), (SCOPE_DOWNLOADS, _("Package downloads only"))]
 
-    network = models.CharField(max_length=64, help_text="Single IP (10.0.0.5) or CIDR range (10.0.0.0/24).")
-    scope = models.CharField(max_length=16, choices=SCOPE_CHOICES, default=SCOPE_DOWNLOADS)
-    reason = models.CharField(max_length=255, blank=True)
+    network = models.CharField(_("network"), max_length=64, help_text=_("Single IP (10.0.0.5) or CIDR range (10.0.0.0/24)."))
+    scope = models.CharField(_("scope"), max_length=16, choices=SCOPE_CHOICES, default=SCOPE_DOWNLOADS)
+    reason = models.CharField(_("reason"), max_length=255, blank=True)
     automatic = models.BooleanField(default=False)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -155,7 +169,7 @@ class BlockedIP(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
-        verbose_name = "blocked IP"
+        verbose_name = _("blocked IP")
 
     def __str__(self):
         return self.network
@@ -164,7 +178,7 @@ class BlockedIP(models.Model):
         try:
             self.network = str(ipaddress.ip_network(self.network.strip(), strict=False))
         except ValueError as exc:
-            raise ValidationError({"network": "Enter a valid IP address or CIDR range."}) from exc
+            raise ValidationError({"network": _("Enter a valid IP address or CIDR range.")}) from exc
 
     @property
     def is_active(self):
@@ -210,7 +224,7 @@ def _invalidate_blocklist(**kwargs):
 class TrafficAlert(models.Model):
     KIND_RATE = "download_rate"
     KIND_DISTINCT = "distinct_packages"
-    KIND_CHOICES = [(KIND_RATE, "High download rate"), (KIND_DISTINCT, "Many distinct packages")]
+    KIND_CHOICES = [(KIND_RATE, _("High download rate")), (KIND_DISTINCT, _("Many distinct packages"))]
 
     ip = models.GenericIPAddressField()
     user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
@@ -236,29 +250,29 @@ class FAQ(models.Model):
     """A question on the FAQ page. Answers are Markdown; {HUB} is replaced by the hub's address."""
 
     SECTIONS = [
-        ("start", "Getting started"),
-        ("install", "Installing packages"),
-        ("publish", "Publishing packages"),
-        ("account", "Accounts & API keys"),
-        ("access", "Blocks & access problems"),
-        ("forum", "Forum & help"),
+        ("start", _("Getting started")),
+        ("install", _("Installing packages")),
+        ("publish", _("Publishing packages")),
+        ("account", _("Accounts & API keys")),
+        ("access", _("Blocks & access problems")),
+        ("forum", _("Forum & help")),
     ]
 
-    section = models.CharField(max_length=20, choices=SECTIONS, default="start")
-    question = models.CharField(max_length=255)
-    answer = models.TextField(help_text="Markdown. {HUB} is replaced by this hub's address, e.g. {HUB}/docs/.")
-    order = models.PositiveIntegerField(default=0, help_text="Lower numbers come first within the section.")
-    is_published = models.BooleanField("published", default=True)
+    section = models.CharField(_("section"), max_length=20, choices=SECTIONS, default="start")
+    question = models.CharField(_("question"), max_length=255)
+    answer = models.TextField(_("answer"), help_text=_("Markdown. {HUB} is replaced by this hub's address, e.g. {HUB}/docs/."))
+    order = models.PositiveIntegerField(_("order"), default=0, help_text=_("Lower numbers come first within the section."))
+    is_published = models.BooleanField(_("published"), default=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["order", "id"]
-        verbose_name = "FAQ entry"
-        verbose_name_plural = "FAQ entries"
+        verbose_name = _("FAQ entry")
+        verbose_name_plural = _("FAQ entries")
 
     def __str__(self):
         return self.question
 
     @classmethod
     def section_rank(cls, key):
-        return [k for k, _ in cls.SECTIONS].index(key) if key in dict(cls.SECTIONS) else len(cls.SECTIONS)
+        return [k for k, _label in cls.SECTIONS].index(key) if key in dict(cls.SECTIONS) else len(cls.SECTIONS)

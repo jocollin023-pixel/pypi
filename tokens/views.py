@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+from django.utils.translation import gettext_lazy as _
 
 from audit.models import AuditEvent
 from audit.utils import log_event
@@ -10,15 +11,15 @@ from registry.models import Repository
 
 from .models import APIToken
 
-EXPIRY_CHOICES = [("30", "30 days"), ("90", "90 days"), ("180", "180 days"), ("365", "1 year"), ("", "Never")]
+EXPIRY_CHOICES = [("30", _("30 days")), ("90", _("90 days")), ("180", _("180 days")), ("365", _("1 year")), ("", _("Never"))]
 
 
 class TokenForm(forms.Form):
-    name = forms.CharField(max_length=80, help_text="What is this key for? e.g. 'CI publish'")
-    scope = forms.ChoiceField(choices=APIToken.SCOPE_CHOICES, initial=APIToken.SCOPE_READ)
-    repository = forms.ModelChoiceField(queryset=Repository.objects.all(), required=False,
-                                        empty_label="All repositories")
-    expires_days = forms.ChoiceField(choices=EXPIRY_CHOICES, initial="90", required=False, label="Expiration")
+    name = forms.CharField(max_length=80, label=_("Name"), help_text=_("What is this key for? e.g. “CI publish”"))
+    scope = forms.ChoiceField(choices=APIToken.SCOPE_CHOICES, initial=APIToken.SCOPE_READ, label=_("Scope"))
+    repository = forms.ModelChoiceField(queryset=Repository.objects.all(), required=False, label=_("Repository"),
+                                        empty_label=_("All repositories"))
+    expires_days = forms.ChoiceField(choices=EXPIRY_CHOICES, initial="90", required=False, label=_("Expiration"))
 
 
 @login_required
@@ -48,5 +49,5 @@ def token_revoke(request, pk):
     if token.is_active:
         token.revoke(by=request.user)
         log_event(AuditEvent.TOKEN_REVOKED, request=request, message=f"API key {token.prefix}… revoked")
-        messages.success(request, f"API key '{token.name}' revoked.")
+        messages.success(request, _("API key “%(name)s” revoked.") % {"name": token.name})
     return redirect("tokens:list")

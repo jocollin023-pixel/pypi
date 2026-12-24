@@ -1,22 +1,23 @@
 {% extends "console/base_console.html" %}
-{% block title %}{% if repo %}{{ repo.slug }}{% else %}New repository{% endif %}{% endblock %}
+{% load i18n %}
+{% block title %}{% if repo %}{{ repo.slug }}{% else %}{% translate "New repository" %}{% endif %}{% endblock %}
 {% block console %}
-<div class="page-head"><div><p style="margin:0"><a href="{% url 'console:repositories' %}">Repositories</a> /</p><h1>{% if repo %}{{ repo.name }}{% else %}New repository{% endif %}</h1>{% if repo %}<p class="mono">{{ repo.registry_path }}</p>{% endif %}</div></div>
+<div class="page-head"><div><p style="margin:0"><a href="{% url 'console:repositories' %}">{% translate "Repositories" %}</a> /</p><h1>{% if repo %}{{ repo.name }}{% else %}{% translate "New repository" %}{% endif %}</h1>{% if repo %}<p class="mono">{{ repo.registry_path }}</p>{% endif %}</div></div>
 <div class="grid sidebar">
-  <div class="card"><form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">Save</button></form></div>
+  <div class="card"><form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">{% translate "Save" %}</button></form></div>
   {% if repo %}
   <div>
     <div class="card">
-      <h3>Members &amp; permissions</h3>
-      <p class="muted" style="font-size:.86rem"><strong>Read</strong>: may install from a private repository. <strong>Write</strong>: may publish new packages when open publishing is off. <strong>Admin</strong>: may manage every package in the repository.</p>
-      <ul class="side-list">{% for m in members %}<li><span><a href="{% url 'console:user_detail' m.user.pk %}">{{ m.user.username }}</a> <span class="badge">{{ m.role }}</span></span>
-        <form class="inline" method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_member"><input type="hidden" name="member_id" value="{{ m.pk }}"><button class="btn small ghost">Remove</button></form></li>
-      {% empty %}<li class="muted">No members.</li>{% endfor %}</ul>
+      <h3>{% translate "Members &amp; permissions" %}</h3>
+      <p class="muted" style="font-size:.86rem">{% translate "<strong>Read</strong>: may install from a private repository. <strong>Write</strong>: may publish new packages when open publishing is off. <strong>Admin</strong>: may manage every package in the repository." %}</p>
+      <ul class="side-list">{% for m in members %}<li><span><a href="{% url 'console:user_detail' m.user.pk %}">{{ m.user.username }}</a> <span class="badge">{{ m.get_role_display }}</span></span>
+        <form class="inline" method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_member"><input type="hidden" name="member_id" value="{{ m.pk }}"><button class="btn small ghost">{% translate "Remove" %}</button></form></li>
+      {% empty %}<li class="muted">{% translate "No members." %}</li>{% endfor %}</ul>
       <hr>
-      <form method="post" class="form">{% csrf_token %}<input type="hidden" name="action" value="add_member">{{ member_form.as_div }}<button class="btn">Add / update member</button></form>
+      <form method="post" class="form">{% csrf_token %}<input type="hidden" name="action" value="add_member">{{ member_form.as_div }}<button class="btn">{% translate "Add / update member" %}</button></form>
     </div>
-    <div class="card" style="border-color:#f3c1bb"><h3>Delete repository</h3><p class="muted">Only empty repositories can be deleted.</p>
-      <form method="post" data-confirm="Delete repository {{ repo.slug }}?">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="btn danger">Delete</button></form></div>
+    <div class="card" style="border-color:#f3c1bb"><h3>{% translate "Delete repository" %}</h3><p class="muted">{% translate "Only empty repositories can be deleted." %}</p>
+      <form method="post" data-confirm="{% blocktranslate trimmed with slug=repo.slug %}Delete repository {{ slug }}?{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="btn danger">{% translate "Delete" %}</button></form></div>
   </div>
   {% endif %}
 </div>

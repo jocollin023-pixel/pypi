@@ -8,6 +8,7 @@ from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 PYTHON = "python"
 NODE = "node"
@@ -23,22 +24,23 @@ def normalize_name(ecosystem, name):
 
 
 class Repository(models.Model):
-    name = models.CharField(max_length=80)
-    slug = models.SlugField(max_length=50, unique=True, help_text="Used in registry URLs.")
-    ecosystem = models.CharField(max_length=10, choices=ECOSYSTEM_CHOICES)
-    description = models.TextField(blank=True)
-    is_private = models.BooleanField(default=False, help_text="Reading requires membership or a scoped API key.")
-    allow_uploads = models.BooleanField(default=True)
-    allow_downloads = models.BooleanField(default=True)
+    name = models.CharField(_("name"), max_length=80)
+    slug = models.SlugField(_("slug"), max_length=50, unique=True, help_text=_("Used in registry URLs."))
+    ecosystem = models.CharField(_("ecosystem"), max_length=10, choices=ECOSYSTEM_CHOICES)
+    description = models.TextField(_("description"), blank=True)
+    is_private = models.BooleanField(_("private"), default=False, help_text=_("Reading requires membership or a scoped API key."))
+    allow_uploads = models.BooleanField(_("allow uploads"), default=True)
+    allow_downloads = models.BooleanField(_("allow downloads"), default=True)
     open_publishing = models.BooleanField(
-        default=True, help_text="Any registered user may publish new package names."
+        _("open publishing"), default=True, help_text=_("Any registered user may publish new package names.")
     )
-    quota_mb = models.PositiveIntegerField(null=True, blank=True, help_text="Storage quota (empty = unlimited).")
+    quota_mb = models.PositiveIntegerField(_("quota (MB)"), null=True, blank=True, help_text=_("Storage quota (empty = unlimited)."))
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["ecosystem", "name"]
-        verbose_name_plural = "repositories"
+        verbose_name = _("repository")
+        verbose_name_plural = _("repositories")
 
     def __str__(self):
         return f"{self.name} ({self.get_ecosystem_display()})"
@@ -64,7 +66,7 @@ class RepositoryMember(models.Model):
     ROLE_READ = "read"
     ROLE_WRITE = "write"
     ROLE_ADMIN = "admin"
-    ROLE_CHOICES = [(ROLE_READ, "Read"), (ROLE_WRITE, "Write (publish)"), (ROLE_ADMIN, "Admin")]
+    ROLE_CHOICES = [(ROLE_READ, _("Read")), (ROLE_WRITE, _("Write (publish)")), (ROLE_ADMIN, _("Admin"))]
 
     repository = models.ForeignKey(Repository, on_delete=models.CASCADE, related_name="members")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="repository_roles")
@@ -148,10 +150,13 @@ class Package(models.Model):
                     return v
         return latest(versions, ecosystem=self.ecosystem)
 
-    def sorted_versions(self, include_pending=False):
+    def sorted_versions(self, include_pending=False, uploader=None):
+        """uploader: also include the versions waiting for approval that this user uploaded."""
         from .versioning import sort_versions
 
-        versions = [v for v in self.versions.all() if include_pending or v.approved]
+        uid = uploader.pk if uploader is not None and uploader.is_authenticated else None
+        versions = [v for v in self.versions.all()
+                    if include_pending or v.approved or (uid is not None and v.uploaded_by_id == uid)]
         return sort_versions(versions, ecosystem=self.ecosystem, reverse=True)
 
     def can_see_pending(self, user):
@@ -175,7 +180,7 @@ class Package(models.Model):
 class PackageMaintainer(models.Model):
     ROLE_OWNER = "owner"
     ROLE_MAINTAINER = "maintainer"
-    ROLE_CHOICES = [(ROLE_OWNER, "Owner"), (ROLE_MAINTAINER, "Maintainer")]
+    ROLE_CHOICES = [(ROLE_OWNER, _("Owner")), (ROLE_MAINTAINER, _("Maintainer"))]
 
     package = models.ForeignKey(Package, on_delete=models.CASCADE, related_name="maintainers")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="maintained")
@@ -218,8 +223,8 @@ class Dependency(models.Model):
     KIND_DEV = "dev"
     KIND_PEER = "peer"
     KIND_OPTIONAL = "optional"
-    KIND_CHOICES = [(KIND_RUNTIME, "Runtime"), (KIND_DEV, "Development"), (KIND_PEER, "Peer"),
-                    (KIND_OPTIONAL, "Optional / extra")]
+    KIND_CHOICES = [(KIND_RUNTIME, _("Runtime")), (KIND_DEV, _("Development")), (KIND_PEER, _("Peer")),
+                    (KIND_OPTIONAL, _("Optional / extra"))]
 
     version = models.ForeignKey(PackageVersion, on_delete=models.CASCADE, related_name="dependencies")
     name = models.CharField(max_length=214)
@@ -244,7 +249,7 @@ class PackageFile(models.Model):
     TYPE_WHEEL = "bdist_wheel"
     TYPE_SDIST = "sdist"
     TYPE_NPM = "npm"
-    TYPE_CHOICES = [(TYPE_WHEEL, "Wheel"), (TYPE_SDIST, "Source distribution"), (TYPE_NPM, "npm tarball")]
+    TYPE_CHOICES = [(TYPE_WHEEL, _("Wheel")), (TYPE_SDIST, _("Source distribution")), (TYPE_NPM, _("npm tarball"))]
 
     repository = models.ForeignKey(Repository, on_delete=models.CASCADE, related_name="files")
     version = models.ForeignKey(PackageVersion, on_delete=models.CASCADE, related_name="files")
@@ -286,9 +291,9 @@ class ImportJob(models.Model):
     SOURCE_NPM = "npm"
     SOURCE_TOOL = "tool"
     SOURCE_FOLDER = "folder"
-    SOURCE_CHOICES = [(SOURCE_UPLOAD, "File upload"), (SOURCE_FOLDER, "Import folder"),
-                      (SOURCE_TOOL, "Import tool / CLI"),
-                      (SOURCE_PYPI, "PyPI (upstream)"), (SOURCE_NPM, "npm registry (upstream)")]
+    SOURCE_CHOICES = [(SOURCE_UPLOAD, _("File upload")), (SOURCE_FOLDER, _("Import folder")),
+                      (SOURCE_TOOL, _("Import tool / CLI")),
+                      (SOURCE_PYPI, _("PyPI (upstream)")), (SOURCE_NPM, _("npm registry (upstream)"))]
     STATUS_RUNNING = "running"
     STATUS_DONE = "done"
     STATUS_PARTIAL = "partial"
@@ -298,6 +303,8 @@ class ImportJob(models.Model):
     repository = models.ForeignKey(Repository, on_delete=models.CASCADE)
     query = models.TextField(blank=True)
     status = models.CharField(max_length=10, default=STATUS_RUNNING)
+    STATUS_LABELS = {STATUS_RUNNING: _("running"), STATUS_DONE: _("done"), STATUS_PARTIAL: _("partial"),
+                     STATUS_FAILED: _("failed")}
     imported = models.PositiveIntegerField(default=0)
     skipped = models.PositiveIntegerField(default=0)
     failed = models.PositiveIntegerField(default=0)
@@ -330,6 +337,10 @@ class ImportJob(models.Model):
     @property
     def is_running(self):
         return self.status == self.STATUS_RUNNING
+
+    @property
+    def status_label(self):
+        return self.STATUS_LABELS.get(self.status, self.status)
 
     @property
     def is_stalled(self):

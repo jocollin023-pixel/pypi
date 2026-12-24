@@ -1,3 +1,5 @@
+from django.utils.translation import gettext as _
+
 from .models import RepositoryMember
 
 
@@ -29,18 +31,18 @@ def account_denial(identity, repository):
     into which repository. Returns a reason string, or None."""
     user = identity.user
     if user is None:
-        return "Authentication required: use an API key with the 'publish' scope."
+        return _("Authentication required: use an API key with the 'publish' scope.")
     if not user.can_act:
-        return "Account is suspended or inactive."
+        return _("Account is suspended or inactive.")
     if getattr(user, "upload_blocked", False):
-        return "Uploads have been disabled for your account by an administrator."
+        return _("Uploads have been disabled for your account by an administrator.")
     if identity.token is not None:
         if not identity.token.can_publish:
-            return "This API key only has the 'read' scope."
+            return _("This API key only has the 'read' scope.")
         if not identity.token.allows_repository(repository):
-            return "This API key is restricted to another repository."
+            return _("This API key is restricted to another repository.")
     if not repository.allow_uploads:
-        return f"Uploads to repository '{repository.slug}' are disabled."
+        return _("Uploads to repository '%(repo)s' are disabled.") % {"repo": repository.slug}
     return None
 
 
@@ -56,10 +58,10 @@ def publish_denial(identity, repository, package=None):
     if package is not None:
         if package.is_maintainer(user) or role == RepositoryMember.ROLE_ADMIN:
             return None
-        return f"You are not a maintainer of '{package.name}'."
+        return _("You are not a maintainer of '%(name)s'.") % {"name": package.name}
     if repository.open_publishing or role in (RepositoryMember.ROLE_WRITE, RepositoryMember.ROLE_ADMIN):
         return None
-    return f"You do not have publish rights on repository '{repository.slug}'."
+    return _("You do not have publish rights on repository '%(repo)s'.") % {"repo": repository.slug}
 
 
 def can_manage_package(user, package):

@@ -1,67 +1,68 @@
 {% extends "base.html" %}
-{% block title %}Manage {{ package.name }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate trimmed with name=package.name %}Manage {{ name }}{% endblocktranslate %}{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Manage {{ package.name }}</h1><p><a href="{{ package.get_absolute_url }}">← Back to package page</a></p></div></div>
+<div class="page-head"><div><h1>{% blocktranslate trimmed with name=package.name %}Manage {{ name }}{% endblocktranslate %}</h1><p><a href="{{ package.get_absolute_url }}">← {% translate "Back to package page" %}</a></p></div></div>
 <div class="grid sidebar">
   <div>
     <div class="card flush">
-      <h3>Versions &amp; files</h3>
+      <h3>{% translate "Versions &amp; files" %}</h3>
       <div class="table-wrap"><table>
-        <tr><th>Version</th><th>Files</th><th>Status</th><th class="right">Actions</th></tr>
+        <tr><th>{% translate "Version" %}</th><th>{% translate "Files" %}</th><th>{% translate "Status" %}</th><th class="right">{% translate "Actions" %}</th></tr>
         {% for v in versions %}
         <tr>
           <td><strong>{{ v.version }}</strong><br><small>{{ v.created_at|date:"Y-m-d" }}</small></td>
           <td>{% for f in v.files.all %}<div class="row" style="gap:6px"><span class="mono"><small>{{ f.filename }}</small></span>
-            <form class="inline" method="post" action="{% url 'registry:package_action' package.repository.slug package.name %}" data-confirm="Delete {{ f.filename }}?">{% csrf_token %}<input type="hidden" name="action" value="delete_file"><input type="hidden" name="file_id" value="{{ f.pk }}"><button class="btn small ghost" title="Delete file">✕</button></form></div>{% endfor %}</td>
-          <td>{% if v.yanked %}<span class="badge danger">{% if package.ecosystem == 'python' %}yanked{% else %}deprecated{% endif %}</span><br><small>{{ v.yanked_reason }}</small>{% else %}<span class="badge ok">available</span>{% endif %}</td>
+            <form class="inline" method="post" action="{% url 'registry:package_action' package.repository.slug package.name %}" data-confirm="{% blocktranslate trimmed with name=f.filename %}Delete {{ name }}?{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="action" value="delete_file"><input type="hidden" name="file_id" value="{{ f.pk }}"><button class="btn small ghost" title="{% translate "Delete file" %}">✕</button></form></div>{% endfor %}</td>
+          <td>{% if v.yanked %}<span class="badge danger">{% if package.ecosystem == 'python' %}{% translate "yanked" %}{% else %}{% translate "deprecated" %}{% endif %}</span><br><small>{{ v.yanked_reason }}</small>{% else %}<span class="badge ok">{% translate "available" %}</span>{% endif %}</td>
           <td class="right nowrap">
             <form class="inline" method="post" action="{% url 'registry:package_action' package.repository.slug package.name %}">{% csrf_token %}<input type="hidden" name="version_id" value="{{ v.pk }}">
-              {% if v.yanked %}<input type="hidden" name="action" value="unyank"><button class="btn small">Restore</button>
-              {% else %}<input type="hidden" name="action" value="yank"><input type="text" name="reason" placeholder="reason" style="width:110px;padding:3px 6px"><button class="btn small warn">{% if package.ecosystem == 'python' %}Yank{% else %}Deprecate{% endif %}</button>{% endif %}
+              {% if v.yanked %}<input type="hidden" name="action" value="unyank"><button class="btn small">{% translate "Restore" %}</button>
+              {% else %}<input type="hidden" name="action" value="yank"><input type="text" name="reason" placeholder="{% translate "reason" %}" style="width:110px;padding:3px 6px"><button class="btn small warn">{% if package.ecosystem == 'python' %}{% translate "Yank" %}{% else %}{% translate "Deprecate" %}{% endif %}</button>{% endif %}
             </form>
-            <form class="inline" method="post" action="{% url 'registry:package_action' package.repository.slug package.name %}" data-confirm="Permanently delete version {{ v.version }} and its files?">{% csrf_token %}<input type="hidden" name="action" value="delete_version"><input type="hidden" name="version_id" value="{{ v.pk }}"><button class="btn small danger">Delete</button></form>
+            <form class="inline" method="post" action="{% url 'registry:package_action' package.repository.slug package.name %}" data-confirm="{% blocktranslate trimmed with version=v.version %}Permanently delete version {{ version }} and its files?{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="action" value="delete_version"><input type="hidden" name="version_id" value="{{ v.pk }}"><button class="btn small danger">{% translate "Delete" %}</button></form>
           </td>
         </tr>
-        {% empty %}<tr><td colspan="4" class="empty">No versions.</td></tr>{% endfor %}
+        {% empty %}<tr><td colspan="4" class="empty">{% translate "No versions." %}</td></tr>{% endfor %}
       </table></div>
     </div>
     {% if package.ecosystem == "node" %}
     <div class="card">
       <h3>dist-tags</h3>
-      <p>{% for k, v in package.dist_tags.items %}<span class="badge">{{ k }}: {{ v }}</span> {% empty %}<span class="muted">none</span>{% endfor %}</p>
+      <p>{% for k, v in package.dist_tags.items %}<span class="badge">{{ k }}: {{ v }}</span> {% empty %}<span class="muted">{% translate "none" %}</span>{% endfor %}</p>
       <form method="post" class="row" action="{% url 'registry:package_action' package.repository.slug package.name %}">{% csrf_token %}<input type="hidden" name="action" value="set_tag">
-        <input type="text" name="tag" placeholder="tag (e.g. latest, beta)" style="width:200px">
+        <input type="text" name="tag" placeholder="{% translate "tag (e.g. latest, beta)" %}" style="width:200px">
         <select name="version" style="width:160px">{% for v in versions %}<option>{{ v.version }}</option>{% endfor %}</select>
-        <button class="btn">Set tag</button></form>
+        <button class="btn">{% translate "Set tag" %}</button></form>
     </div>
     {% endif %}
     {% if user.is_staff %}
     <div class="card">
-      <h3>Rename package</h3>
-      {% if package.original_name %}<p>Originally published as <code>{{ package.original_name }}</code>.{% if package.ecosystem == "node" %} npm requests for that name still find this package.{% endif %}</p>{% endif %}
-      <p class="muted">{% if package.ecosystem == "python" %}File names are rewritten to the new name so pip can find them. The metadata inside the files keeps the old name, so pip may report an inconsistent name for source distributions. Changing only capitals or separators (<code>-</code> <code>_</code> <code>.</code>) is always safe.{% else %}Tarballs are served as <code>&lt;new-name&gt;-&lt;version&gt;.tgz</code>. Projects that depend on the old name keep working, because the old name is kept as an alias.{% endif %}</p>
-      <form method="post" class="row" action="{% url 'registry:package_action' package.repository.slug package.name %}" data-confirm="Rename {{ package.name }}?">{% csrf_token %}<input type="hidden" name="action" value="rename">
-        <input type="text" name="new_name" value="{{ package.name }}" style="width:260px" required><button class="btn">Rename</button></form>
+      <h3>{% translate "Rename package" %}</h3>
+      {% if package.original_name %}<p>{% blocktranslate trimmed with name=package.original_name %}Originally published as <code>{{ name }}</code>.{% endblocktranslate %}{% if package.ecosystem == "node" %} {% translate "npm requests for that name still find this package." %}{% endif %}</p>{% endif %}
+      <p class="muted">{% if package.ecosystem == "python" %}{% translate "File names are rewritten to the new name so pip can find them. The metadata inside the files keeps the old name, so pip may report an inconsistent name for source distributions. Changing only capitals or separators (<code>-</code> <code>_</code> <code>.</code>) is always safe." %}{% else %}{% translate "Tarballs are served as <code>&lt;new-name&gt;-&lt;version&gt;.tgz</code>. Projects that depend on the old name keep working, because the old name is kept as an alias." %}{% endif %}</p>
+      <form method="post" class="row" action="{% url 'registry:package_action' package.repository.slug package.name %}" data-confirm="{% blocktranslate trimmed with name=package.name %}Rename {{ name }}?{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="action" value="rename">
+        <input type="text" name="new_name" value="{{ package.name }}" style="width:260px" required><button class="btn">{% translate "Rename" %}</button></form>
     </div>
     {% endif %}
     <div class="card" style="border-color:#f3c1bb">
-      <h3 style="color:var(--danger)">Delete package</h3>
-      <p>This permanently deletes <strong>{{ package.name }}</strong>, all versions and files. Type the package name to confirm.</p>
+      <h3 style="color:var(--danger)">{% translate "Delete package" %}</h3>
+      <p>{% blocktranslate trimmed with name=package.name %}This permanently deletes <strong>{{ name }}</strong>, all versions and files. Type the package name to confirm.{% endblocktranslate %}</p>
       <form method="post" class="row" action="{% url 'registry:package_action' package.repository.slug package.name %}">{% csrf_token %}<input type="hidden" name="action" value="delete_package">
-        <input type="text" name="confirm" placeholder="{{ package.name }}" style="width:260px"><button class="btn danger">Delete package</button></form>
+        <input type="text" name="confirm" placeholder="{{ package.name }}" style="width:260px"><button class="btn danger">{% translate "Delete package" %}</button></form>
     </div>
   </div>
   <div class="card">
-    <h3>Maintainers</h3>
+    <h3>{% translate "Maintainers" %}</h3>
     <ul class="side-list">
-      {% for m in maintainers %}<li><span><a href="{% url 'accounts:public_profile' m.user.username %}">{{ m.user.username }}</a> <span class="badge">{{ m.role }}</span></span>
-        <form class="inline" method="post" action="{% url 'registry:package_action' package.repository.slug package.name %}" data-confirm="Remove {{ m.user.username }}?">{% csrf_token %}<input type="hidden" name="action" value="remove_maintainer"><input type="hidden" name="maintainer_id" value="{{ m.pk }}"><button class="btn small ghost">Remove</button></form></li>{% endfor %}
+      {% for m in maintainers %}<li><span><a href="{% url 'accounts:public_profile' m.user.username %}">{{ m.user.username }}</a> <span class="badge">{{ m.get_role_display }}</span></span>
+        <form class="inline" method="post" action="{% url 'registry:package_action' package.repository.slug package.name %}" data-confirm="{% blocktranslate trimmed with name=m.user.username %}Remove {{ name }}?{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="action" value="remove_maintainer"><input type="hidden" name="maintainer_id" value="{{ m.pk }}"><button class="btn small ghost">{% translate "Remove" %}</button></form></li>{% endfor %}
     </ul>
     <hr>
     <form method="post" class="form" action="{% url 'registry:package_action' package.repository.slug package.name %}">{% csrf_token %}<input type="hidden" name="action" value="add_maintainer">
-      <div><label>Username</label><input type="text" name="username" required></div>
-      <div><label>Role</label><select name="role"><option value="maintainer">Maintainer (can publish)</option><option value="owner">Owner (can manage)</option></select></div>
-      <button class="btn primary">Add maintainer</button>
+      <div><label>{% translate "User ID" %}</label><input type="text" name="username" required></div>
+      <div><label>{% translate "Role" %}</label><select name="role"><option value="maintainer">{% translate "Maintainer (can publish)" %}</option><option value="owner">{% translate "Owner (can manage)" %}</option></select></div>
+      <button class="btn primary">{% translate "Add maintainer" %}</button>
     </form>
   </div>
 </div>

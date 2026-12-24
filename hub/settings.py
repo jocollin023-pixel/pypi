@@ -73,6 +73,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "core.middleware.SiteLanguageMiddleware",   # the language chosen at Admin -> Settings
     "core.middleware.ClientIPMiddleware",
     "core.middleware.IPBlockMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -137,7 +138,12 @@ LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "core:home"
 LOGOUT_REDIRECT_URL = "core:home"
 
-LANGUAGE_CODE = "en-us"
+# English and Russian. An administrator chooses the site's language at Admin -> Settings (SiteSettings.language);
+# it applies to every visitor. Translations: locale/ru/LC_MESSAGES/django.po (manage.py makepo updates it; it is
+# compiled at startup).
+LANGUAGE_CODE = "en"
+LANGUAGES = [("en", "English"), ("ru", "Русский")]
+LOCALE_PATHS = [BASE_DIR / "locale"]
 TIME_ZONE = env("TIME_ZONE", "UTC")
 USE_I18N = True
 USE_TZ = True

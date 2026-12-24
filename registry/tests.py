@@ -15,7 +15,7 @@ from accounts.models import User
 from audit.models import AuditEvent
 from core.models import BlockedIP, SiteSettings, TrafficAlert
 from forum.models import Category, Topic
-from registry.models import Package, PackageFile, Repository, RepositoryMember
+from registry.models import Package, PackageFile, PackageMaintainer, PackageVersion, Repository, RepositoryMember
 from tokens.models import APIToken
 
 TMP_MEDIA = tempfile.mkdtemp(prefix="hub-test-media-")
@@ -1844,11 +1844,9 @@ class MultiFileUploadPageTests(HubTestCase):
         res = self.batched(self.npm, "shared-dep-2.0.0.tgz", tgz)
         self.assertFalse(res["ok"])
         self.assertTrue(res["duplicate"], res)            # not "you are not a maintainer"
-        # a new version of alice's package is still refused for bob, as a real failure
+        # a new version of alice's package is kept for approval (see NonMaintainerUploadTests)
         res = self.batched(self.npm, "shared-dep-2.1.0.tgz", make_npm_tgz("shared-dep", "2.1.0")[1])
-        self.assertFalse(res["ok"])
-        self.assertFalse(res["duplicate"])
-        self.assertIn("not a maintainer", res["message"])
+        self.assertTrue(res["ok"] and res["pending"], res)
         # without the script: counted apart from failures
         r = self.client.post("/upload/", {"repository": self.npm.pk, "file": [
             SimpleUploadedFile("shared-dep-2.0.0.tgz", tgz), SimpleUploadedFile("bob-own-1.0.0.tgz", make_npm_tgz("bob-own")[1])]})
@@ -1876,3 +1874,225 @@ class MultiFileUploadPageTests(HubTestCase):
         self.assertContains(r, 'id="installed-node"')
         self.assertContains(r, "Or installed npm packages")
         self.assertTrue(any("node_modules" in q for _, q, _ in DEFAULT_FAQ))
+
+
+class NonMaintainerUploadTests(HubTestCase):
+    """A new version of someone else's package, uploaded on the Upload page, waits for an administrator."""
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.alice)
+        self.upload(self.npm, "cookie-1.1.1.tgz", make_npm_tgz("cookie", "1.1.1")[1])
+        self.client.force_login(self.bob)
+
+    def upload(self, repo, name, data):
+        r = self.client.post("/upload/", {"repository": repo.pk, "file": SimpleUploadedFile(name, data)},
+                             HTTP_X_UPLOAD_BATCH="1")
+        return r.json()["results"][0]
+
+    def test_kept_for_approval_then_approved(self):
+        res = self.upload(self.npm, "cookie-0.7.2.tgz", make_npm_tgz("cookie", "0.7.2")[1])
+        self.assertTrue(res["ok"] and res["pending"], res)
+        self.assertIn("not a maintainer", res["message"])
+        package = Package.objects.get(repository=self.npm, normalized_name="cookie")
+        v = package.versions.get(version="0.7.2")
+        self.assertFalse(v.approved)
+        self.assertEqual(v.uploaded_by, self.bob)
+        self.assertFalse(package.is_maintainer(self.bob))           # uploading doesn't make bob a maintainer
+        # npm can't see it yet; bob can see his upload on the site, others can't
+        doc = self.client.get("/node/npm/cookie").json()
+        self.assertEqual(list(doc["versions"]), ["1.1.1"])
+        self.assertEqual(self.client.get(res["url"]).status_code, 200)
+        self.client.logout()
+        self.assertEqual(self.client.get(res["url"]).status_code, 404)
+        # the administrator sees why it waits, and approves it
+        self.client.force_login(self.admin)
+        r = self.client.get("/manage/approvals/")
+        self.assertContains(r, "not a maintainer")
+        self.client.post("/manage/approvals/", {"action": "approve", "ids": [v.pk]})
+        doc = self.client.get("/node/npm/cookie").json()
+        self.assertEqual(sorted(doc["versions"]), ["0.7.2", "1.1.1"])
+        self.assertEqual(doc["dist-tags"]["latest"], "1.1.1")
+
+    def test_rejected_version_is_deleted(self):
+        self.upload(self.npm, "cookie-0.7.2.tgz", make_npm_tgz("cookie", "0.7.2")[1])
+        v = PackageVersion.objects.get(package__normalized_name="cookie", version="0.7.2")
+        self.client.force_login(self.admin)
+        self.client.post("/manage/approvals/", {"action": "reject", "ids": [v.pk]})
+        package = Package.objects.get(repository=self.npm, normalized_name="cookie")
+        self.assertEqual([x.version for x in package.versions.all()], ["1.1.1"])
+
+    def test_api_publish_is_still_refused(self):
+        manifest, tgz = make_npm_tgz("cookie", "0.6.0")
+        self.assertEqual(self.npm_publish(self.bob_publish, manifest, tgz).status_code, 403)
+        fn, data = make_wheel("alice-lib", "1.0.0")
+        self.assertEqual(self.twine_upload(self.alice_publish, fn, data).status_code, 200)
+        fn, data = make_wheel("alice-lib", "1.1.0")
+        self.assertEqual(self.twine_upload(self.bob_publish, fn, data).status_code, 403)
+
+    def test_no_files_added_to_an_existing_version(self):
+        self.client.force_login(self.alice)
+        fn, data = make_wheel("alice-lib", "1.0.0")
+        self.assertTrue(self.upload(self.pypi, fn, data)["ok"])
+        self.client.force_login(self.bob)
+        res = self.upload(self.pypi, "alice_lib-1.0.0.tar.gz", make_sdist("alice-lib", "1.0.0")[1])
+        self.assertFalse(res["ok"])
+        self.assertIn("not a maintainer", res["message"])
+        self.assertEqual(PackageFile.objects.filter(version__package__normalized_name="alice-lib").count(), 1)
+
+    def test_closed_repository_stays_closed(self):
+        repo = Repository.objects.create(name="Team npm", slug="team-npm", ecosystem="node", open_publishing=False)
+        RepositoryMember.objects.create(repository=repo, user=self.alice, role="write")
+        RepositoryMember.objects.create(repository=repo, user=self.bob, role="read")
+        self.client.force_login(self.alice)
+        self.assertTrue(self.upload(repo, "team-1.0.0.tgz", make_npm_tgz("team", "1.0.0")[1])["ok"])
+        self.client.force_login(self.bob)
+        res = self.upload(repo, "team-1.1.0.tgz", make_npm_tgz("team", "1.1.0")[1])
+        self.assertFalse(res["ok"])
+        self.assertFalse(PackageVersion.objects.filter(package__normalized_name="team", version="1.1.0").exists())
+
+    def test_npm_files_follow_the_approval_policy(self):
+        SiteSettings.objects.filter(pk=SiteSettings.get().pk).update(upload_approval=SiteSettings.APPROVAL_ALL)
+        cache.clear()
+        res = self.upload(self.npm, "bob-tool-1.0.0.tgz", make_npm_tgz("bob-tool", "1.0.0")[1])
+        self.assertTrue(res["ok"] and res["pending"], res)
+
+
+class LanguageTests(HubTestCase):
+    """English and Russian from locale/ru/LC_MESSAGES/django.po; an administrator picks the site language."""
+
+    def set_language(self, code):
+        s = SiteSettings.get()
+        s.language = code
+        s.save()
+        cache.clear()
+
+    def test_english_by_default(self):
+        r = self.client.get("/")
+        self.assertContains(r, '<html lang="en">')
+        self.assertContains(r, "All packages")
+        self.assertEqual(r["Content-Language"], "en")
+
+    def test_russian_site(self):
+        self.set_language("ru")
+        r = self.client.get("/")
+        self.assertContains(r, '<html lang="ru">')
+        self.assertContains(r, "Все пакеты")
+        self.assertNotContains(r, ">All packages<")
+        self.assertEqual(r["Content-Language"], "ru")
+        # the scripts get their strings too
+        self.assertContains(r, 'id="hub-i18n"')
+        data = json.loads(r.content.decode().split('id="hub-i18n" type="application/json">')[1].split("</script>")[0])
+        self.assertEqual(data["Copied"], "Скопировано")
+        self.assertEqual(json.loads(self.client.get("/", HTTP_ACCEPT_LANGUAGE="en").content.decode()
+                                    .split('type="application/json">')[1].split("</script>")[0])["Done"], "Готово")
+        # flash messages, form labels and the default FAQ
+        self.client.force_login(self.alice)
+        self.assertContains(self.client.get("/accounts/profile/"), "Номер телефона")
+        self.assertContains(self.client.get("/faq/"), "Что такое этот хаб?")
+
+    def test_error_messages_follow_the_site_language(self):
+        self.set_language("ru")
+        r = self.twine_upload(self.alice_read, *make_wheel())
+        self.assertEqual(r.status_code, 403)
+        self.assertIn("У этого API-ключа только область 'read'.", r.content.decode())
+        self.assertEqual(r["Content-Type"], "text/plain; charset=utf-8")
+        self.assertEqual(r.reason_phrase, "Forbidden")     # the status line only carries Latin-1
+
+    def test_language_does_not_leak_between_requests(self):
+        self.set_language("ru")
+        self.client.get("/")
+        from django.utils import translation
+        self.assertEqual(translation.get_language(), "en")
+
+    def test_only_admin_changes_language(self):
+        self.assertFalse(self.client.get("/i18n/setlang/").status_code == 200)
+        self.client.force_login(self.alice)
+        self.assertNotEqual(self.client.get(reverse("console:settings")).status_code, 200)
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse("console:settings")), 'name="language"')
+        from console.forms import SiteSettingsForm
+        form = SiteSettingsForm(instance=SiteSettings.get())
+        data = {k: v for k, v in form.initial.items() if v is not None and not isinstance(v, bool)}
+        data.update({k: "on" for k, v in form.initial.items() if v is True})
+        data["allowed_clients"] = form.initial["allowed_clients"]
+        data["language"] = "ru"
+        r = self.client.post(reverse("console:settings"), data, follow=True)
+        self.assertContains(r, "Настройки сохранены.")          # the message is already in the new language
+        self.assertContains(self.client.get("/"), "Все пакеты")
+
+    def test_default_block_message_is_translated(self):
+        self.set_language("ru")
+        s = SiteSettings.get()
+        s.global_download_block = True
+        s.save()
+        cache.clear()
+        self.assertContains(self.client.get("/"), "Скачивание временно отключено администраторами.")
+        s.download_block_message = "Back on Monday."
+        s.save()
+        cache.clear()
+        self.assertContains(self.client.get("/"), "Back on Monday.")
+
+    def test_catalog_is_complete(self):
+        from django.core.management import call_command
+        call_command("makepo", "--check", stdout=io.StringIO())   # raises CommandError when out of date
+
+    def test_translations_keep_placeholders(self):
+        import re
+        from collections import Counter
+        from django.conf import settings
+        from core import i18n
+        _, entries = i18n.read_po(settings.LOCALE_PATHS[0] / "ru" / "LC_MESSAGES" / i18n.PO_NAME)
+        ph = re.compile(r"%\(\w+\)[sdr]|%%|\{\w+\}|</?[a-z]+\b")
+        for e in entries:
+            if e.obsolete:
+                continue
+            want = {e.msgid: Counter(ph.findall(e.msgid)), e.plural: Counter(ph.findall(e.plural or ""))}
+            for text in (e.plurals if e.plural else [e.msgstr]):
+                self.assertIn(Counter(ph.findall(text)), list(want.values()), f"{e.msgid!r} -> {text!r}")
+
+    def test_po_round_trip_and_compile(self):
+        from core import i18n
+        with tempfile.TemporaryDirectory() as d:
+            po, mo = f"{d}/x.po", f"{d}/x.mo"
+            header = i18n.Entry(msgid="", msgstr="Content-Type: text/plain; charset=UTF-8\n"
+                                                   "Plural-Forms: " + i18n.PLURAL_FORMS["ru"] + "\n")
+            entries = [i18n.Entry(msgid='Say "hi"\nnow', msgstr="Скажи «привет»\nсейчас"),
+                       i18n.Entry(msgid="%(n)d file", plural="%(n)d files", plurals=["%(n)d файл", "%(n)d файла", "%(n)d файлов"])]
+            i18n.write_po(po, header, entries)
+            _, back = i18n.read_po(po)
+            self.assertEqual([(e.msgid, e.msgstr, e.plurals) for e in back], [(e.msgid, e.msgstr, e.plurals) for e in entries])
+            i18n.compile_po(po, mo)
+            import gettext as gt
+            with open(mo, "rb") as f:
+                cat = gt.GNUTranslations(f)
+            self.assertEqual(cat.gettext('Say "hi"\nnow'), "Скажи «привет»\nсейчас")
+            self.assertEqual([cat.ngettext("%(n)d file", "%(n)d files", n) % {"n": n} for n in (1, 3, 5, 21)],
+                             ["1 файл", "3 файла", "5 файлов", "21 файл"])
+
+
+class ProfilePackagesPaginationTests(HubTestCase):
+    def setUp(self):
+        super().setUp()
+        for i in range(25):
+            p = Package.objects.create(repository=self.pypi, name=f"pkg{i:02d}", normalized_name=f"pkg{i:02d}")
+            p.maintainers.create(user=self.alice, role=PackageMaintainer.ROLE_OWNER)
+            p.versions.create(version="1.0", approved=True)
+
+    def test_public_profile_pages(self):
+        r = self.client.get("/accounts/u/alice/")
+        self.assertEqual(r.context["packages"].paginator.count, 25)
+        self.assertEqual(len(r.context["packages"].object_list), 20)
+        self.assertContains(r, "?pkg=2#packages")
+        r = self.client.get("/accounts/u/alice/?pkg=2")
+        self.assertEqual(len(r.context["packages"].object_list), 5)
+
+    def test_admin_user_page_pages(self):
+        self.client.force_login(self.admin)
+        url = reverse("console:user_detail", args=[self.alice.pk])
+        r = self.client.get(url)
+        self.assertEqual(len(r.context["packages"].object_list), 15)
+        self.assertContains(r, "?pkg=2#packages")
+        r = self.client.get(url + "?pkg=2")
+        self.assertEqual(len(r.context["packages"].object_list), 10)
+        self.assertContains(r, "pkg24")

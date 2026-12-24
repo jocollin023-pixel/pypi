@@ -1,16 +1,17 @@
 {% extends "base.html" %}
-{% block title %}FAQ{% endblock %}
-{% block content %}
+{% load i18n %}
+{% block title %}{% translate "FAQ" %}{% endblock %}
+{% block content %}{% url 'forum:index' as forum_url %}{% url 'core:docs' as docs_url %}
 <div class="page-head">
-  <div><h1>Frequently asked questions</h1><p>How to install and publish packages, manage your account, and what to do when something is blocked.</p></div>
-  {% if user.is_staff %}<a class="btn" href="{% url 'console:faq' %}">Manage FAQ</a>{% endif %}
+  <div><h1>{% translate "Frequently asked questions" %}</h1><p>{% translate "How to install and publish packages, manage your account, and what to do when something is blocked." %}</p></div>
+  {% if user.is_staff %}<a class="btn" href="{% url 'console:faq' %}">{% translate "Manage FAQ" %}</a>{% endif %}
 </div>
 {% if sections %}
 <div class="faq-tools">
-  <input type="search" id="faq-search" placeholder="Search questions…" aria-label="Search the FAQ" autocomplete="off">
-  <nav class="faq-jump" aria-label="FAQ sections">{% for s in sections %}<a href="#{{ s.key }}">{{ s.label }}</a>{% endfor %}</nav>
+  <input type="search" id="faq-search" placeholder="{% translate "Search questions…" %}" aria-label="{% translate "Search the FAQ" %}" autocomplete="off">
+  <nav class="faq-jump" aria-label="{% translate "FAQ sections" %}">{% for s in sections %}<a href="#{{ s.key }}">{{ s.label }}</a>{% endfor %}</nav>
 </div>
-<p id="faq-none" class="card muted" hidden>No questions match your search. Try other words, or ask in the <a href="{% url 'forum:index' %}">forum</a>.</p>
+<p id="faq-none" class="card muted" hidden>{% blocktranslate trimmed with url=forum_url %}No questions match your search. Try other words, or ask in the <a href="{{ url }}">forum</a>.{% endblocktranslate %}</p>
 {% for s in sections %}
 <section class="faq-section" id="{{ s.key }}" data-faq-section>
   <h2>{{ s.label }}</h2>
@@ -24,8 +25,8 @@
   </div>
 </section>
 {% endfor %}
-<p class="muted">Didn't find an answer? See the <a href="{% url 'core:docs' %}">Getting started page</a> or ask in the <a href="{% url 'forum:index' %}">forum</a>.</p>
+<p class="muted">{% blocktranslate trimmed with docs=docs_url forum=forum_url %}Didn't find an answer? See the <a href="{{ docs }}">Getting started page</a> or ask in the <a href="{{ forum }}">forum</a>.{% endblocktranslate %}</p>
 {% else %}
-<div class="card muted">No questions yet.{% if user.is_staff %} <a href="{% url 'console:faq' %}">Add some.</a>{% endif %}</div>
+<div class="card muted">{% translate "No questions yet." %}{% if user.is_staff %} <a href="{% url 'console:faq' %}">{% translate "Add some." %}</a>{% endif %}</div>
 {% endif %}
 {% endblock %}

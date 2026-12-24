@@ -10,6 +10,8 @@ A browser session is also accepted for web downloads.
 import base64
 from dataclasses import dataclass
 
+from django.utils.translation import gettext as _
+
 from audit.models import AuditEvent
 from audit.utils import log_event
 
@@ -47,7 +49,7 @@ def _extract_raw_token(request):
             decoded = base64.b64decode(value.strip()).decode("utf-8")
         except Exception:
             return None, "Malformed Basic credentials"
-        username, _, password = decoded.partition(":")
+        username, _sep, password = decoded.partition(":")
         if password.startswith(TOKEN_PREFIX):
             return password, None
         if username.startswith(TOKEN_PREFIX):
@@ -67,13 +69,13 @@ def authenticate_request(request, allow_session=True):
     if raw:
         token = APIToken.lookup(raw)
         if token is None:
-            identity.error = "Invalid API key"
+            identity.error = _("Invalid API key")
         elif token.is_revoked:
-            identity.error = "API key has been revoked"
+            identity.error = _("API key has been revoked")
         elif token.is_expired:
-            identity.error = "API key has expired"
+            identity.error = _("API key has expired")
         elif not token.user.is_active or token.user.is_suspended:
-            identity.error = "Account is suspended or inactive"
+            identity.error = _("Account is suspended or inactive")
         else:
             identity = Identity(user=token.user, token=token)
             token.touch(getattr(request, "client_ip", None))

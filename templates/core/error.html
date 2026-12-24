@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% block title %}{{ code }}{% endblock %}
 {% block content %}
 <div class="card center" style="max-width:520px;margin:40px auto;padding:40px">
   <h1 style="font-size:3rem;margin:0">{{ code }}</h1>
   <p class="muted">{{ message }}</p>
-  <a class="btn" href="{% url 'core:home' %}">Back to home</a>
+  <a class="btn" href="{% url 'core:home' %}">{% translate "Back to home" %}</a>
 </div>
 {% endblock %}

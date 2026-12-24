@@ -1,0 +1,5353 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Python & Node Hub\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: accounts/avatars.py:22
+msgid "The picture is too large: the limit is 5 MB."
+msgstr "Картинка слишком большая: предел — 5 МБ."
+
+#: accounts/avatars.py:30
+msgid "Use a PNG, JPEG, GIF or WebP picture."
+msgstr "Используйте картинку PNG, JPEG, GIF или WebP."
+
+#: accounts/avatars.py:32
+msgid "The picture has too many pixels."
+msgstr "В картинке слишком много пикселей."
+
+#: accounts/avatars.py:44
+msgid "This file isn't a picture the hub can read. Use PNG, JPEG, GIF or WebP."
+msgstr "Этот файл не является картинкой, которую может прочитать хаб. Используйте PNG, JPEG, GIF или WebP."
+
+#: accounts/forms.py:15
+msgid "Shown next to your user ID on your profile, packages and posts."
+msgstr "Показывается рядом с вашим ID пользователя в профиле, пакетах и сообщениях."
+
+#: accounts/forms.py:23
+msgid "Phone number"
+msgstr "Номер телефона"
+
+#: accounts/forms.py:38 console/forms.py:56 console/forms.py:66
+#: tokens/views.py:18 templates/console/user_detail.html:53
+#: templates/registry/package_list.html:18 templates/tokens/token_list.html:16
+msgid "Name"
+msgstr "Имя"
+
+#: accounts/forms.py:44 console/forms.py:42 console/forms.py:64
+#: templates/accounts/login.html:9 templates/registry/package_manage.html:63
+msgid "User ID"
+msgstr "ID пользователя"
+
+#: accounts/forms.py:49 console/forms.py:65
+msgid "English letters and numbers only"
+msgstr "Только английские буквы и цифры"
+
+#: accounts/forms.py:57
+#, python-format
+msgid "This account has been suspended%(reason)s. Contact the administrators."
+msgstr "Эта учётная запись заблокирована%(reason)s. Обратитесь к администраторам."
+
+#: accounts/forms.py:58
+msgid "Too many failed login attempts from your address. Try again in 15 minutes."
+msgstr "Слишком много неудачных попыток входа с вашего адреса. Повторите через 15 минут."
+
+#: accounts/forms.py:86
+msgid "Only you and the administrators can see it."
+msgstr "Его видите только вы и администраторы."
+
+#: accounts/forms.py:96 templates/accounts/profile.html:16
+msgid "Profile picture"
+msgstr "Фото профиля"
+
+#: accounts/forms.py:97
+msgid "PNG, JPEG, GIF or WebP, up to 5 MB. It is cropped to a square."
+msgstr "PNG, JPEG, GIF или WebP, до 5 МБ. Обрезается до квадрата."
+
+#: accounts/models.py:20
+msgid "Your identity on this site, used to log in. English letters and numbers only (A-Z, a-z, 0-9)."
+msgstr "Ваше имя на этом сайте, используется для входа. Только английские буквы и цифры (A-Z, a-z, 0-9)."
+
+#: accounts/models.py:22
+msgid "A user ID may contain only English letters (A-Z, a-z) and numbers (0-9)."
+msgstr "ID пользователя может содержать только английские буквы (A-Z, a-z) и цифры (0-9)."
+
+#: accounts/models.py:24
+msgid "Numbers only, any length (a leading + is allowed). Spaces and dashes are ignored."
+msgstr "Только цифры, любой длины (можно начать с +). Пробелы и дефисы не учитываются."
+
+#: accounts/models.py:25
+msgid "Enter a phone number using numbers only."
+msgstr "Введите номер телефона, используя только цифры."
+
+#: accounts/models.py:58 templates/console/packages.html:18
+msgid "user ID"
+msgstr "ID пользователя"
+
+#: accounts/models.py:59 console/views.py:306
+msgid "That user ID is already taken."
+msgstr "Этот ID пользователя уже занят."
+
+#: accounts/models.py:60 registry/models.py:27
+msgid "name"
+msgstr "имя"
+
+#: accounts/models.py:61
+msgid "phone number"
+msgstr "номер телефона"
+
+#: accounts/models.py:68
+msgid "about you"
+msgstr "о себе"
+
+#: accounts/models.py:69
+msgid "website"
+msgstr "веб-сайт"
+
+#: accounts/models.py:70
+msgid "location"
+msgstr "местоположение"
+
+#: accounts/models.py:76
+msgid "When set, this user cannot download any package."
+msgstr "Если отмечено, этот пользователь не может скачивать пакеты."
+
+#: accounts/models.py:79
+msgid "When set, this user cannot upload or publish packages."
+msgstr "Если отмечено, этот пользователь не может загружать и публиковать пакеты."
+
+#: accounts/views.py:101
+msgid "Password changed."
+msgstr "Пароль изменён."
+
+#: accounts/views.py:28
+msgid "Registration is currently closed. Ask an administrator for an account."
+msgstr "Регистрация сейчас закрыта. Попросите учётную запись у администратора."
+
+#: accounts/views.py:37
+#, python-format
+msgid "Welcome, %(user)s! Create an API key to start using pip or npm."
+msgstr "Добро пожаловать, %(user)s! Создайте API-ключ, чтобы начать работу с pip или npm."
+
+#: accounts/views.py:66
+msgid "Profile updated."
+msgstr "Профиль обновлён."
+
+#: accounts/views.py:73
+msgid "Profile picture updated."
+msgstr "Фото профиля обновлено."
+
+#: accounts/views.py:79
+msgid "Profile picture removed."
+msgstr "Фото профиля удалено."
+
+#: audit/models.py:100
+msgid "download"
+msgstr "скачивание"
+
+#: audit/models.py:100
+msgid "download denied"
+msgstr "скачивание запрещено"
+
+#: audit/models.py:100
+msgid "package deleted"
+msgstr "пакет удалён"
+
+#: audit/models.py:101
+msgid "version deleted"
+msgstr "версия удалена"
+
+#: audit/models.py:101
+msgid "version yanked"
+msgstr "версия отозвана"
+
+#: audit/models.py:102
+msgid "maintainers changed"
+msgstr "сопровождающие изменены"
+
+#: audit/models.py:102
+msgid "package renamed"
+msgstr "пакет переименован"
+
+#: audit/models.py:103
+msgid "import"
+msgstr "импорт"
+
+#: audit/models.py:103
+msgid "version approved"
+msgstr "версия одобрена"
+
+#: audit/models.py:103
+msgid "version rejected"
+msgstr "версия отклонена"
+
+#: audit/models.py:104
+msgid "user reinstated"
+msgstr "пользователь восстановлен"
+
+#: audit/models.py:104
+msgid "user suspended"
+msgstr "пользователь заблокирован"
+
+#: audit/models.py:104
+msgid "user updated"
+msgstr "пользователь изменён"
+
+#: audit/models.py:105
+msgid "IP blocked"
+msgstr "IP заблокирован"
+
+#: audit/models.py:105
+msgid "IP blocked automatically"
+msgstr "IP заблокирован автоматически"
+
+#: audit/models.py:105
+msgid "IP unblocked"
+msgstr "IP разблокирован"
+
+#: audit/models.py:106 templates/accounts/my_packages.html:10
+#: templates/console/user_detail.html:6
+#: templates/registry/package_detail.html:12
+#: templates/registry/package_list.html:28
+msgid "downloads blocked"
+msgstr "скачивание запрещено"
+
+#: audit/models.py:106
+msgid "traffic alert"
+msgstr "предупреждение о трафике"
+
+#: audit/models.py:107 templates/console/packages.html:8
+msgid "downloads allowed"
+msgstr "скачивание разрешено"
+
+#: audit/models.py:107
+msgid "settings changed"
+msgstr "настройки изменены"
+
+#: audit/models.py:108
+msgid "repository changed"
+msgstr "репозиторий изменён"
+
+#: audit/models.py:96
+msgid "login"
+msgstr "вход"
+
+#: audit/models.py:96
+msgid "login failed"
+msgstr "неудачный вход"
+
+#: audit/models.py:96
+msgid "logout"
+msgstr "выход"
+
+#: audit/models.py:96
+msgid "registered"
+msgstr "регистрация"
+
+#: audit/models.py:97
+msgid "password changed"
+msgstr "пароль изменён"
+
+#: audit/models.py:97
+msgid "password reset requested"
+msgstr "запрошен сброс пароля"
+
+#: audit/models.py:98
+msgid "API key created"
+msgstr "API-ключ создан"
+
+#: audit/models.py:98
+msgid "API key revoked"
+msgstr "API-ключ отозван"
+
+#: audit/models.py:98
+msgid "password reset"
+msgstr "пароль сброшен"
+
+#: audit/models.py:99
+msgid "API key rejected"
+msgstr "API-ключ отклонён"
+
+#: audit/models.py:99 templates/core/home.html:71
+msgid "upload"
+msgid_plural "uploads"
+msgstr[0] "загрузка"
+msgstr[1] "загрузки"
+msgstr[2] "загрузок"
+
+#: audit/models.py:99
+msgid "upload rejected"
+msgstr "загрузка отклонена"
+
+#: console/forms.py:16
+msgid "Allowed install clients"
+msgstr "Разрешённые клиенты установки"
+
+#: console/forms.py:17
+msgid "Package managers that may download when “downloads only through package managers” is on. pip and uv download Python packages; npm, Yarn, pnpm and Bun download npm packages."
+msgstr "Менеджеры пакетов, которым разрешено скачивание, когда включено «скачивание только через менеджеры пакетов». pip и uv скачивают пакеты Python; npm, Yarn, pnpm и Bun скачивают пакеты npm."
+
+#: console/forms.py:43 templates/registry/package_manage.html:64
+msgid "Role"
+msgstr "Роль"
+
+#: console/forms.py:47
+msgid "Duration (hours)"
+msgstr "Длительность (часы)"
+
+#: console/forms.py:48
+msgid "Leave empty for a permanent block."
+msgstr "Оставьте пустым для постоянной блокировки."
+
+#: console/forms.py:56
+msgid "Issued by administrator"
+msgstr "Выдан администратором"
+
+#: console/forms.py:57 tokens/views.py:19 templates/console/ip_blocks.html:10
+#: templates/console/tokens.html:12 templates/console/user_detail.html:53
+#: templates/tokens/token_list.html:16
+msgid "Scope"
+msgstr "Область"
+
+#: console/forms.py:58 console/forms.py:73 tokens/views.py:20
+#: templates/accounts/my_packages.html:8 templates/console/import.html:36
+#: templates/console/import_folder.html:36 templates/console/missing.html:10
+#: templates/console/missing.html:24 templates/console/missing.html:55
+#: templates/console/packages.html:17 templates/console/packages.html:37
+#: templates/console/repositories.html:7 templates/console/storage.html:7
+#: templates/registry/package_detail.html:87
+#: templates/registry/package_list.html:13 templates/registry/upload.html:11
+msgid "Repository"
+msgstr "Репозиторий"
+
+#: console/forms.py:59 tokens/views.py:21 templates/console/missing.html:10
+msgid "All repositories"
+msgstr "Все репозитории"
+
+#: console/forms.py:60 tokens/views.py:22
+msgid "Expiration"
+msgstr "Срок действия"
+
+#: console/forms.py:68 templates/accounts/login.html:10
+msgid "Password"
+msgstr "Пароль"
+
+#: console/forms.py:69
+msgid "Administrator"
+msgstr "Администратор"
+
+#: console/forms.py:77 templates/console/faq_edit.html:6
+#: templates/console/packages.html:33 templates/console/repository_edit.html:20
+#: templates/forum/topic.html:17 templates/registry/package_manage.html:23
+msgid "Delete"
+msgstr "Удалить"
+
+#: console/forms.py:77
+msgid "Leave in place"
+msgstr "Оставить на месте"
+
+#: console/forms.py:77
+msgid "Move to the _imported folder"
+msgstr "Переместить в папку _imported"
+
+#: console/forms.py:79
+msgid "Python files go to"
+msgstr "Файлы Python помещать в"
+
+#: console/forms.py:81
+msgid "npm files go to"
+msgstr "Файлы npm помещать в"
+
+#: console/forms.py:83
+msgid "After a file is imported (or already present)"
+msgstr "После импорта файла (или если он уже есть)"
+
+#: console/forms.py:84
+msgid "Files that fail are always left in place."
+msgstr "Файлы с ошибками всегда остаются на месте."
+
+#: console/views.py:187
+#, python-format
+msgid "Alert for %(ip)s acknowledged."
+msgstr "Предупреждение для %(ip)s подтверждено."
+
+#: console/views.py:195
+#, python-format
+msgid "%(n)d alert acknowledged."
+msgid_plural "%(n)d alerts acknowledged."
+msgstr[0] "%(n)d предупреждение подтверждено."
+msgstr[1] "%(n)d предупреждения подтверждены."
+msgstr[2] "%(n)d предупреждений подтверждено."
+
+#: console/views.py:240
+#, python-format
+msgid "Invalid IP: %(ip)s"
+msgstr "Неверный IP: %(ip)s"
+
+#: console/views.py:247 console/views.py:220
+#, python-format
+msgid "%(network)s blocked."
+msgstr "%(network)s заблокирован."
+
+#: console/views.py:257 console/views.py:272
+#, python-format
+msgid "%(network)s unblocked."
+msgstr "%(network)s разблокирован."
+
+#: console/views.py:274
+#, python-format
+msgid "%(ip)s is blocked by a range rule; remove it on the IP blocks page."
+msgstr "%(ip)s заблокирован правилом для диапазона; удалите его на странице блокировок IP."
+
+#: console/views.py:311
+#, python-format
+msgid "User %(user)s created."
+msgstr "Пользователь %(user)s создан."
+
+#: console/views.py:348
+msgid "You cannot do that to your own account."
+msgstr "Нельзя сделать это со своей учётной записью."
+
+#: console/views.py:359
+#, python-format
+msgid "%(user)s suspended."
+msgstr "%(user)s заблокирован."
+
+#: console/views.py:363
+#, python-format
+msgid "%(user)s reinstated."
+msgstr "%(user)s восстановлен."
+
+#: console/views.py:374
+#, python-format
+msgid "Uploads allowed for %(user)s."
+msgstr "Загрузки разрешены для %(user)s."
+
+#: console/views.py:374
+#, python-format
+msgid "Uploads blocked for %(user)s."
+msgstr "Загрузки запрещены для %(user)s."
+
+#: console/views.py:380
+#, python-format
+msgid "Downloads allowed for %(user)s."
+msgstr "Скачивание разрешено для %(user)s."
+
+#: console/views.py:380
+#, python-format
+msgid "Downloads blocked for %(user)s."
+msgstr "Скачивание запрещено для %(user)s."
+
+#: console/views.py:390
+msgid "API key issued. Copy it now: it will not be shown again."
+msgstr "API-ключ выдан. Скопируйте его сейчас: больше он показан не будет."
+
+#: console/views.py:402
+#, python-format
+msgid "%(n)d API key revoked."
+msgid_plural "%(n)d API keys revoked."
+msgstr[0] "%(n)d API-ключ отозван."
+msgstr[1] "%(n)d API-ключа отозвано."
+msgstr[2] "%(n)d API-ключей отозвано."
+
+#: console/views.py:406
+msgid "Password must be at least 8 characters."
+msgstr "Пароль должен содержать не менее 8 символов."
+
+#: console/views.py:411
+msgid "Password updated."
+msgstr "Пароль обновлён."
+
+#: console/views.py:43
+msgid "Administrators only."
+msgstr "Только для администраторов."
+
+#: console/views.py:459
+msgid "All downloads are now BLOCKED."
+msgstr "Все скачивания теперь ЗАПРЕЩЕНЫ."
+
+#: console/views.py:460
+msgid "All downloads are now allowed."
+msgstr "Все скачивания теперь разрешены."
+
+#: console/views.py:472
+#, python-format
+msgid "Downloads blocked for %(n)d package."
+msgid_plural "Downloads blocked for %(n)d packages."
+msgstr[0] "Скачивание запрещено для %(n)d пакета."
+msgstr[1] "Скачивание запрещено для %(n)d пакетов."
+msgstr[2] "Скачивание запрещено для %(n)d пакетов."
+
+#: console/views.py:477
+#, python-format
+msgid "Downloads allowed for %(n)d package."
+msgid_plural "Downloads allowed for %(n)d packages."
+msgstr[0] "Скачивание разрешено для %(n)d пакета."
+msgstr[1] "Скачивание разрешено для %(n)d пакетов."
+msgstr[2] "Скачивание разрешено для %(n)d пакетов."
+
+#: console/views.py:484
+#, python-format
+msgid "%(n)d package deleted."
+msgid_plural "%(n)d packages deleted."
+msgstr[0] "%(n)d пакет удалён."
+msgstr[1] "%(n)d пакета удалено."
+msgstr[2] "%(n)d пакетов удалено."
+
+#: console/views.py:547
+msgid "User not found."
+msgstr "Пользователь не найден."
+
+#: console/views.py:553
+#, python-format
+msgid "%(user)s added."
+msgstr "%(user)s добавлен."
+
+#: console/views.py:563
+msgid "Delete or move the repository's packages first."
+msgstr "Сначала удалите или перенесите пакеты репозитория."
+
+#: console/views.py:572
+#, python-format
+msgid "Repository %(slug)s saved."
+msgstr "Репозиторий %(slug)s сохранён."
+
+#: console/views.py:695 console/views.py:694
+msgid "Choose a repository and at least one file."
+msgstr "Выберите репозиторий и хотя бы один файл."
+
+#: console/views.py:714
+msgid "Select at least one file."
+msgstr "Выберите хотя бы один файл."
+
+#: console/views.py:720
+#, python-format
+msgid "%(n)d item not imported: choose a target repository for its type."
+msgid_plural "%(n)d items not imported: choose a target repository for their type."
+msgstr[0] "%(n)d элемент не импортирован: выберите целевой репозиторий для его типа."
+msgstr[1] "%(n)d элемента не импортировано: выберите целевой репозиторий для их типа."
+msgstr[2] "%(n)d элементов не импортировано: выберите целевой репозиторий для их типа."
+
+#: console/views.py:726
+#, python-format
+msgid "Import job #%(id)d started (%(n)d item for %(repo)s)."
+msgid_plural "Import job #%(id)d started (%(n)d items for %(repo)s)."
+msgstr[0] "Задание импорта №%(id)d запущено (%(n)d элемент для %(repo)s)."
+msgstr[1] "Задание импорта №%(id)d запущено (%(n)d элемента для %(repo)s)."
+msgstr[2] "Задание импорта №%(id)d запущено (%(n)d элементов для %(repo)s)."
+
+#: console/views.py:749
+#, python-format
+msgid "Import finished: %(imported)d imported, %(skipped)d skipped, %(failed)d failed."
+msgstr "Импорт завершён: импортировано %(imported)d, пропущено %(skipped)d, с ошибками %(failed)d."
+
+#: console/views.py:804
+#, python-format
+msgid "%(n)d upload approved."
+msgid_plural "%(n)d uploads approved."
+msgstr[0] "%(n)d загрузка одобрена."
+msgstr[1] "%(n)d загрузки одобрено."
+msgstr[2] "%(n)d загрузок одобрено."
+
+#: console/views.py:805
+#, python-format
+msgid "%(n)d upload rejected."
+msgid_plural "%(n)d uploads rejected."
+msgstr[0] "%(n)d загрузка отклонена."
+msgstr[1] "%(n)d загрузки отклонено."
+msgstr[2] "%(n)d загрузок отклонено."
+
+#: console/views.py:807
+msgid "Select at least one upload."
+msgstr "Выберите хотя бы одну загрузку."
+
+#: console/views.py:842
+msgid "Settings saved."
+msgstr "Настройки сохранены."
+
+#: console/views.py:868
+#, python-format
+msgid "Restored %(n)d default question."
+msgid_plural "Restored %(n)d default questions."
+msgstr[0] "Восстановлен %(n)d стандартный вопрос."
+msgstr[1] "Восстановлено %(n)d стандартных вопроса."
+msgstr[2] "Восстановлено %(n)d стандартных вопросов."
+
+#: console/views.py:869
+msgid "All default questions are already there."
+msgstr "Все стандартные вопросы уже на месте."
+
+#: console/views.py:884
+msgid "Question deleted."
+msgstr "Вопрос удалён."
+
+#: console/views.py:894
+msgid "Question saved."
+msgstr "Вопрос сохранён."
+
+#: console/views.py:902 templates/console/traffic.html:8
+msgid "Last 7 days"
+msgstr "Последние 7 дней"
+
+#: console/views.py:902
+msgid "Today"
+msgstr "Сегодня"
+
+#: console/views.py:903
+msgid "Last 30 days"
+msgstr "Последние 30 дней"
+
+#: console/views.py:903
+msgid "Last 90 days"
+msgstr "Последние 90 дней"
+
+#: console/views.py:904 templates/registry/package_detail.html:46
+msgid "All time"
+msgstr "За всё время"
+
+#: console/views.py:904
+msgid "Last 12 months"
+msgstr "Последние 12 месяцев"
+
+#: console/views.py:986
+msgid "The list of requested packages was cleared."
+msgstr "Список запрошенных пакетов очищен."
+
+#: core/faq_defaults.py:119
+msgid ""
+"Add your API key to `.npmrc` and publish:\n"
+"\n"
+"```\n"
+"npm config set \"//HOST/node/npm/:_authToken=<API_KEY>\"\n"
+"npm publish --registry {HUB}/node/npm/\n"
+"```\n"
+"\n"
+"Or log in with your hub password, which creates a publish API key for you:\n"
+"\n"
+"```\n"
+"npm login --auth-type=legacy --registry {HUB}/node/npm/\n"
+"```"
+msgstr ""
+"Добавьте свой API-ключ в `.npmrc` и опубликуйте:\n"
+"\n"
+"```\n"
+"npm config set \"//HOST/node/npm/:_authToken=<API_KEY>\"\n"
+"npm publish --registry {HUB}/node/npm/\n"
+"```\n"
+"\n"
+"Или войдите с паролем хаба — для вас будет создан API-ключ для публикации:\n"
+"\n"
+"```\n"
+"npm login --auth-type=legacy --registry {HUB}/node/npm/\n"
+"```"
+
+#: core/faq_defaults.py:119
+msgid "How do I publish a Node package?"
+msgstr "Как опубликовать пакет Node?"
+
+#: core/faq_defaults.py:133
+msgid "How do I upload Node packages I already installed (node_modules)?"
+msgstr "Как загрузить уже установленные пакеты Node (node_modules)?"
+
+#: core/faq_defaults.py:133
+msgid ""
+"Open **Upload**, choose an **npm** repository, and under *Or installed npm packages* choose the `node_modules`\n"
+"folder. Your browser packs every package in it (nested and scoped ones too) like `npm pack` and uploads them\n"
+"one by one. No command line or API key is needed.\n"
+"\n"
+"Packages that are already on the hub are shown as *already on the hub*, so uploading the same folder again is\n"
+"harmless. A version of a package that someone else owns (for example an older `cookie` your project needs) is\n"
+"kept as *waiting for approval* until an administrator approves it. npm only installs the builds for its own platform: a folder from a Windows x64 computer has the\n"
+"Windows x64 builds of packages like `esbuild`, so upload a folder from each platform your users need."
+msgstr ""
+"Откройте **Загрузить**, выберите репозиторий **npm** и в разделе *Или установленные пакеты npm* выберите папку\n"
+"`node_modules`. Браузер упакует каждый пакет в ней (включая вложенные и пакеты с областью) как `npm pack` и\n"
+"загрузит их по одному. Командная строка и API-ключ не нужны.\n"
+"\n"
+"Пакеты, которые уже есть на хабе, отмечаются как *уже на хабе*, поэтому повторная загрузка той же папки\n"
+"безвредна. Версия пакета, владелец которого — кто-то другой (например, более старый `cookie`, нужный вашему проекту),\n"
+"сохраняется как *ожидает одобрения*, пока её не одобрит администратор. npm устанавливает сборки только для своей платформы: папка с компьютера Windows x64 содержит\n"
+"сборки Windows x64 для таких пакетов, как `esbuild`, поэтому загрузите папку с каждой платформы, нужной вашим пользователям."
+
+#: core/faq_defaults.py:143
+msgid ""
+"The administrators can require approval for uploads, for new packages only or for every new version. A waiting\n"
+"upload is visible to you on its package page, but pip, npm and other users can't see it until an administrator\n"
+"approves it. If it is rejected, it is deleted and you can upload a corrected version."
+msgstr ""
+"Администраторы могут требовать одобрения загрузок — только для новых пакетов или для каждой новой версии.\n"
+"Ожидающую загрузку вы видите на странице её пакета, но pip, npm и другие пользователи не видят её, пока администратор\n"
+"не одобрит её. Если она отклонена, она удаляется, и вы можете загрузить исправленную версию."
+
+#: core/faq_defaults.py:143
+msgid "Why is my upload \"waiting for approval\"?"
+msgstr "Почему моя загрузка «ожидает одобрения»?"
+
+#: core/faq_defaults.py:148
+msgid ""
+"Some names are invalid: npm names with capital letters or spaces, or Python files whose name doesn't match the\n"
+"metadata inside them (for example `annotated_doc.whl`). The hub stores them under a corrected name, such as\n"
+"`annotated_doc-0.0.4-py3-none-any.whl`, so that pip and npm can find them. The original name is kept on the package\n"
+"page, and npm requests for the old name still work."
+msgstr ""
+"Некоторые имена недопустимы: имена npm с заглавными буквами или пробелами или файлы Python, имя которых не совпадает с\n"
+"метаданными внутри (например, `annotated_doc.whl`). Хаб сохраняет их под исправленным именем, например\n"
+"`annotated_doc-0.0.4-py3-none-any.whl`, чтобы pip и npm могли их найти. Исходное имя сохраняется на странице\n"
+"пакета, а запросы npm по старому имени продолжают работать."
+
+#: core/faq_defaults.py:148
+msgid "Why was my package or file renamed?"
+msgstr "Почему мой пакет или файл переименован?"
+
+#: core/faq_defaults.py:154
+msgid ""
+"Each version can be published only once, even after it is deleted. Increase the version number in\n"
+"`pyproject.toml` or `package.json` and upload again."
+msgstr ""
+"Каждую версию можно опубликовать только один раз, даже после её удаления. Увеличьте номер версии в\n"
+"`pyproject.toml` или `package.json` и загрузите снова."
+
+#: core/faq_defaults.py:154
+msgid "Upload fails with \"File already exists\" or \"cannot publish over\""
+msgstr "Загрузка не удаётся с ошибкой «File already exists» или «cannot publish over»"
+
+#: core/faq_defaults.py:158
+msgid ""
+"The first person to publish a package name becomes its **owner**. Owners add maintainers on the package's\n"
+"**Manage** page; maintainers can publish new versions too. Upload errors such as *403 not a maintainer* mean\n"
+"someone else owns the name: ask the owner to add you.\n"
+"\n"
+"On the site's **Upload** page a new version of someone else's package is not refused: it waits for an\n"
+"administrator's approval, and npm and pip can't see it until it is approved."
+msgstr ""
+"Первый, кто опубликовал пакет с данным именем, становится его **владельцем**. Владельцы добавляют сопровождающих на странице\n"
+"**Управление** пакета; сопровождающие тоже могут публиковать новые версии. Ошибки загрузки вида *403 not a maintainer* означают,\n"
+"что имя принадлежит кому-то другому: попросите владельца добавить вас.\n"
+"\n"
+"На странице **Загрузить** сайта новая версия чужого пакета не отклоняется: она ждёт\n"
+"одобрения администратора, и npm и pip не видят её, пока она не одобрена."
+
+#: core/faq_defaults.py:158
+msgid "Who can publish new versions of my package?"
+msgstr "Кто может публиковать новые версии моего пакета?"
+
+#: core/faq_defaults.py:16
+msgid ""
+"This hub is a private package server for **Python** and **Node.js** packages. Developers install packages from it\n"
+"with `pip` and `npm`, and publish their own with `twine` and `npm publish`.\n"
+"\n"
+"It works offline: it never connects to pypi.org or npmjs.com. It only serves packages that were uploaded or\n"
+"imported by an administrator, together with their dependencies."
+msgstr ""
+"Этот хаб — частный сервер пакетов **Python** и **Node.js**. Разработчики устанавливают из него пакеты\n"
+"с помощью `pip` и `npm` и публикуют свои через `twine` и `npm publish`.\n"
+"\n"
+"Он работает офлайн: никогда не подключается к pypi.org или npmjs.com. Он раздаёт только пакеты, которые были загружены или\n"
+"импортированы администратором, вместе с их зависимостями."
+
+#: core/faq_defaults.py:16
+msgid "What is this hub?"
+msgstr "Что такое этот хаб?"
+
+#: core/faq_defaults.py:167
+msgid "How do I create an API key?"
+msgstr "Как создать API-ключ?"
+
+#: core/faq_defaults.py:167
+msgid ""
+"Open **Account → API keys**, give the key a name, and choose:\n"
+"\n"
+"- **Scope**: *read* to install packages, *publish* to upload them;\n"
+"- **Repository**: all repositories, or just one;\n"
+"- **Expiration**: how long the key works.\n"
+"\n"
+"The key is shown **only once**: copy it right away and keep it out of version control. If it leaks, revoke it\n"
+"on the same page and create a new one."
+msgstr ""
+"Откройте **Учётная запись → API-ключи**, дайте ключу имя и выберите:\n"
+"\n"
+"- **Область**: *read* — чтобы устанавливать пакеты, *publish* — чтобы загружать их;\n"
+"- **Репозиторий**: все репозитории или только один;\n"
+"- **Срок действия**: как долго ключ работает.\n"
+"\n"
+"Ключ показывается **только один раз**: скопируйте его сразу и не храните в системе контроля версий. Если он утёк, отзовите его\n"
+"на той же странице и создайте новый."
+
+#: core/faq_defaults.py:177
+msgid ""
+"Ask an administrator to reset it: they can set a new password from your account page in the admin console.\n"
+"After logging in, change it to one only you know under **Security** on your profile."
+msgstr ""
+"Попросите администратора сбросить его: он может задать новый пароль на странице вашей учётной записи в консоли администратора.\n"
+"После входа смените его на пароль, который знаете только вы, в разделе **Безопасность** вашего профиля."
+
+#: core/faq_defaults.py:177
+msgid "I forgot my password"
+msgstr "Я забыл пароль"
+
+#: core/faq_defaults.py:181
+msgid "How do I change my profile picture?"
+msgstr "Как сменить фото профиля?"
+
+#: core/faq_defaults.py:181
+msgid ""
+"Open your profile page (your name in the top bar) and use **Profile picture**. PNG, JPEG, GIF and WebP pictures up\n"
+"to 5 MB are accepted; they are cropped to a square. **Remove picture** goes back to the default picture."
+msgstr ""
+"Откройте страницу профиля (ваше имя в верхней панели) и используйте **Фото профиля**. Принимаются картинки PNG, JPEG, GIF и WebP\n"
+"до 5 МБ; они обрезаются до квадрата. **Удалить фото** возвращает стандартную картинку."
+
+#: core/faq_defaults.py:186
+msgid ""
+"An administrator suspended your account, usually with a reason shown on the login page. While suspended you\n"
+"can't log in, and your API keys may have been revoked, so pip and npm stop working with them. Contact the\n"
+"administrators to have the account reinstated; revoked API keys must be created again afterwards."
+msgstr ""
+"Администратор заблокировал вашу учётную запись, обычно с причиной, показанной на странице входа. Пока она заблокирована, вы\n"
+"не можете войти, а ваши API-ключи могли быть отозваны, и pip и npm перестают с ними работать. Обратитесь к\n"
+"администраторам, чтобы восстановить учётную запись; отозванные API-ключи потом нужно создать заново."
+
+#: core/faq_defaults.py:186
+msgid "My account is suspended. What does that mean?"
+msgstr "Моя учётная запись заблокирована. Что это значит?"
+
+#: core/faq_defaults.py:191
+msgid ""
+"An administrator blocked downloads for your account. Other messages point to other blocks:\n"
+"\n"
+"- *Downloads of 'NAME' are blocked*: that one package is blocked, often with a reason;\n"
+"- *Downloads from repository 'NAME' are disabled*: the whole repository is switched off;\n"
+"- *Downloads from your IP address have been blocked*: your computer's address is blocked.\n"
+"\n"
+"Contact the administrators if you think a block is a mistake."
+msgstr ""
+"Администратор запретил скачивание для вашей учётной записи. Другие сообщения указывают на другие блокировки:\n"
+"\n"
+"- *Downloads of 'NAME' are blocked*: заблокирован этот один пакет, часто с указанием причины;\n"
+"- *Downloads from repository 'NAME' are disabled*: отключён весь репозиторий;\n"
+"- *Downloads from your IP address have been blocked*: заблокирован адрес вашего компьютера.\n"
+"\n"
+"Обратитесь к администраторам, если считаете блокировку ошибкой."
+
+#: core/faq_defaults.py:191
+msgid "pip or npm says \"Downloads have been disabled for your account\""
+msgstr "pip или npm сообщает «Downloads have been disabled for your account»"
+
+#: core/faq_defaults.py:200
+msgid ""
+"An administrator blocked publishing for your account. You can still install packages. Contact the\n"
+"administrators to have uploads allowed again."
+msgstr ""
+"Администратор запретил публикацию для вашей учётной записи. Устанавливать пакеты вы по-прежнему можете. Обратитесь к\n"
+"администраторам, чтобы снова разрешить загрузки."
+
+#: core/faq_defaults.py:200
+msgid "Upload fails with \"Uploads have been disabled for your account\""
+msgstr "Загрузка не удаётся с ошибкой «Uploads have been disabled for your account»"
+
+#: core/faq_defaults.py:204
+msgid ""
+"The hub watches download traffic. An address that downloads very many files or packages in a short time can be\n"
+"flagged and, if the administrators turned on automatic blocking, blocked for a while (24 hours by default). A whole\n"
+"office behind one shared address can trigger this during large CI runs. Ask the administrators to lift the block\n"
+"or raise the limits."
+msgstr ""
+"Хаб следит за трафиком скачиваний. Адрес, с которого за короткое время скачивают очень много файлов или пакетов, может быть\n"
+"помечен и, если администраторы включили автоматическую блокировку, заблокирован на время (по умолчанию на 24 часа). Целый\n"
+"офис за одним общим адресом может вызвать это при больших запусках CI. Попросите администраторов снять блокировку\n"
+"или повысить пределы."
+
+#: core/faq_defaults.py:204
+msgid "Why was my IP address blocked?"
+msgstr "Почему мой IP-адрес заблокирован?"
+
+#: core/faq_defaults.py:210
+msgid "\"Too many failed login attempts\""
+msgstr "«Слишком много неудачных попыток входа»"
+
+#: core/faq_defaults.py:210
+msgid ""
+"After several wrong passwords from the same address, logins from it are paused for 15 minutes. Wait and try\n"
+"again, or reset your password."
+msgstr ""
+"После нескольких неверных паролей с одного адреса вход с него приостанавливается на 15 минут. Подождите и попробуйте\n"
+"снова или сбросьте пароль."
+
+#: core/faq_defaults.py:215
+msgid ""
+"Use the [forum]({HUB}/forum/): **Help & support** for problems installing or publishing, **Python packages** and\n"
+"**Node packages** for packaging questions. Mention the exact package name and version you need, and the error\n"
+"message you see. Posts support Markdown, and the editor has a Preview tab."
+msgstr ""
+"Используйте [форум]({HUB}/forum/): **Помощь и поддержка** — для проблем с установкой и публикацией, **Пакеты Python** и\n"
+"**Пакеты Node** — для вопросов об упаковке. Укажите точное имя и версию нужного пакета и текст ошибки,\n"
+"которую вы видите. Сообщения поддерживают Markdown, а в редакторе есть вкладка «Просмотр»."
+
+#: core/faq_defaults.py:215
+msgid "Where can I ask for help or request a missing package?"
+msgstr "Где попросить помощи или запросить отсутствующий пакет?"
+
+#: core/faq_defaults.py:23
+msgid "Do I need an account?"
+msgstr "Нужна ли мне учётная запись?"
+
+#: core/faq_defaults.py:23
+msgid ""
+"You can browse packages without an account unless the administrators require login for the whole site.\n"
+"\n"
+"You need an account to **publish** packages, to post in the forum and to create API keys. Depending on the\n"
+"hub's settings, installing packages may also need an API key (see *When do I need an API key to\n"
+"install?*).\n"
+"\n"
+"To sign up, use **Register** in the top bar and enter a **user ID**, your **name**, your **phone number** and a\n"
+"password. The user ID is your identity on the hub: you log in with it and it is shown on your packages and posts.\n"
+"It may contain only English letters and numbers (A-Z, a-z, 0-9) and can't be changed later.\n"
+"If registration is closed, ask an administrator to create an account for you."
+msgstr ""
+"Просматривать пакеты можно без учётной записи, если только администраторы не требуют входа для всего сайта.\n"
+"\n"
+"Учётная запись нужна, чтобы **публиковать** пакеты, писать на форуме и создавать API-ключи. В зависимости от\n"
+"настроек хаба для установки пакетов тоже может понадобиться API-ключ (см. *Когда для установки нужен API-ключ?*).\n"
+"\n"
+"Чтобы зарегистрироваться, нажмите **Регистрация** в верхней панели и введите **ID пользователя**, ваше **имя**, **номер телефона** и\n"
+"пароль. ID пользователя — это ваше имя на хабе: вы входите с ним, и оно показывается на ваших пакетах и сообщениях.\n"
+"Он может содержать только английские буквы и цифры (A-Z, a-z, 0-9) и не может быть изменён позже.\n"
+"Если регистрация закрыта, попросите администратора создать для вас учётную запись."
+
+#: core/faq_defaults.py:35
+msgid ""
+"Open the [Getting started page]({HUB}/docs/). Its **Set up your computer** section has ready-to-paste commands for\n"
+"Windows (PowerShell) and Linux (bash), filled in with this hub's address. When an API key is required, the\n"
+"commands include `<API_KEY>`; replace it with your own API key."
+msgstr ""
+"Откройте [страницу «Начало работы»]({HUB}/docs/). В её разделе **Настройка компьютера** есть готовые команды для\n"
+"Windows (PowerShell) и Linux (bash) с уже подставленным адресом этого хаба. Когда нужен API-ключ,\n"
+"команды содержат `<API_KEY>`; замените его своим API-ключом."
+
+#: core/faq_defaults.py:35
+msgid "Where are the exact commands for my computer?"
+msgstr "Где точные команды для моего компьютера?"
+
+#: core/faq_defaults.py:41
+msgid "How do I install a Python package with pip?"
+msgstr "Как установить пакет Python с помощью pip?"
+
+#: core/faq_defaults.py:41
+msgid ""
+"Point pip at the hub's index:\n"
+"\n"
+"```\n"
+"pip install --index-url {HUB}/python/pypi/simple/ PACKAGE\n"
+"```\n"
+"\n"
+"To use the hub for every install, save it once:\n"
+"\n"
+"```\n"
+"pip config set global.index-url {HUB}/python/pypi/simple/\n"
+"```\n"
+"\n"
+"Don't add `extra-index-url` for pypi.org: this network can't reach it. If the hub uses plain `http://` (not\n"
+"`https://`), also run `pip config set global.trusted-host` with the hub's host name."
+msgstr ""
+"Укажите pip индекс хаба:\n"
+"\n"
+"```\n"
+"pip install --index-url {HUB}/python/pypi/simple/ PACKAGE\n"
+"```\n"
+"\n"
+"Чтобы использовать хаб для всех установок, сохраните его один раз:\n"
+"\n"
+"```\n"
+"pip config set global.index-url {HUB}/python/pypi/simple/\n"
+"```\n"
+"\n"
+"Не добавляйте `extra-index-url` для pypi.org: из этой сети он недоступен. Если хаб работает по обычному `http://` (а не\n"
+"`https://`), также выполните `pip config set global.trusted-host` с именем хоста хаба."
+
+#: core/faq_defaults.py:57
+msgid "How do I install a Node package with npm?"
+msgstr "Как установить пакет Node с помощью npm?"
+
+#: core/faq_defaults.py:57
+msgid ""
+"Point npm at the hub's registry once, then install as usual:\n"
+"\n"
+"```\n"
+"npm config set registry {HUB}/node/npm/\n"
+"npm install PACKAGE\n"
+"```\n"
+"\n"
+"Yarn, pnpm and Bun read the same `.npmrc` settings, if the administrators allow them."
+msgstr ""
+"Один раз укажите npm реестр хаба, затем устанавливайте как обычно:\n"
+"\n"
+"```\n"
+"npm config set registry {HUB}/node/npm/\n"
+"npm install PACKAGE\n"
+"```\n"
+"\n"
+"Yarn, pnpm и Bun читают те же настройки `.npmrc`, если администраторы их разрешили."
+
+#: core/faq_defaults.py:67
+msgid "When do I need an API key to install?"
+msgstr "Когда для установки нужен API-ключ?"
+
+#: core/faq_defaults.py:67
+msgid ""
+"When the administrators turn on *Require API key to install*, when the hub requires login for downloads, and for\n"
+"**private** repositories. The [Getting started page]({HUB}/docs/) says whether a key is needed and shows the\n"
+"commands with it:\n"
+"\n"
+"```\n"
+"pip install --index-url http://__token__:<API_KEY>@HOST/python/pypi/simple/ PACKAGE\n"
+"npm config set \"//HOST/node/npm/:_authToken=<API_KEY>\"\n"
+"```\n"
+"\n"
+"An API key with the *read* scope is enough to install. Logging in with a browser does not count as an API key."
+msgstr ""
+"Когда администраторы включают *Требовать API-ключ для установки*, когда хаб требует входа для скачивания, а также для\n"
+"**частных** репозиториев. [Страница «Начало работы»]({HUB}/docs/) сообщает, нужен ли ключ, и показывает\n"
+"команды с ним:\n"
+"\n"
+"```\n"
+"pip install --index-url http://__token__:<API_KEY>@HOST/python/pypi/simple/ PACKAGE\n"
+"npm config set \"//HOST/node/npm/:_authToken=<API_KEY>\"\n"
+"```\n"
+"\n"
+"Для установки достаточно API-ключа с областью *read*. Вход через браузер не считается API-ключом."
+
+#: core/faq_defaults.py:79
+msgid ""
+"The hub only has packages that were imported into it. Check that:\n"
+"\n"
+"- the package name is spelled correctly (search for it on this site);\n"
+"- the version you asked for exists on its package page;\n"
+"- for Python, a wheel exists for your Python version and operating system, or a source distribution is\n"
+"  available.\n"
+"\n"
+"If the package or one of its dependencies is missing, ask an administrator to import it, for example in the\n"
+"**Help & support** forum category."
+msgstr ""
+"На хабе есть только пакеты, которые были в него импортированы. Проверьте, что:\n"
+"\n"
+"- имя пакета написано правильно (найдите его на этом сайте);\n"
+"- запрошенная версия есть на странице пакета;\n"
+"- для Python есть wheel для вашей версии Python и операционной системы или доступен\n"
+"  исходный дистрибутив.\n"
+"\n"
+"Если пакета или одной из его зависимостей нет, попросите администратора импортировать его, например в разделе\n"
+"форума **Помощь и поддержка**."
+
+#: core/faq_defaults.py:79
+msgid "pip says \"No matching distribution found\" or npm returns 404"
+msgstr "pip сообщает «No matching distribution found» или npm возвращает 404"
+
+#: core/faq_defaults.py:90
+msgid ""
+"The administrators can allow downloads only through package managers, to stop scripts from copying the whole hub.\n"
+"Then package pages have no Download button, and browsers, curl and scripts get *403 Downloads are only available\n"
+"through package managers*. Install with pip or npm instead."
+msgstr ""
+"Администраторы могут разрешить скачивание только через менеджеры пакетов, чтобы скрипты не копировали весь хаб.\n"
+"Тогда на страницах пакетов нет кнопки «Скачать», а браузеры, curl и скрипты получают *403 Downloads are only available\n"
+"through package managers*. Устанавливайте через pip или npm."
+
+#: core/faq_defaults.py:90
+msgid "Why can't I download package files from my browser?"
+msgstr "Почему я не могу скачать файлы пакетов из браузера?"
+
+#: core/faq_defaults.py:96
+msgid ""
+"1. Create an API key with the **publish** scope under **Account → API keys**.\n"
+"2. Save this as `~/.pypirc` (`%USERPROFILE%\\.pypirc` on Windows):\n"
+"\n"
+"```\n"
+"[distutils]\n"
+"index-servers = hub\n"
+"\n"
+"[hub]\n"
+"repository = {HUB}/python/pypi/legacy/\n"
+"username = __token__\n"
+"password = <API_KEY>\n"
+"```\n"
+"\n"
+"3. Build and upload:\n"
+"\n"
+"```\n"
+"python -m build\n"
+"twine upload --repository hub dist/*\n"
+"```\n"
+"\n"
+"You can also upload `.whl`, `.tar.gz` or `.zip` files from this site: **All packages → Upload**."
+msgstr ""
+"1. Создайте API-ключ с областью **publish** в разделе **Учётная запись → API-ключи**.\n"
+"2. Сохраните это как `~/.pypirc` (`%USERPROFILE%\\.pypirc` в Windows):\n"
+"\n"
+"```\n"
+"[distutils]\n"
+"index-servers = hub\n"
+"\n"
+"[hub]\n"
+"repository = {HUB}/python/pypi/legacy/\n"
+"username = __token__\n"
+"password = <API_KEY>\n"
+"```\n"
+"\n"
+"3. Соберите и загрузите:\n"
+"\n"
+"```\n"
+"python -m build\n"
+"twine upload --repository hub dist/*\n"
+"```\n"
+"\n"
+"Файлы `.whl`, `.tar.gz` или `.zip` можно также загрузить на этом сайте: **Все пакеты → Загрузить**."
+
+#: core/faq_defaults.py:96
+msgid "How do I upload a Python package?"
+msgstr "Как загрузить пакет Python?"
+
+#: core/middleware.py:41
+msgid "Your IP address has been blocked."
+msgstr "Ваш IP-адрес заблокирован."
+
+#: core/middleware.py:83 registry/npm_views.py:129
+msgid "Your account has been suspended."
+msgstr "Ваша учётная запись заблокирована."
+
+#: core/models.py:100
+msgid "upload approval"
+msgstr "одобрение загрузок"
+
+#: core/models.py:101
+msgid "Uploads waiting for approval are hidden from pip, npm and the package pages until an administrator approves them (Admin → Approvals). Uploads by administrators and admin imports never need approval."
+msgstr "Загрузки, ожидающие одобрения, скрыты от pip, npm и страниц пакетов, пока администратор их не одобрит (Админ → Одобрения). Загрузки администраторов и импорт администратором никогда не требуют одобрения."
+
+#: core/models.py:107
+msgid "rename invalid names"
+msgstr "переименовывать недопустимые имена"
+
+#: core/models.py:108
+msgid "When a package has an invalid name (e.g. legacy npm names with capitals such as JSONStream, or a Python file whose name does not match its metadata), store it under a corrected valid name instead of rejecting it. The original name is kept, and npm requests for it still work."
+msgstr "Если у пакета недопустимое имя (например, старые имена npm с заглавными буквами вроде JSONStream или файл Python, имя которого не совпадает с его метаданными), сохранять его под исправленным допустимым именем вместо отказа. Исходное имя сохраняется, и запросы npm по нему продолжают работать."
+
+#: core/models.py:113 core/models.py:114
+msgid "site settings"
+msgstr "настройки сайта"
+
+#: core/models.py:158
+msgid "Entire site"
+msgstr "Весь сайт"
+
+#: core/models.py:158
+msgid "Package downloads only"
+msgstr "Только скачивание пакетов"
+
+#: core/models.py:160
+msgid "Single IP (10.0.0.5) or CIDR range (10.0.0.0/24)."
+msgstr "Один IP (10.0.0.5) или диапазон CIDR (10.0.0.0/24)."
+
+#: core/models.py:160
+msgid "network"
+msgstr "сеть"
+
+#: core/models.py:161
+msgid "scope"
+msgstr "область"
+
+#: core/models.py:162 templates/registry/package_manage.html:21
+msgid "reason"
+msgstr "причина"
+
+#: core/models.py:17
+msgid "Downloads are temporarily disabled by the administrators."
+msgstr "Скачивание временно отключено администраторами."
+
+#: core/models.py:172
+msgid "blocked IP"
+msgstr "заблокированный IP"
+
+#: core/models.py:181
+msgid "Enter a valid IP address or CIDR range."
+msgstr "Введите правильный IP-адрес или диапазон CIDR."
+
+#: core/models.py:22
+msgid "site name"
+msgstr "название сайта"
+
+#: core/models.py:227
+msgid "High download rate"
+msgstr "Высокая частота скачиваний"
+
+#: core/models.py:227
+msgid "Many distinct packages"
+msgstr "Много разных пакетов"
+
+#: core/models.py:23
+msgid "language"
+msgstr "язык"
+
+#: core/models.py:24
+msgid "Language of the whole site, for every visitor."
+msgstr "Язык всего сайта для всех посетителей."
+
+#: core/models.py:25
+msgid "registration open"
+msgstr "регистрация открыта"
+
+#: core/models.py:253 templates/accounts/my_packages.html:14
+#: templates/base.html:50 templates/core/docs.html:2 templates/core/docs.html:4
+msgid "Getting started"
+msgstr "Начало работы"
+
+#: core/models.py:254
+msgid "Installing packages"
+msgstr "Установка пакетов"
+
+#: core/models.py:255
+msgid "Publishing packages"
+msgstr "Публикация пакетов"
+
+#: core/models.py:256
+msgid "Accounts & API keys"
+msgstr "Учётные записи и API-ключи"
+
+#: core/models.py:257
+msgid "Blocks & access problems"
+msgstr "Блокировки и проблемы с доступом"
+
+#: core/models.py:258
+msgid "Forum & help"
+msgstr "Форум и помощь"
+
+#: core/models.py:26
+msgid "Banner shown on every page."
+msgstr "Баннер, показываемый на каждой странице."
+
+#: core/models.py:26
+msgid "announcement"
+msgstr "объявление"
+
+#: core/models.py:261
+msgid "section"
+msgstr "раздел"
+
+#: core/models.py:262
+msgid "question"
+msgstr "вопрос"
+
+#: core/models.py:263
+msgid "Markdown. {HUB} is replaced by this hub's address, e.g. {HUB}/docs/."
+msgstr "Markdown. {HUB} заменяется адресом этого хаба, например {HUB}/docs/."
+
+#: core/models.py:263
+msgid "answer"
+msgstr "ответ"
+
+#: core/models.py:264
+msgid "Lower numbers come first within the section."
+msgstr "Меньшие номера идут первыми внутри раздела."
+
+#: core/models.py:264
+msgid "order"
+msgstr "порядок"
+
+#: core/models.py:265 templates/console/faq.html:19
+msgid "published"
+msgstr "опубликован"
+
+#: core/models.py:270
+msgid "FAQ entry"
+msgstr "вопрос FAQ"
+
+#: core/models.py:271
+msgid "FAQ entries"
+msgstr "вопросы FAQ"
+
+#: core/models.py:30
+msgid "Refuse every package download (all repositories)."
+msgstr "Отклонять любое скачивание пакетов (во всех репозиториях)."
+
+#: core/models.py:30
+msgid "global download block"
+msgstr "глобальный запрет скачивания"
+
+#: core/models.py:33
+msgid "download block message"
+msgstr "сообщение о запрете скачивания"
+
+#: core/models.py:45
+msgid "Public: anyone can browse and download"
+msgstr "Публичный: любой может просматривать и скачивать"
+
+#: core/models.py:46
+msgid "Login required to download (browsing stays public)"
+msgstr "Для скачивания нужен вход (просмотр остаётся публичным)"
+
+#: core/models.py:47
+msgid "Login required for everything (web pages, indexes and downloads)"
+msgstr "Вход нужен для всего (веб-страницы, индексы и скачивание)"
+
+#: core/models.py:50
+msgid "authentication"
+msgstr "аутентификация"
+
+#: core/models.py:51
+msgid "Whether visitors must log in (web) or present an API key (pip / npm). Private repositories always require authentication."
+msgstr "Должны ли посетители входить (веб) или предъявлять API-ключ (pip / npm). Частные репозитории всегда требуют аутентификации."
+
+#: core/models.py:55
+msgid "require API key to install"
+msgstr "требовать API-ключ для установки"
+
+#: core/models.py:56
+msgid "pip and npm must send an API key (any scope) to install packages: indexes, package documents and downloads. The Getting started page then shows install commands that include the key. Always on when the authentication setting requires login for downloads."
+msgstr "pip и npm должны отправлять API-ключ (любой области), чтобы устанавливать пакеты: индексы, документы пакетов и скачивание. Тогда страница «Начало работы» показывает команды установки с ключом. Всегда включено, когда настройка аутентификации требует входа для скачивания."
+
+#: core/models.py:62
+msgid "monitor window (minutes)"
+msgstr "окно мониторинга (минуты)"
+
+#: core/models.py:64
+msgid "max downloads per window"
+msgstr "макс. скачиваний за окно"
+
+#: core/models.py:65
+msgid "Downloads from a single IP inside the window before it is flagged."
+msgstr "Скачиваний с одного IP в пределах окна, после которых он помечается."
+
+#: core/models.py:68
+msgid "max distinct packages per window"
+msgstr "макс. разных пакетов за окно"
+
+#: core/models.py:69
+msgid "Distinct packages from a single IP inside the window before it is flagged."
+msgstr "Разных пакетов с одного IP в пределах окна, после которых он помечается."
+
+#: core/models.py:71
+msgid "Automatically block IPs that get flagged."
+msgstr "Автоматически блокировать помеченные IP."
+
+#: core/models.py:71
+msgid "auto-block"
+msgstr "автоблокировка"
+
+#: core/models.py:72
+msgid "auto-block hours"
+msgstr "часы автоблокировки"
+
+#: core/models.py:76
+msgid "Failed logins per IP in 15 minutes before login is refused."
+msgstr "Неудачных входов с одного IP за 15 минут, после которых вход запрещается."
+
+#: core/models.py:76
+msgid "max failed logins"
+msgstr "макс. неудачных входов"
+
+#: core/models.py:78
+msgid "max upload size (MB)"
+msgstr "макс. размер загрузки (МБ)"
+
+#: core/models.py:82
+msgid "downloads only through package managers"
+msgstr "скачивание только через менеджеры пакетов"
+
+#: core/models.py:83
+msgid "Package files can only be downloaded by pip / npm installs. Browsers, curl, wget and scraping scripts are refused, and the download buttons on package pages are hidden (administrators keep them). Combine with traffic monitoring below to catch scrapers that fake a client."
+msgstr "Файлы пакетов можно скачать только при установке через pip / npm. Браузеры, curl, wget и скрипты-парсеры получают отказ, а кнопки скачивания на страницах пакетов скрыты (у администраторов они остаются). Совмещайте с мониторингом трафика ниже, чтобы ловить парсеры, подделывающие клиента."
+
+#: core/models.py:87
+msgid "allowed install clients"
+msgstr "разрешённые клиенты установки"
+
+#: core/models.py:88
+msgid "Package managers allowed to download when the setting above is on."
+msgstr "Менеджеры пакетов, которым разрешено скачивание, когда включена настройка выше."
+
+#: core/models.py:95
+msgid "No approval: uploads are available immediately"
+msgstr "Без одобрения: загрузки доступны сразу"
+
+#: core/models.py:96
+msgid "New packages from users need administrator approval"
+msgstr "Новые пакеты от пользователей требуют одобрения администратора"
+
+#: core/models.py:97
+msgid "Every upload from users (new packages and new versions) needs approval"
+msgstr "Каждая загрузка от пользователей (новые пакеты и новые версии) требует одобрения"
+
+#: core/views.py:126
+msgid "Not authenticated"
+msgstr "Не выполнен вход"
+
+#: core/views.py:144 registry/services.py:539
+msgid "Authentication is required: use an API key."
+msgstr "Требуется аутентификация: используйте API-ключ."
+
+#: core/views.py:159
+msgid "You don't have access to this page."
+msgstr "У вас нет доступа к этой странице."
+
+#: core/views.py:164
+msgid "Page not found."
+msgstr "Страница не найдена."
+
+#: forum/models.py:13
+msgid "Only staff may start topics (e.g. news)."
+msgstr "Только персонал может создавать темы (например, новости)."
+
+#: forum/models.py:17
+msgid "categories"
+msgstr "категории"
+
+#: forum/models.py:22 templates/forum/index.html:17
+msgid "Announcements"
+msgstr "Объявления"
+
+#: forum/models.py:22
+msgid "News from the administrators."
+msgstr "Новости от администраторов."
+
+#: forum/models.py:23
+msgid "Anything about the hub and packaging."
+msgstr "Всё о хабе и упаковке пакетов."
+
+#: forum/models.py:23
+msgid "General discussion"
+msgstr "Общее обсуждение"
+
+#: forum/models.py:24 templates/console/dashboard.html:19
+#: templates/core/home.html:15 templates/registry/package_list.html:3
+#: templates/registry/package_list.html:6
+msgid "Python packages"
+msgstr "Пакеты Python"
+
+#: forum/models.py:24
+msgid "pip, wheels, twine and Python packaging questions."
+msgstr "Вопросы о pip, wheel, twine и упаковке пакетов Python."
+
+#: forum/models.py:25 templates/console/dashboard.html:20
+#: templates/core/home.html:16 templates/registry/package_list.html:3
+#: templates/registry/package_list.html:6
+msgid "Node packages"
+msgstr "Пакеты Node"
+
+#: forum/models.py:25
+msgid "npm, publishing and Node.js packaging questions."
+msgstr "Вопросы о npm, публикации и упаковке пакетов Node.js."
+
+#: forum/models.py:26
+msgid "Help & support"
+msgstr "Помощь и поддержка"
+
+#: forum/models.py:26
+msgid "Problems installing or publishing? Ask here."
+msgstr "Проблемы с установкой или публикацией? Спрашивайте здесь."
+
+#: forum/views.py:122 templates/forum/topic.html:34
+msgid "This topic is locked."
+msgstr "Эта тема закрыта."
+
+#: forum/views.py:144
+msgid "Only staff can start topics in this category."
+msgstr "Только персонал может создавать темы в этой категории."
+
+#: forum/views.py:20
+msgid "Markdown supported: **bold**, *italic*, `code`, ```code blocks```, [links](https://...), lists, > quotes, tables."
+msgstr "Поддерживается Markdown: **жирный**, *курсив*, `код`, ```блоки кода```, [ссылки](https://...), списки, > цитаты, таблицы."
+
+#: forum/views.py:202
+msgid "Topic deleted."
+msgstr "Тема удалена."
+
+#: forum/views.py:36 templates/console/audit.html:8
+msgid "Category"
+msgstr "Категория"
+
+#: forum/views.py:37
+msgid "Title"
+msgstr "Заголовок"
+
+#: forum/views.py:39
+msgid "Text"
+msgstr "Текст"
+
+#: forum/views.py:40 templates/accounts/my_packages.html:8
+#: templates/console/approvals.html:17 templates/console/audit.html:12
+#: templates/console/audit.html:19 templates/console/dashboard.html:35
+#: templates/console/dashboard.html:48 templates/console/import_folder.html:19
+#: templates/console/missing.html:24 templates/console/missing.html:42
+#: templates/console/missing.html:55 templates/console/packages.html:37
+#: templates/console/storage.html:13 templates/console/traffic.html:64
+#: templates/registry/package_detail.html:68
+msgid "Package"
+msgstr "Пакет"
+
+#: forum/views.py:41
+msgid "Optional: name of a package this topic is about."
+msgstr "Необязательно: имя пакета, которому посвящена тема."
+
+#: forum/views.py:46
+msgid "Your reply"
+msgstr "Ваш ответ"
+
+#: registry/metadata.py:128
+msgid "Cannot work out the wheel's tags (no .dist-info/WHEEL file)."
+msgstr "Не удаётся определить теги wheel (нет файла .dist-info/WHEEL)."
+
+#: registry/metadata.py:142
+msgid "File is not a valid .zip archive."
+msgstr "Файл не является правильным архивом .zip."
+
+#: registry/metadata.py:153
+#, python-format
+msgid "File is not a valid %(ext)s archive."
+msgstr "Файл не является правильным архивом %(ext)s."
+
+#: registry/metadata.py:209
+msgid "File is not a valid npm tarball."
+msgstr "Файл не является правильным tarball npm."
+
+#: registry/metadata.py:212
+msgid "npm tarball does not contain package/package.json."
+msgstr "tarball npm не содержит package/package.json."
+
+#: registry/metadata.py:40
+#, python-format
+msgid "Invalid wheel filename: %(file)s"
+msgstr "Неверное имя файла wheel: %(file)s"
+
+#: registry/metadata.py:45
+#, python-format
+msgid "Invalid sdist filename: %(file)s"
+msgstr "Неверное имя файла sdist: %(file)s"
+
+#: registry/metadata.py:48
+#, python-format
+msgid "Python packages must be %(ext)s files."
+msgstr "Пакеты Python должны быть файлами %(ext)s."
+
+#: registry/metadata.py:82 registry/metadata.py:98
+msgid "File is not a valid wheel (zip) archive."
+msgstr "Файл не является правильным архивом wheel (zip)."
+
+#: registry/metadata.py:83
+msgid "Wheel does not contain a .dist-info/METADATA file."
+msgstr "Wheel не содержит файла .dist-info/METADATA."
+
+#: registry/models.py:183
+msgid "Maintainer"
+msgstr "Сопровождающий"
+
+#: registry/models.py:183
+msgid "Owner"
+msgstr "Владелец"
+
+#: registry/models.py:226
+msgid "Development"
+msgstr "Разработка"
+
+#: registry/models.py:226
+msgid "Peer"
+msgstr "Peer"
+
+#: registry/models.py:226
+msgid "Runtime"
+msgstr "Выполнение"
+
+#: registry/models.py:227
+msgid "Optional / extra"
+msgstr "Необязательная / extra"
+
+#: registry/models.py:252
+msgid "Source distribution"
+msgstr "Исходный дистрибутив"
+
+#: registry/models.py:252
+msgid "Wheel"
+msgstr "Wheel"
+
+#: registry/models.py:252 templates/core/docs.html:178
+msgid "npm tarball"
+msgstr "tarball npm"
+
+#: registry/models.py:28
+msgid "Used in registry URLs."
+msgstr "Используется в URL реестра."
+
+#: registry/models.py:28
+msgid "slug"
+msgstr "slug"
+
+#: registry/models.py:29
+msgid "ecosystem"
+msgstr "экосистема"
+
+#: registry/models.py:294
+msgid "File upload"
+msgstr "Загрузка файла"
+
+#: registry/models.py:294 templates/console/import_folder.html:3
+#: templates/console/import_folder.html:5
+msgid "Import folder"
+msgstr "Папка импорта"
+
+#: registry/models.py:295
+msgid "Import tool / CLI"
+msgstr "Инструмент импорта / CLI"
+
+#: registry/models.py:296
+msgid "PyPI (upstream)"
+msgstr "PyPI (внешний)"
+
+#: registry/models.py:296
+msgid "npm registry (upstream)"
+msgstr "реестр npm (внешний)"
+
+#: registry/models.py:30
+msgid "description"
+msgstr "описание"
+
+#: registry/models.py:306
+msgid "done"
+msgstr "готово"
+
+#: registry/models.py:306
+msgid "partial"
+msgstr "частично"
+
+#: registry/models.py:306
+msgid "running"
+msgstr "выполняется"
+
+#: registry/models.py:307 templates/registry/upload.html:37
+#: static/js/hub.js:612
+msgid "failed"
+msgstr "с ошибками"
+
+#: registry/models.py:31
+msgid "Reading requires membership or a scoped API key."
+msgstr "Для чтения нужно членство или API-ключ с областью репозитория."
+
+#: registry/models.py:31 templates/console/repositories.html:11
+#: templates/core/docs.html:88 templates/core/docs.html:119
+#: templates/registry/package_list.html:29
+msgid "private"
+msgstr "частный"
+
+#: registry/models.py:32
+msgid "allow uploads"
+msgstr "разрешить загрузки"
+
+#: registry/models.py:33
+msgid "allow downloads"
+msgstr "разрешить скачивание"
+
+#: registry/models.py:35
+msgid "Any registered user may publish new package names."
+msgstr "Любой зарегистрированный пользователь может публиковать пакеты с новыми именами."
+
+#: registry/models.py:35 templates/console/repositories.html:13
+msgid "open publishing"
+msgstr "открытая публикация"
+
+#: registry/models.py:37
+msgid "Storage quota (empty = unlimited)."
+msgstr "Квота хранилища (пусто = без ограничений)."
+
+#: registry/models.py:37
+msgid "quota (MB)"
+msgstr "квота (МБ)"
+
+#: registry/models.py:42
+msgid "repository"
+msgstr "репозиторий"
+
+#: registry/models.py:43
+msgid "repositories"
+msgstr "репозитории"
+
+#: registry/models.py:69 templates/base.html:23
+#: templates/registry/package_detail.html:20
+msgid "Admin"
+msgstr "Админ"
+
+#: registry/models.py:69
+msgid "Read"
+msgstr "Чтение"
+
+#: registry/models.py:69
+msgid "Write (publish)"
+msgstr "Запись (публикация)"
+
+#: registry/npm_views.py:127
+msgid "Invalid username or password. Accounts are created on the website."
+msgstr "Неверное имя пользователя или пароль. Учётные записи создаются на сайте."
+
+#: registry/npm_views.py:187
+msgid "Not found: this hub only serves packages that have been imported into it."
+msgstr "Не найдено: этот хаб раздаёт только пакеты, которые были в него импортированы."
+
+#: registry/npm_views.py:196
+msgid "Publish payload too large."
+msgstr "Данные публикации слишком большие."
+
+#: registry/npm_views.py:211
+msgid "Unsupported operation. Use the web UI to unpublish or deprecate versions."
+msgstr "Операция не поддерживается. Используйте веб-интерфейс, чтобы снять с публикации или пометить версии устаревшими."
+
+#: registry/npm_views.py:216
+msgid "Unpublish/deprecate via the npm CLI is not supported. Use the web UI."
+msgstr "Снятие с публикации и пометка устаревшими через npm CLI не поддерживаются. Используйте веб-интерфейс."
+
+#: registry/npm_views.py:230
+msgid "Version not found"
+msgstr "Версия не найдена"
+
+#: registry/npm_views.py:243
+msgid "Tarball not found"
+msgstr "Tarball не найден"
+
+#: registry/permissions.py:34
+msgid "Authentication required: use an API key with the 'publish' scope."
+msgstr "Требуется аутентификация: используйте API-ключ с областью 'publish'."
+
+#: registry/permissions.py:36
+msgid "Account is suspended or inactive."
+msgstr "Учётная запись заблокирована или неактивна."
+
+#: registry/permissions.py:38
+msgid "Uploads have been disabled for your account by an administrator."
+msgstr "Администратор запретил загрузки для вашей учётной записи."
+
+#: registry/permissions.py:41
+msgid "This API key only has the 'read' scope."
+msgstr "У этого API-ключа только область 'read'."
+
+#: registry/permissions.py:43
+msgid "This API key is restricted to another repository."
+msgstr "Этот API-ключ ограничен другим репозиторием."
+
+#: registry/permissions.py:45
+#, python-format
+msgid "Uploads to repository '%(repo)s' are disabled."
+msgstr "Загрузки в репозиторий '%(repo)s' отключены."
+
+#: registry/permissions.py:61
+#, python-format
+msgid "You are not a maintainer of '%(name)s'."
+msgstr "Вы не являетесь сопровождающим '%(name)s'."
+
+#: registry/permissions.py:64
+#, python-format
+msgid "You do not have publish rights on repository '%(repo)s'."
+msgstr "У вас нет прав на публикацию в репозитории '%(repo)s'."
+
+#: registry/pypi_views.py:120
+#, python-format
+msgid "Unsupported action %(action)r"
+msgstr "Неподдерживаемое действие %(action)r"
+
+#: registry/pypi_views.py:123
+msgid "Missing 'content' file field"
+msgstr "Отсутствует поле файла 'content'"
+
+#: registry/pypi_views.py:135
+#, python-format
+msgid "OK: stored %(file)s"
+msgstr "OK: сохранён %(file)s"
+
+#: registry/services.py:155
+msgid "File already exists."
+msgstr "Файл уже существует."
+
+#: registry/services.py:204
+#, python-format
+msgid "Python repositories accept %(ext)s files."
+msgstr "Репозитории Python принимают файлы %(ext)s."
+
+#: registry/services.py:206
+#, python-format
+msgid "%(file)s is an npm package (it contains package.json and no Python packaging files). Upload it to an npm repository."
+msgstr "%(file)s — пакет npm (в нём есть package.json и нет файлов упаковки Python). Загрузите его в репозиторий npm."
+
+#: registry/services.py:219
+msgid "Uploaded file is empty."
+msgstr "Загруженный файл пуст."
+
+#: registry/services.py:222
+msgid "The sha256 digest does not match the uploaded file."
+msgstr "Дайджест sha256 не совпадает с загруженным файлом."
+
+#: registry/services.py:235
+#, python-format
+msgid "Cannot read the project name and version from %(file)r."
+msgstr "Не удаётся прочитать имя и версию проекта из %(file)r."
+
+#: registry/services.py:239
+#, python-format
+msgid "Invalid PEP 440 version: %(version)r"
+msgstr "Неверная версия PEP 440: %(version)r"
+
+#: registry/services.py:296
+#, python-format
+msgid "Invalid project name: %(name)r"
+msgstr "Неверное имя проекта: %(name)r"
+
+#: registry/services.py:304
+#, python-format
+msgid "Filename %(file)r does not match project %(name)r %(version)s."
+msgstr "Имя файла %(file)r не соответствует проекту %(name)r %(version)s."
+
+#: registry/services.py:319
+msgid "Wrong file name."
+msgstr "Неверное имя файла."
+
+#: registry/services.py:328
+#, python-format
+msgid "file %(old)r renamed to %(new)r"
+msgstr "файл %(old)r переименован в %(new)r"
+
+#: registry/services.py:330
+#, python-format
+msgid "invalid name %(old)r stored as %(new)r"
+msgstr "недопустимое имя %(old)r сохранено как %(new)r"
+
+#: registry/services.py:332
+msgid "waiting for administrator approval before it becomes available"
+msgstr "ожидает одобрения администратора, прежде чем станет доступным"
+
+#: registry/services.py:376
+#, python-format
+msgid "Invalid npm package name: %(name)r"
+msgstr "Неверное имя пакета npm: %(name)r"
+
+#: registry/services.py:380
+#, python-format
+msgid "Invalid semver version: %(version)r"
+msgstr "Неверная версия semver: %(version)r"
+
+#: registry/services.py:384
+msgid "Tarball is empty."
+msgstr "Tarball пуст."
+
+#: registry/services.py:386
+msgid "Tarball shasum does not match the manifest."
+msgstr "Контрольная сумма tarball не совпадает с манифестом."
+
+#: registry/services.py:388
+msgid "Tarball integrity does not match the manifest."
+msgstr "Целостность tarball не совпадает с манифестом."
+
+#: registry/services.py:407
+#, python-format
+msgid "%(name)r is not a valid %(eco)s package name."
+msgstr "%(name)r — недопустимое имя пакета %(eco)s."
+
+#: registry/services.py:410
+msgid "The package already has this name."
+msgstr "У пакета уже это имя."
+
+#: registry/services.py:413
+#, python-format
+msgid "Another package in %(repo)s is already called %(name)s."
+msgstr "Другой пакет в %(repo)s уже называется %(name)s."
+
+#: registry/services.py:428
+#, python-format
+msgid "A file called %(file)s already exists in %(repo)s."
+msgstr "Файл %(file)s уже существует в %(repo)s."
+
+#: registry/services.py:44
+msgid "File already exists. See the package page to manage existing files."
+msgstr "Файл уже существует. Управлять существующими файлами можно на странице пакета."
+
+#: registry/services.py:453
+msgid "Package name in the document does not match the URL."
+msgstr "Имя пакета в документе не совпадает с URL."
+
+#: registry/services.py:457
+msgid "Only 'npm publish' is supported here. Use the web UI to deprecate, unpublish or change dist-tags."
+msgstr "Здесь поддерживается только 'npm publish'. Используйте веб-интерфейс, чтобы пометить устаревшим, снять с публикации или изменить dist-tags."
+
+#: registry/services.py:467
+#, python-format
+msgid "Missing tarball attachment for version %(version)s."
+msgstr "Отсутствует вложение tarball для версии %(version)s."
+
+#: registry/services.py:47
+#, python-format
+msgid "You cannot publish over the previously published version %(version)s."
+msgstr "Нельзя опубликовать поверх ранее опубликованной версии %(version)s."
+
+#: registry/services.py:471
+msgid "Tarball attachment is not valid base64."
+msgstr "Вложение tarball не является правильным base64."
+
+#: registry/services.py:498
+#, python-format
+msgid "npm repositories accept %(ext)s tarballs."
+msgstr "Репозитории npm принимают tarball %(ext)s."
+
+#: registry/services.py:500
+#, python-format
+msgid "%(file)s is a Python package (%(kind)s). Upload it to a Python repository."
+msgstr "%(file)s — пакет Python (%(kind)s). Загрузите его в репозиторий Python."
+
+#: registry/services.py:525
+msgid "An API key is required to install packages. Create one under API keys on the hub and configure pip / npm with it (see the Getting started page)."
+msgstr "Для установки пакетов нужен API-ключ. Создайте его в разделе «API-ключи» на хабе и настройте с ним pip / npm (см. страницу «Начало работы»)."
+
+#: registry/services.py:542
+msgid "Authentication required for this repository."
+msgstr "Для этого репозитория требуется аутентификация."
+
+#: registry/services.py:543
+msgid "You do not have access to this repository."
+msgstr "У вас нет доступа к этому репозиторию."
+
+#: registry/services.py:554
+msgid "Downloads from your IP address have been blocked."
+msgstr "Скачивание с вашего IP-адреса заблокировано."
+
+#: registry/services.py:558
+msgid "Authentication is required to download packages."
+msgstr "Для скачивания пакетов требуется аутентификация."
+
+#: registry/services.py:560
+msgid "Downloads have been disabled for your account."
+msgstr "Скачивание для вашей учётной записи запрещено."
+
+#: registry/services.py:569
+#, python-format
+msgid "Downloads from repository '%(repo)s' are disabled."
+msgstr "Скачивание из репозитория '%(repo)s' отключено."
+
+#: registry/services.py:571
+#, python-format
+msgid "Downloads of '%(name)s' are blocked: %(reason)s"
+msgstr "Скачивание '%(name)s' заблокировано: %(reason)s"
+
+#: registry/services.py:573
+#, python-format
+msgid "Downloads of '%(name)s' are blocked."
+msgstr "Скачивание '%(name)s' заблокировано."
+
+#: registry/services.py:583
+msgid "Downloads are only available through package managers. Install the package with pip or npm (see Getting started)."
+msgstr "Скачивание доступно только через менеджеры пакетов. Установите пакет с помощью pip или npm (см. «Начало работы»)."
+
+#: registry/services.py:589
+#, python-format
+msgid "Downloads are only available through %(clients)s. Scripted downloads are not allowed."
+msgstr "Скачивание доступно только через %(clients)s. Скачивание скриптами запрещено."
+
+#: registry/services.py:598
+msgid "Not found."
+msgstr "Не найдено."
+
+#: registry/services.py:608
+msgid "File is missing from storage."
+msgstr "Файл отсутствует в хранилище."
+
+#: registry/services.py:79
+#, python-format
+msgid "File exceeds the maximum upload size of %(mb)s MB."
+msgstr "Файл превышает максимальный размер загрузки %(mb)s МБ."
+
+#: registry/services.py:82
+#, python-format
+msgid "Repository '%(repo)s' storage quota exceeded."
+msgstr "Превышена квота хранилища репозитория '%(repo)s'."
+
+#: registry/views.py:112
+msgid "No such version"
+msgstr "Нет такой версии"
+
+#: registry/views.py:152
+msgid "Only package owners can manage this package."
+msgstr "Только владельцы пакета могут управлять этим пакетом."
+
+#: registry/views.py:174
+#, python-format
+msgid "User %(user)s not found."
+msgstr "Пользователь %(user)s не найден."
+
+#: registry/views.py:182
+#, python-format
+msgid "%(user)s is now an owner of %(package)s."
+msgstr "%(user)s теперь владелец %(package)s."
+
+#: registry/views.py:183
+#, python-format
+msgid "%(user)s is now a maintainer of %(package)s."
+msgstr "%(user)s теперь сопровождающий %(package)s."
+
+#: registry/views.py:189
+msgid "A package must keep at least one owner."
+msgstr "У пакета должен остаться хотя бы один владелец."
+
+#: registry/views.py:194
+msgid "Maintainer removed."
+msgstr "Сопровождающий удалён."
+
+#: registry/views.py:202
+#, python-format
+msgid "Version %(version)s restored."
+msgstr "Версия %(version)s восстановлена."
+
+#: registry/views.py:202
+#, python-format
+msgid "Version %(version)s yanked."
+msgstr "Версия %(version)s отозвана."
+
+#: registry/views.py:213
+#, python-format
+msgid "Version %(version)s deleted."
+msgstr "Версия %(version)s удалена."
+
+#: registry/views.py:215
+msgid "The package has no versions left."
+msgstr "У пакета не осталось версий."
+
+#: registry/views.py:221
+#, python-format
+msgid "%(file)s deleted."
+msgstr "%(file)s удалён."
+
+#: registry/views.py:228
+#, python-format
+msgid "dist-tag %(tag)s → %(version)s"
+msgstr "dist-tag %(tag)s → %(version)s"
+
+#: registry/views.py:231
+msgid "Only administrators can rename packages."
+msgstr "Переименовывать пакеты могут только администраторы."
+
+#: registry/views.py:238
+#, python-format
+msgid "Renamed %(old)s to %(new)s."
+msgstr "%(old)s переименован в %(new)s."
+
+#: registry/views.py:238 templates/core/home.html:72
+msgid "package"
+msgid_plural "packages"
+msgstr[0] "пакет"
+msgstr[1] "пакета"
+msgstr[2] "пакетов"
+
+#: registry/views.py:242
+msgid "Type the package name to confirm deletion."
+msgstr "Введите имя пакета, чтобы подтвердить удаление."
+
+#: registry/views.py:248
+#, python-format
+msgid "Package %(package)s deleted."
+msgstr "Пакет %(package)s удалён."
+
+#: registry/views.py:263
+msgid "Uploaded before: nothing to do."
+msgstr "Уже загружен ранее: делать ничего не нужно."
+
+#: registry/views.py:268
+#, python-format
+msgid "you are not a maintainer of %(package)s, so this version waits for an administrator's approval."
+msgstr "вы не являетесь сопровождающим %(package)s, поэтому эта версия ждёт одобрения администратора."
+
+#: registry/views.py:271
+msgid "waiting for an administrator's approval."
+msgstr "ожидает одобрения администратора."
+
+#: registry/views.py:274
+#, python-format
+msgid "Uploaded %(file)s"
+msgstr "Загружен %(file)s"
+
+#: registry/views.py:296
+msgid "Choose a file to upload."
+msgstr "Выберите файл для загрузки."
+
+#: registry/views.py:297
+msgid "Choose at least one file to upload."
+msgstr "Выберите хотя бы один файл для загрузки."
+
+#: static/js/hub.js:1
+msgid "Uploading {n}…"
+msgstr "Загрузка: {n}…"
+
+#: static/js/hub.js:102
+msgid "Loading preview…"
+msgstr "Загрузка предпросмотра…"
+
+#: static/js/hub.js:109
+msgid "Nothing to preview."
+msgstr "Нечего показывать."
+
+#: static/js/hub.js:110
+msgid "Preview unavailable."
+msgstr "Предпросмотр недоступен."
+
+#: static/js/hub.js:205
+msgid "Up to {date}"
+msgstr "По {date}"
+
+#: static/js/hub.js:283
+msgid "Importing… {percent}%"
+msgstr "Импорт… {percent}%"
+
+#: static/js/hub.js:284
+msgid "Working on {name}"
+msgstr "Обрабатывается {name}"
+
+#: static/js/hub.js:286
+msgid "Finished: {imported} imported, {skipped} skipped, {failed} failed"
+msgstr "Завершено: импортировано {imported}, пропущено {skipped}, с ошибками {failed}"
+
+#: static/js/hub.js:297
+msgid "… (earlier lines hidden until the job finishes)"
+msgstr "… (ранние строки скрыты до завершения задания)"
+
+#: static/js/hub.js:36
+msgid "Copied"
+msgstr "Скопировано"
+
+#: static/js/hub.js:380 static/js/hub.js:510
+msgid "The server answered {status} {text}"
+msgstr "Сервер ответил {status} {text}"
+
+#: static/js/hub.js:382 static/js/hub.js:512
+msgid "The connection to the server was lost."
+msgstr "Соединение с сервером потеряно."
+
+#: static/js/hub.js:394 static/js/hub.js:482
+msgid "Upload stopped"
+msgstr "Загрузка остановлена"
+
+#: static/js/hub.js:402 static/js/hub.js:536
+msgid "Finding packages in {n} files…"
+msgstr "Поиск пакетов среди файлов: {n}…"
+
+#: static/js/hub.js:407
+msgid "Packing {n} packages…"
+msgstr "Упаковка пакетов: {n}…"
+
+#: static/js/hub.js:408 static/js/hub.js:542
+msgid "{done} / {total} packed"
+msgstr "упаковано {done} / {total}"
+
+#: static/js/hub.js:425 static/js/hub.js:560
+msgid "Installed npm packages go to an npm repository: choose one above."
+msgstr "Установленные пакеты npm загружаются в репозиторий npm: выберите его выше."
+
+#: static/js/hub.js:433 static/js/hub.js:570
+msgid "Could not pack the folder: {error}"
+msgstr "Не удалось упаковать папку: {error}"
+
+#: static/js/hub.js:438 static/js/hub.js:575
+msgid "No installed npm packages found in that folder (a package is a folder with a package.json that has a name and a version and is not private). Choose a node_modules folder."
+msgstr "В этой папке не найдено установленных пакетов npm (пакет — это папка с package.json, в котором есть имя и версия и который не помечен как private). Выберите папку node_modules."
+
+#: static/js/hub.js:450
+msgid "Uploading files: {n}…"
+msgstr "Загрузка файлов: {n}…"
+
+#: static/js/hub.js:459
+msgid "Done"
+msgstr "Готово"
+
+#: static/js/hub.js:465 static/js/hub.js:477 static/js/hub.js:614
+msgid "{done} / {total} files"
+msgstr "файлы: {done} / {total}"
+
+#: static/js/hub.js:467
+msgid "Batch {n} of {total}: {name} and {more} more"
+msgstr "Партия {n} из {total}: {name} и ещё {more}"
+
+#: static/js/hub.js:468
+msgid "Batch {n} of {total}: {name}"
+msgstr "Партия {n} из {total}: {name}"
+
+#: static/js/hub.js:478
+msgid "{imported} imported, {skipped} skipped, {failed} failed so far"
+msgstr "Пока импортировано {imported}, пропущено {skipped}, с ошибками {failed}"
+
+#: static/js/hub.js:483
+msgid "Files sent so far are in import job #{job}."
+msgstr "Уже отправленные файлы находятся в задании импорта №{job}."
+
+#: static/js/hub.js:541
+msgid "Packing {name}…"
+msgstr "Упаковка {name}…"
+
+#: static/js/hub.js:552
+msgid "Choose files or a folder to upload."
+msgstr "Выберите файлы или папку для загрузки."
+
+#: static/js/hub.js:588
+msgid "waiting"
+msgstr "ожидает"
+
+#: static/js/hub.js:596
+msgid "Uploading {n} of {total}…"
+msgstr "Загрузка {n} из {total}…"
+
+#: static/js/hub.js:597
+msgid "uploading…"
+msgstr "загружается…"
+
+#: static/js/hub.js:600
+msgid "uploading {percent}%"
+msgstr "загружается {percent}%"
+
+#: static/js/hub.js:617
+msgid "Uploaded: {n}"
+msgstr "Загружено: {n}"
+
+#: static/js/hub.js:618
+msgid "already on the hub: {n}"
+msgstr "уже на хабе: {n}"
+
+#: static/js/hub.js:619
+msgid "failed: {n}"
+msgstr "с ошибками: {n}"
+
+#: static/js/hub.js:69
+msgid "No downloads in the last hour."
+msgstr "За последний час скачиваний не было."
+
+#: static/js/hub.js:73
+msgid "hot"
+msgstr "активный"
+
+#: static/js/hub.js:87
+msgid "Write"
+msgstr "Текст"
+
+#: static/js/hub.js:88
+msgid "Preview"
+msgstr "Просмотр"
+
+#: templates/accounts/login.html:15 templates/accounts/register.html:6
+msgid "Create an account"
+msgstr "Создать учётную запись"
+
+#: templates/accounts/login.html:15
+msgid "Forgot your password? Ask an administrator to reset it."
+msgstr "Забыли пароль? Попросите администратора сбросить его."
+
+#: templates/accounts/login.html:3 templates/accounts/login.html:6
+#: templates/accounts/login.html:12 templates/accounts/register.html:10
+#: templates/base.html:34
+msgid "Log in"
+msgstr "Войти"
+
+#: templates/accounts/my_packages.html:13
+#: templates/console/base_console.html:12 templates/console/packages.html:44
+#: templates/console/user_detail.html:67
+#: templates/registry/package_detail.html:19
+msgid "Manage"
+msgstr "Управление"
+
+#: templates/accounts/my_packages.html:14
+msgid "You don't maintain any packages yet."
+msgstr "Вы пока не сопровождаете ни одного пакета."
+
+#: templates/accounts/my_packages.html:3 templates/accounts/my_packages.html:5
+#: templates/includes/account_nav.html:3
+msgid "My packages"
+msgstr "Мои пакеты"
+
+#: templates/accounts/my_packages.html:5
+msgid "Upload a package"
+msgstr "Загрузить пакет"
+
+#: templates/accounts/my_packages.html:8 templates/console/dashboard.html:35
+#: templates/console/dashboard.html:40 templates/console/packages.html:20
+#: templates/console/packages.html:37 templates/console/tokens.html:12
+#: templates/console/traffic.html:49 templates/console/user_detail.html:53
+#: templates/console/user_downloads.html:20 templates/core/home.html:18
+#: templates/registry/package_detail.html:41
+#: templates/tokens/token_list.html:16
+msgid "Downloads"
+msgstr "Скачивания"
+
+#: templates/accounts/my_packages.html:8 templates/console/faq.html:15
+msgid "Updated"
+msgstr "Обновлён"
+
+#: templates/accounts/profile.html:10
+msgid "Active API keys"
+msgstr "Активные API-ключи"
+
+#: templates/accounts/profile.html:11
+msgid "Download access"
+msgstr "Доступ к скачиванию"
+
+#: templates/accounts/profile.html:11 templates/console/packages.html:43
+msgid "allowed"
+msgstr "разрешён"
+
+#: templates/accounts/profile.html:11 templates/console/dashboard.html:42
+#: templates/console/packages.html:43 templates/console/user_downloads.html:22
+#: static/js/hub.js:73
+msgid "blocked"
+msgstr "заблокирован"
+
+#: templates/accounts/profile.html:22
+msgid "Upload picture"
+msgstr "Загрузить фото"
+
+#: templates/accounts/profile.html:24
+msgid "Remove picture"
+msgstr "Удалить фото"
+
+#: templates/accounts/profile.html:28
+msgid "Edit profile"
+msgstr "Изменить профиль"
+
+#: templates/accounts/profile.html:29
+msgid "Please add your name and phone number."
+msgstr "Пожалуйста, укажите имя и номер телефона."
+
+#: templates/accounts/profile.html:29
+msgid "Please add your name."
+msgstr "Пожалуйста, укажите имя."
+
+#: templates/accounts/profile.html:29
+msgid "Please add your phone number."
+msgstr "Пожалуйста, укажите номер телефона."
+
+#: templates/accounts/profile.html:3
+msgid "Your profile"
+msgstr "Ваш профиль"
+
+#: templates/accounts/profile.html:30 templates/console/faq_edit.html:8
+#: templates/console/repository_edit.html:7 templates/forum/edit_post.html:6
+msgid "Save"
+msgstr "Сохранить"
+
+#: templates/accounts/profile.html:35 templates/console/audit.html:8
+#: templates/console/audit.html:9 templates/console/packages.html:17
+#: templates/console/tokens.html:8 templates/console/users.html:10
+#: templates/registry/package_list.html:12
+#: templates/registry/package_list.html:13
+msgid "All"
+msgstr "Все"
+
+#: templates/accounts/profile.html:35
+msgid "Your packages"
+msgstr "Ваши пакеты"
+
+#: templates/accounts/profile.html:36
+msgid "None yet"
+msgstr "Пока нет"
+
+#: templates/accounts/profile.html:36
+msgid "publish one"
+msgstr "опубликуйте первый"
+
+#: templates/accounts/profile.html:39
+msgid "Recent activity"
+msgstr "Последние действия"
+
+#: templates/accounts/profile.html:40 templates/console/user_detail.html:76
+msgid "No activity."
+msgstr "Действий нет."
+
+#: templates/accounts/profile.html:5
+#, python-format
+msgid "Member since %(date)s"
+msgstr "Участник с %(date)s"
+
+#: templates/accounts/profile.html:5
+msgid "administrator"
+msgstr "администратор"
+
+#: templates/accounts/profile.html:8 templates/accounts/public_profile.html:21
+#: templates/console/dashboard.html:40 templates/console/repositories.html:7
+#: templates/console/user_detail.html:67 templates/console/users.html:17
+#: templates/registry/package_list.html:3
+msgid "Packages"
+msgstr "Пакеты"
+
+#: templates/accounts/profile.html:9
+msgid "Total downloads"
+msgstr "Всего скачиваний"
+
+#: templates/accounts/public_profile.html:10
+#: templates/console/user_detail.html:6 templates/console/users.html:20
+msgid "suspended"
+msgstr "заблокирован"
+
+#: templates/accounts/public_profile.html:13
+msgid "Location"
+msgstr "Местоположение"
+
+#: templates/accounts/public_profile.html:14
+msgid "Website"
+msgstr "Веб-сайт"
+
+#: templates/accounts/public_profile.html:15 templates/console/users.html:17
+msgid "Joined"
+msgstr "Зарегистрирован"
+
+#: templates/accounts/public_profile.html:16
+msgid "Forum posts"
+msgstr "Сообщения на форуме"
+
+#: templates/accounts/public_profile.html:18
+msgid "Manage user"
+msgstr "Управление пользователем"
+
+#: templates/accounts/public_profile.html:26
+msgid "No public packages."
+msgstr "Нет публичных пакетов."
+
+#: templates/accounts/public_profile.html:29
+msgid "Forum topics"
+msgstr "Темы на форуме"
+
+#: templates/accounts/public_profile.html:29 templates/console/traffic.html:66
+msgid "None."
+msgstr "Нет."
+
+#: templates/accounts/register.html:10
+msgid "Already registered?"
+msgstr "Уже зарегистрированы?"
+
+#: templates/accounts/register.html:3 templates/accounts/register.html:8
+#: templates/base.html:35
+msgid "Register"
+msgstr "Регистрация"
+
+#: templates/accounts/security.html:10
+msgid "Authentication history"
+msgstr "История входов"
+
+#: templates/accounts/security.html:12
+msgid "Event"
+msgstr "Событие"
+
+#: templates/accounts/security.html:12 templates/console/approvals.html:17
+#: templates/console/dashboard.html:48 templates/console/traffic.html:33
+#: templates/console/traffic.html:64 templates/console/user_detail.html:74
+msgid "When"
+msgstr "Когда"
+
+#: templates/accounts/security.html:14
+msgid "No events."
+msgstr "Событий нет."
+
+#: templates/accounts/security.html:3 templates/accounts/security.html:5
+#: templates/includes/account_nav.html:5
+msgid "Security"
+msgstr "Безопасность"
+
+#: templates/accounts/security.html:8
+msgid "Change password"
+msgstr "Сменить пароль"
+
+#: templates/base.html:19 templates/registry/package_list.html:6
+msgid "All packages"
+msgstr "Все пакеты"
+
+#: templates/base.html:20 templates/base.html:50 templates/core/home.html:51
+#: templates/forum/category.html:3 templates/forum/index.html:3
+#: templates/forum/topic.html:3
+msgid "Forum"
+msgstr "Форум"
+
+#: templates/base.html:21
+msgid "Docs"
+msgstr "Документация"
+
+#: templates/base.html:22 templates/base.html:50
+#: templates/console/base_console.html:23 templates/console/faq.html:3
+#: templates/console/faq.html:6 templates/console/faq_edit.html:5
+#: templates/core/faq.html:3
+msgid "FAQ"
+msgstr "FAQ"
+
+#: templates/base.html:26
+msgid "Search packages…"
+msgstr "Поиск пакетов…"
+
+#: templates/base.html:32
+msgid "Log out"
+msgstr "Выйти"
+
+#: templates/base.html:49
+#, python-format
+msgid "%(name)s — private Python &amp; Node package registry"
+msgstr "%(name)s — частный реестр пакетов Python &amp; Node"
+
+#: templates/base.html:50 templates/console/base_console.html:14
+#: templates/console/tokens.html:3 templates/console/tokens.html:5
+#: templates/console/user_detail.html:50 templates/console/users.html:17
+#: templates/includes/account_nav.html:4 templates/tokens/token_list.html:3
+#: templates/tokens/token_list.html:5
+msgid "API keys"
+msgstr "API-ключи"
+
+#: templates/console/_import_status.html:1 static/js/hub.js:276
+msgid "stalled"
+msgstr "завис"
+
+#: templates/console/approvals.html:11
+msgid "Approve selected"
+msgstr "Одобрить выбранные"
+
+#: templates/console/approvals.html:13
+msgid "Reason for rejecting (audit log)"
+msgstr "Причина отклонения (журнал аудита)"
+
+#: templates/console/approvals.html:14
+msgid "Reject and delete the selected uploads?"
+msgstr "Отклонить и удалить выбранные загрузки?"
+
+#: templates/console/approvals.html:14
+msgid "Reject selected"
+msgstr "Отклонить выбранные"
+
+#: templates/console/approvals.html:17 templates/console/import.html:12
+#: templates/console/storage.html:7 templates/console/storage.html:9
+#: templates/console/storage.html:13 templates/registry/package_detail.html:52
+#: templates/registry/package_manage.html:11 templates/registry/upload.html:12
+msgid "Files"
+msgstr "Файлы"
+
+#: templates/console/approvals.html:17
+msgid "Uploaded by"
+msgstr "Загрузил"
+
+#: templates/console/approvals.html:17 templates/console/import_folder.html:19
+#: templates/registry/package_detail.html:68
+#: templates/registry/package_manage.html:11
+msgid "Version"
+msgstr "Версия"
+
+#: templates/console/approvals.html:23
+#, python-format
+msgid "This user is not a maintainer of %(name)s"
+msgstr "Этот пользователь не является сопровождающим %(name)s"
+
+#: templates/console/approvals.html:23
+msgid "not a maintainer"
+msgstr "не сопровождающий"
+
+#: templates/console/approvals.html:25
+msgid "Nothing waiting for approval."
+msgstr "Нет загрузок, ожидающих одобрения."
+
+#: templates/console/approvals.html:3 templates/console/base_console.html:17
+msgid "Approvals"
+msgstr "Одобрения"
+
+#: templates/console/approvals.html:5
+msgid "Upload approvals"
+msgstr "Одобрение загрузок"
+
+#: templates/console/approvals.html:6
+msgid "Uploads by users that wait for an administrator. Until approved they are hidden from pip, npm and the package pages; their uploader and administrators can still see them."
+msgstr "Загрузки пользователей, ожидающие администратора. До одобрения они скрыты от pip, npm и страниц пакетов; загрузивший их пользователь и администраторы их видят."
+
+#: templates/console/approvals.html:7
+msgid "New versions of a package uploaded from the browser by someone who is not its maintainer always wait here (marked <span class=\"badge warn\">not a maintainer</span>), whatever the policy."
+msgstr "Новые версии пакета, загруженные из браузера тем, кто не является его сопровождающим, всегда ждут здесь (с пометкой <span class=\"badge warn\">не сопровождающий</span>), независимо от политики."
+
+#: templates/console/approvals.html:8
+#, python-format
+msgid "Current policy: <strong>%(policy)s</strong> (<a href=\"%(url)s\">change</a>)."
+msgstr "Текущая политика: <strong>%(policy)s</strong> (<a href=\"%(url)s\">изменить</a>)."
+
+#: templates/console/audit.html:10 templates/console/audit.html:19
+#: templates/console/tokens.html:12 templates/console/traffic.html:33
+#: templates/console/traffic.html:42 templates/console/traffic.html:64
+#: templates/console/user_downloads.html:16
+#: templates/console/user_downloads.html:20 templates/console/users.html:17
+msgid "User"
+msgstr "Пользователь"
+
+#: templates/console/audit.html:13 templates/console/packages.html:19
+#: templates/console/packages.html:20
+msgid "Any"
+msgstr "Любой"
+
+#: templates/console/audit.html:13
+msgid "Failure"
+msgstr "Ошибка"
+
+#: templates/console/audit.html:13 templates/registry/upload.html:34
+msgid "Result"
+msgstr "Результат"
+
+#: templates/console/audit.html:13
+msgid "Success"
+msgstr "Успех"
+
+#: templates/console/audit.html:14
+msgid "From"
+msgstr "С"
+
+#: templates/console/audit.html:15
+msgid "To"
+msgstr "По"
+
+#: templates/console/audit.html:16 templates/console/packages.html:21
+#: templates/console/tokens.html:9 templates/console/users.html:14
+msgid "Filter"
+msgstr "Фильтр"
+
+#: templates/console/audit.html:16
+msgid "Reset"
+msgstr "Сбросить"
+
+#: templates/console/audit.html:19 templates/console/user_detail.html:74
+#: templates/registry/package_detail.html:84
+msgid "Details"
+msgstr "Подробности"
+
+#: templates/console/audit.html:19
+msgid "Time"
+msgstr "Время"
+
+#: templates/console/audit.html:23 templates/console/tokens.html:12
+msgid "API key"
+msgstr "API-ключ"
+
+#: templates/console/audit.html:27
+msgid "No events match."
+msgstr "Нет подходящих событий."
+
+#: templates/console/audit.html:3 templates/console/audit.html:5
+#: templates/console/base_console.html:11
+msgid "Audit log"
+msgstr "Журнал аудита"
+
+#: templates/console/audit.html:5
+#, python-format
+msgid "%(n)s event — uploads, downloads, authentication and administration."
+msgid_plural "%(n)s events — uploads, downloads, authentication and administration."
+msgstr[0] "%(n)s событие — загрузки, скачивания, аутентификация и администрирование."
+msgstr[1] "%(n)s события — загрузки, скачивания, аутентификация и администрирование."
+msgstr[2] "%(n)s событий — загрузки, скачивания, аутентификация и администрирование."
+
+#: templates/console/audit.html:6 templates/console/missing.html:7
+#: templates/console/user_downloads.html:7
+msgid "Export CSV"
+msgstr "Экспорт CSV"
+
+#: templates/console/audit.html:9 templates/console/audit.html:19
+#: templates/console/user_detail.html:74
+msgid "Action"
+msgstr "Действие"
+
+#: templates/console/base_console.html:10
+#: templates/console/user_downloads.html:3
+msgid "User downloads"
+msgstr "Скачивания пользователей"
+
+#: templates/console/base_console.html:13 templates/console/dashboard.html:21
+#: templates/console/traffic.html:49 templates/console/user_detail.html:3
+#: templates/console/user_detail.html:5 templates/console/users.html:3
+#: templates/console/users.html:5
+msgid "Users"
+msgstr "Пользователи"
+
+#: templates/console/base_console.html:15 templates/console/ip_blocks.html:3
+#: templates/console/ip_blocks.html:5
+msgid "IP blocks"
+msgstr "Блокировки IP"
+
+#: templates/console/base_console.html:16 templates/console/packages.html:3
+#: templates/console/packages.html:5
+msgid "Packages &amp; downloads"
+msgstr "Пакеты и скачивания"
+
+#: templates/console/base_console.html:18 templates/console/repositories.html:3
+#: templates/console/repositories.html:5
+#: templates/console/repository_edit.html:5
+msgid "Repositories"
+msgstr "Репозитории"
+
+#: templates/console/base_console.html:19 templates/console/dashboard.html:22
+#: templates/console/repositories.html:7 templates/console/storage.html:3
+#: templates/console/storage.html:5
+msgid "Storage"
+msgstr "Хранилище"
+
+#: templates/console/base_console.html:20 templates/console/import.html:3
+#: templates/console/import.html:6 templates/console/import_folder.html:7
+msgid "Import packages"
+msgstr "Импорт пакетов"
+
+#: templates/console/base_console.html:21 templates/console/missing.html:3
+#: templates/console/missing.html:5
+msgid "Missing dependencies"
+msgstr "Отсутствующие зависимости"
+
+#: templates/console/base_console.html:22
+msgid "System"
+msgstr "Система"
+
+#: templates/console/base_console.html:24 templates/console/settings.html:3
+msgid "Settings"
+msgstr "Настройки"
+
+#: templates/console/base_console.html:25
+msgid "Raw database"
+msgstr "База данных"
+
+#: templates/console/base_console.html:7
+msgid "Monitor"
+msgstr "Мониторинг"
+
+#: templates/console/base_console.html:8 templates/console/dashboard.html:5
+msgid "Dashboard"
+msgstr "Панель"
+
+#: templates/console/base_console.html:9
+msgid "Traffic"
+msgstr "Трафик"
+
+#: templates/console/dashboard.html:10
+#, python-format
+msgid "%(count)s / %(threshold)s in %(minutes)s min"
+msgstr "%(count)s / %(threshold)s за %(minutes)s мин"
+
+#: templates/console/dashboard.html:10 templates/console/traffic.html:38
+msgid "auto-blocked"
+msgstr "заблокирован автоматически"
+
+#: templates/console/dashboard.html:11
+msgid "Review alerts"
+msgstr "Просмотреть предупреждения"
+
+#: templates/console/dashboard.html:15
+#, python-format
+msgid "%(n)s in 7 days"
+msgstr "%(n)s за 7 дней"
+
+#: templates/console/dashboard.html:15
+msgid "Downloads 24h"
+msgstr "Скачивания за 24 ч"
+
+#: templates/console/dashboard.html:16
+msgid "Denied 24h"
+msgstr "Отказы за 24 ч"
+
+#: templates/console/dashboard.html:16
+msgid "blocked downloads"
+msgstr "запрещённые скачивания"
+
+#: templates/console/dashboard.html:17
+msgid "Auth failures 24h"
+msgstr "Ошибки входа за 24 ч"
+
+#: templates/console/dashboard.html:17
+msgid "logins + API keys"
+msgstr "входы + API-ключи"
+
+#: templates/console/dashboard.html:18
+msgid "Blocked IPs"
+msgstr "Заблокированные IP"
+
+#: templates/console/dashboard.html:18
+msgid "manage"
+msgstr "управление"
+
+#: templates/console/dashboard.html:21
+#, python-format
+msgid "%(suspended)s suspended · %(tokens)s active API keys"
+msgstr "заблокировано: %(suspended)s · активных API-ключей: %(tokens)s"
+
+#: templates/console/dashboard.html:22
+#, python-format
+msgid "%(files)s files · %(versions)s versions"
+msgstr "файлов: %(files)s · версий: %(versions)s"
+
+#: templates/console/dashboard.html:26
+#, python-format
+msgid "Downloads — last 30 days (%(n)s)"
+msgstr "Скачивания — последние 30 дней (%(n)s)"
+
+#: templates/console/dashboard.html:3
+msgid "Admin dashboard"
+msgstr "Панель администратора"
+
+#: templates/console/dashboard.html:30
+msgid "today"
+msgstr "сегодня"
+
+#: templates/console/dashboard.html:34
+msgid "Top packages (7 days)"
+msgstr "Популярные пакеты (7 дней)"
+
+#: templates/console/dashboard.html:35
+msgid "Repo"
+msgstr "Репоз."
+
+#: templates/console/dashboard.html:36
+msgid "No longer hosted"
+msgstr "Больше не размещается"
+
+#: templates/console/dashboard.html:36
+msgid "deleted"
+msgstr "удалён"
+
+#: templates/console/dashboard.html:37
+msgid "No downloads."
+msgstr "Скачиваний нет."
+
+#: templates/console/dashboard.html:39
+msgid "Top client IPs (24 hours)"
+msgstr "Самые активные IP клиентов (24 часа)"
+
+#: templates/console/dashboard.html:42 templates/console/ip_blocks.html:21
+#: templates/console/traffic.html:57
+msgid "Block"
+msgstr "Заблокировать"
+
+#: templates/console/dashboard.html:42 templates/console/traffic.html:57
+#, python-format
+msgid "Block downloads from %(ip)s?"
+msgstr "Запретить скачивание с %(ip)s?"
+
+#: templates/console/dashboard.html:43
+msgid "No traffic."
+msgstr "Трафика нет."
+
+#: templates/console/dashboard.html:47
+msgid "Recent uploads"
+msgstr "Последние загрузки"
+
+#: templates/console/dashboard.html:48 templates/console/import.html:36
+msgid "By"
+msgstr "Кто"
+
+#: templates/console/dashboard.html:48 templates/console/import_folder.html:19
+#: templates/console/storage.html:15 templates/console/traffic.html:64
+#: templates/registry/package_detail.html:54 templates/registry/upload.html:34
+msgid "File"
+msgstr "Файл"
+
+#: templates/console/dashboard.html:48
+msgid "Kind"
+msgstr "Вид"
+
+#: templates/console/dashboard.html:5
+msgid "Traffic and usage at a glance."
+msgstr "Трафик и использование с первого взгляда."
+
+#: templates/console/dashboard.html:50 templates/core/home.html:77
+msgid "No uploads yet."
+msgstr "Загрузок пока нет."
+
+#: templates/console/dashboard.html:6 templates/console/packages.html:8
+msgid "ALL DOWNLOADS BLOCKED"
+msgstr "ВСЕ СКАЧИВАНИЯ ЗАПРЕЩЕНЫ"
+
+#: templates/console/dashboard.html:6
+msgid "Live traffic"
+msgstr "Трафик в реальном времени"
+
+#: templates/console/dashboard.html:6
+msgid "auto-block off"
+msgstr "автоблокировка выкл."
+
+#: templates/console/dashboard.html:6
+msgid "auto-block on"
+msgstr "автоблокировка вкл."
+
+#: templates/console/dashboard.html:9
+#, python-format
+msgid "%(n)s unacknowledged traffic alert."
+msgid_plural "%(n)s unacknowledged traffic alerts."
+msgstr[0] "%(n)s неподтверждённое предупреждение о трафике."
+msgstr[1] "%(n)s неподтверждённых предупреждения о трафике."
+msgstr[2] "%(n)s неподтверждённых предупреждений о трафике."
+
+#: templates/console/faq.html:15
+msgid "Order"
+msgstr "Порядок"
+
+#: templates/console/faq.html:15
+msgid "Question"
+msgstr "Вопрос"
+
+#: templates/console/faq.html:15 templates/console/import.html:36
+#: templates/console/import_folder.html:19
+#: templates/console/import_folder.html:36 templates/console/missing.html:24
+#: templates/console/packages.html:37 templates/console/tokens.html:8
+#: templates/console/tokens.html:12 templates/console/traffic.html:33
+#: templates/console/user_detail.html:53 templates/console/users.html:10
+#: templates/console/users.html:17 templates/registry/package_manage.html:11
+#: templates/tokens/token_list.html:16
+msgid "Status"
+msgstr "Статус"
+
+#: templates/console/faq.html:19
+msgid "hidden"
+msgstr "скрыт"
+
+#: templates/console/faq.html:23
+msgid "No questions. Use <em>Restore default questions</em> to add the standard set."
+msgstr "Вопросов нет. Используйте <em>Восстановить стандартные вопросы</em>, чтобы добавить стандартный набор."
+
+#: templates/console/faq.html:6
+#, python-format
+msgid "Questions shown on the <a href=\"%(url)s\">FAQ page</a>. Answers use Markdown; <code>{HUB}</code> becomes this hub's address."
+msgstr "Вопросы, показываемые на <a href=\"%(url)s\">странице FAQ</a>. Ответы пишутся в Markdown; <code>{HUB}</code> заменяется адресом этого хаба."
+
+#: templates/console/faq.html:8
+msgid "Adds back any default question that is missing; edited ones are kept"
+msgstr "Возвращает недостающие стандартные вопросы; изменённые сохраняются"
+
+#: templates/console/faq.html:8
+msgid "Restore default questions"
+msgstr "Восстановить стандартные вопросы"
+
+#: templates/console/faq.html:9 templates/console/faq_edit.html:3
+#: templates/console/faq_edit.html:5
+msgid "New question"
+msgstr "Новый вопрос"
+
+#: templates/console/faq_edit.html:3 templates/console/faq_edit.html:5
+msgid "Edit question"
+msgstr "Изменить вопрос"
+
+#: templates/console/faq_edit.html:6
+msgid "Delete this question?"
+msgstr "Удалить этот вопрос?"
+
+#: templates/console/faq_edit.html:7
+msgid "This is one of the default questions. It is stored in English and shown in the site language. Once you change it, it is shown exactly as you write it."
+msgstr "Это один из стандартных вопросов. Он хранится на английском и показывается на языке сайта. Как только вы его измените, он будет показываться в точности так, как вы его написали."
+
+#: templates/console/import.html:10
+msgid "Upload files"
+msgstr "Загрузить файлы"
+
+#: templates/console/import.html:12
+#, python-format
+msgid "Python repositories: %(py)s. npm repositories: %(node)s. A .tar.gz is checked to see whether it is a Python sdist or an npm tarball. Choose as many files as you like: large uploads are sent in batches. Files already present are skipped."
+msgstr "Репозитории Python: %(py)s. Репозитории npm: %(node)s. Для .tar.gz проверяется, является ли он sdist Python или tarball npm. Выбирайте сколько угодно файлов: большие загрузки отправляются партиями. Уже имеющиеся файлы пропускаются."
+
+#: templates/console/import.html:13 templates/registry/upload.html:13
+msgid "Or installed npm packages"
+msgstr "Или установленные пакеты npm"
+
+#: templates/console/import.html:15
+msgid "Choose a <code>node_modules</code> folder (or a folder of unpacked package folders). Each package in it, including nested and scoped ones, is packed like <code>npm pack</code> in your browser and uploaded as a tarball. Choose an npm repository above."
+msgstr "Выберите папку <code>node_modules</code> (или папку с распакованными папками пакетов). Каждый пакет в ней, включая вложенные и пакеты с областью, упаковывается в браузере как <code>npm pack</code> и загружается как tarball. Выберите выше репозиторий npm."
+
+#: templates/console/import.html:16
+msgid "Upload &amp; import"
+msgstr "Загрузить и импортировать"
+
+#: templates/console/import.html:18
+msgid "Uploading…"
+msgstr "Загрузка…"
+
+#: templates/console/import.html:24
+msgid "Offline import tool"
+msgstr "Инструмент офлайн-импорта"
+
+#: templates/console/import.html:25
+msgid "Use <code>tools/hub-import/hub_import.py</code> (no dependencies) on a machine that has internet access to download packages with their dependencies, carry the folder to this network, and push it:"
+msgstr "Используйте <code>tools/hub-import/hub_import.py</code> (без зависимостей) на машине с доступом в интернет, чтобы скачать пакеты вместе с зависимостями, перенесите папку в эту сеть и отправьте её:"
+
+#: templates/console/import.html:26
+msgid "outside, with internet access"
+msgstr "снаружи, с доступом в интернет"
+
+#: templates/console/import.html:30
+msgid "inside, next to the hub"
+msgstr "внутри, рядом с хабом"
+
+#: templates/console/import.html:31
+msgid "ADMIN API KEY"
+msgstr "API-КЛЮЧ АДМИНИСТРАТОРА"
+
+#: templates/console/import.html:32
+#, python-format
+msgid "Or copy the bundle onto the server and import it from disk, without uploading: <a href=\"%(url)s\">Import folder</a>, or"
+msgstr "Или скопируйте набор на сервер и импортируйте его с диска без загрузки: <a href=\"%(url)s\">Импорт из папки</a> или"
+
+#: templates/console/import.html:35
+msgid "Recent import jobs"
+msgstr "Последние задания импорта"
+
+#: templates/console/import.html:36 templates/console/import_folder.html:36
+#: templates/console/import_job.html:21
+msgid "Failed"
+msgstr "С ошибками"
+
+#: templates/console/import.html:36 templates/console/import_folder.html:36
+#: templates/console/import_job.html:19
+msgid "Imported"
+msgstr "Импортировано"
+
+#: templates/console/import.html:36 templates/console/import_folder.html:36
+#: templates/console/import_job.html:20
+msgid "Skipped"
+msgstr "Пропущено"
+
+#: templates/console/import.html:36 templates/registry/package_detail.html:91
+msgid "Source"
+msgstr "Источник"
+
+#: templates/console/import.html:36 templates/console/import_folder.html:36
+msgid "Started"
+msgstr "Начато"
+
+#: templates/console/import.html:40
+msgid "No imports yet."
+msgstr "Импортов пока нет."
+
+#: templates/console/import.html:6
+msgid "This hub is offline: it never downloads from pypi.org or npmjs.com. Packages are imported as files."
+msgstr "Этот хаб работает офлайн: он никогда не скачивает с pypi.org или npmjs.com. Пакеты импортируются как файлы."
+
+#: templates/console/import.html:7
+msgid "Import from server folder"
+msgstr "Импорт из папки на сервере"
+
+#: templates/console/import_folder.html:11
+msgid "This folder does not exist yet. Create it and copy package files into it, or set <code>HUB_IMPORT_DIR</code> to another folder and restart the hub."
+msgstr "Эта папка ещё не существует. Создайте её и скопируйте в неё файлы пакетов или укажите в <code>HUB_IMPORT_DIR</code> другую папку и перезапустите хаб."
+
+#: templates/console/import_folder.html:12
+#, python-format
+msgid "Sub-folders are scanned. Python files (%(py)s) go to the Python repository, npm tarballs (%(node)s) to the npm repository. <code>.tar.gz</code> and <code>.tgz</code> archives are opened to tell a Python sdist (PKG-INFO / setup.py / pyproject.toml) from an npm tarball (package.json). Installed npm packages (a <code>node_modules</code> folder or unpacked package folders with a <code>package.json</code>) are packed like <code>npm pack</code> and go to the npm repository; these folders are always left in place. The <code>_imported</code> sub-folder (where imported files are moved) is ignored."
+msgstr "Подпапки тоже просматриваются. Файлы Python (%(py)s) идут в репозиторий Python, tarball npm (%(node)s) — в репозиторий npm. Архивы <code>.tar.gz</code> и <code>.tgz</code> открываются, чтобы отличить sdist Python (PKG-INFO / setup.py / pyproject.toml) от tarball npm (package.json). Установленные пакеты npm (папка <code>node_modules</code> или распакованные папки пакетов с <code>package.json</code>) упаковываются как <code>npm pack</code> и идут в репозиторий npm; эти папки всегда остаются на месте. Подпапка <code>_imported</code> (куда перемещаются импортированные файлы) не учитывается."
+
+#: templates/console/import_folder.html:17
+#, python-format
+msgid "%(n)s item waiting"
+msgid_plural "%(n)s items waiting"
+msgstr[0] "%(n)s элемент ожидает"
+msgstr[1] "%(n)s элемента ожидают"
+msgstr[2] "%(n)s элементов ожидают"
+
+#: templates/console/import_folder.html:17
+#, python-format
+msgid "%(n)s new"
+msgstr "новых: %(n)s"
+
+#: templates/console/import_folder.html:17
+msgid "(list truncated; “Import all” still imports everything)"
+msgstr "(список сокращён; «Импортировать всё» всё равно импортирует всё)"
+
+#: templates/console/import_folder.html:19 templates/console/packages.html:37
+#: templates/console/storage.html:7 templates/console/storage.html:9
+#: templates/console/storage.html:13 templates/console/storage.html:15
+#: templates/registry/package_detail.html:54
+msgid "Size"
+msgstr "Размер"
+
+#: templates/console/import_folder.html:19 templates/console/storage.html:9
+#: templates/core/docs.html:175 templates/registry/package_detail.html:54
+#: templates/registry/package_detail.html:68
+msgid "Type"
+msgstr "Тип"
+
+#: templates/console/import_folder.html:22
+#, python-format
+msgid "stored as %(name)s"
+msgstr "сохраняется как %(name)s"
+
+#: templates/console/import_folder.html:23
+msgid "installed folder"
+msgstr "установленная папка"
+
+#: templates/console/import_folder.html:26
+msgid "already present"
+msgstr "уже есть"
+
+#: templates/console/import_folder.html:26 templates/forum/_topic_row.html:8
+#: templates/forum/index.html:24
+msgid "new"
+msgstr "новый"
+
+#: templates/console/import_folder.html:26
+msgid "unreadable"
+msgstr "не читается"
+
+#: templates/console/import_folder.html:27
+msgid "No package files in the import folder."
+msgstr "В папке импорта нет файлов пакетов."
+
+#: templates/console/import_folder.html:30
+msgid "Import selected"
+msgstr "Импортировать выбранные"
+
+#: templates/console/import_folder.html:31
+msgid "Import all"
+msgstr "Импортировать всё"
+
+#: templates/console/import_folder.html:35
+msgid "Recent folder imports"
+msgstr "Последние импорты из папки"
+
+#: templates/console/import_folder.html:39
+msgid "progress"
+msgstr "ход"
+
+#: templates/console/import_folder.html:40
+msgid "No folder imports yet."
+msgstr "Импортов из папки пока нет."
+
+#: templates/console/import_folder.html:6
+msgid "Import package files that are already on this server, straight from disk, with no upload. Copy files (for example a <code>hub_import.py fetch</code> bundle) into the folder below, then import them here."
+msgstr "Импорт файлов пакетов, которые уже лежат на этом сервере, прямо с диска, без загрузки. Скопируйте файлы (например, набор <code>hub_import.py fetch</code>) в папку ниже, затем импортируйте их здесь."
+
+#: templates/console/import_folder.html:7
+msgid "Rescan"
+msgstr "Обновить"
+
+#: templates/console/import_folder.html:9
+msgid "Folder"
+msgstr "Папка"
+
+#: templates/console/import_job.html:11
+msgid "Finished"
+msgstr "Завершено"
+
+#: templates/console/import_job.html:11
+msgid "Importing…"
+msgstr "Импорт…"
+
+#: templates/console/import_job.html:11 static/js/hub.js:280
+msgid "No progress for 10 minutes"
+msgstr "Нет прогресса 10 минут"
+
+#: templates/console/import_job.html:12
+msgid "items"
+msgstr "элементов"
+
+#: templates/console/import_job.html:15 static/js/hub.js:284
+msgid "Starting…"
+msgstr "Запуск…"
+
+#: templates/console/import_job.html:15 static/js/hub.js:281
+msgid "The server may have been restarted during the import. Files that were not reached can be imported again."
+msgstr "Возможно, сервер был перезапущен во время импорта. Файлы, до которых не дошла очередь, можно импортировать снова."
+
+#: templates/console/import_job.html:15
+#, python-format
+msgid "Working on %(item)s"
+msgstr "Обрабатывается %(item)s"
+
+#: templates/console/import_job.html:23 static/js/hub.js:297
+msgid "(empty)"
+msgstr "(пусто)"
+
+#: templates/console/import_job.html:23
+msgid "Log"
+msgstr "Журнал"
+
+#: templates/console/import_job.html:24
+msgid "Request"
+msgstr "Запрос"
+
+#: templates/console/import_job.html:3 templates/console/import_job.html:6
+#, python-format
+msgid "Import job #%(id)s"
+msgstr "Задание импорта №%(id)s"
+
+#: templates/console/import_job.html:6
+msgid "Import"
+msgstr "Импорт"
+
+#: templates/console/import_job.html:7 templates/console/user_detail.html:57
+#: templates/console/user_detail.html:75
+#, python-format
+msgid "by %(user)s"
+msgstr "пользователь %(user)s"
+
+#: templates/console/ip_blocks.html:10 templates/console/user_detail.html:53
+msgid "Created"
+msgstr "Создан"
+
+#: templates/console/ip_blocks.html:10 templates/console/tokens.html:12
+#: templates/console/user_detail.html:53 templates/tokens/token_list.html:16
+msgid "Expires"
+msgstr "Истекает"
+
+#: templates/console/ip_blocks.html:10
+msgid "Network"
+msgstr "Сеть"
+
+#: templates/console/ip_blocks.html:10 templates/console/traffic.html:33
+msgid "Reason"
+msgstr "Причина"
+
+#: templates/console/ip_blocks.html:12
+msgid "downloads"
+msgstr "скачивание"
+
+#: templates/console/ip_blocks.html:12
+msgid "entire site"
+msgstr "весь сайт"
+
+#: templates/console/ip_blocks.html:13
+msgid "auto"
+msgstr "авто"
+
+#: templates/console/ip_blocks.html:14
+msgid "system"
+msgstr "система"
+
+#: templates/console/ip_blocks.html:15 templates/console/tokens.html:16
+#: templates/console/user_detail.html:56 templates/tokens/token_list.html:21
+msgid "expired"
+msgstr "истёк"
+
+#: templates/console/ip_blocks.html:15 templates/console/tokens.html:17
+#: templates/console/tokens.html:18 templates/console/user_detail.html:7
+#: templates/console/user_detail.html:14 templates/console/user_detail.html:58
+#: templates/console/user_detail.html:60 templates/console/users.html:23
+#: templates/tokens/token_list.html:24 templates/tokens/token_list.html:22
+msgid "never"
+msgstr "никогда"
+
+#: templates/console/ip_blocks.html:16
+#: templates/console/repository_edit.html:14 templates/forum/_post.html:14
+#: templates/registry/package_manage.html:59
+msgid "Remove"
+msgstr "Удалить"
+
+#: templates/console/ip_blocks.html:17
+msgid "No blocks."
+msgstr "Блокировок нет."
+
+#: templates/console/ip_blocks.html:21
+msgid "Add block"
+msgstr "Добавить блокировку"
+
+#: templates/console/ip_blocks.html:5
+msgid "Block single addresses or CIDR ranges from downloading — or from the whole site."
+msgstr "Блокируйте отдельные адреса или диапазоны CIDR — для скачивания или для всего сайта."
+
+#: templates/console/ip_blocks.html:8 templates/console/tokens.html:8
+msgid "Active"
+msgstr "Действующие"
+
+#: templates/console/ip_blocks.html:8
+msgid "All (incl. expired)"
+msgstr "Все (включая истёкшие)"
+
+#: templates/console/missing.html:11
+msgid "Check"
+msgstr "Проверять"
+
+#: templates/console/missing.html:11
+msgid "Every hosted version"
+msgstr "Каждую размещённую версию"
+
+#: templates/console/missing.html:11
+msgid "Latest version of each package"
+msgstr "Последнюю версию каждого пакета"
+
+#: templates/console/missing.html:12
+msgid "Optional dependencies / extras"
+msgstr "Необязательные зависимости / extras"
+
+#: templates/console/missing.html:13
+msgid "Peer dependencies (npm)"
+msgstr "Peer-зависимости (npm)"
+
+#: templates/console/missing.html:14 templates/console/user_downloads.html:17
+msgid "Show"
+msgstr "Показать"
+
+#: templates/console/missing.html:18
+#, python-format
+msgid "%(n)s of all missing only under a condition (Python version, OS)"
+msgstr "%(n)s из всех отсутствуют только при условии (версия Python, ОС)"
+
+#: templates/console/missing.html:18
+msgid "Not hosted"
+msgstr "Не размещается"
+
+#: templates/console/missing.html:18
+msgid "no package of that name"
+msgstr "нет пакета с таким именем"
+
+#: templates/console/missing.html:19
+msgid "No matching version"
+msgstr "Нет подходящей версии"
+
+#: templates/console/missing.html:19
+msgid "hosted, but the version range doesn't fit"
+msgstr "размещается, но диапазон версий не подходит"
+
+#: templates/console/missing.html:20
+msgid "Requested, not hosted"
+msgstr "Запрошены, не размещаются"
+
+#: templates/console/missing.html:20
+msgid "asked for by pip / npm"
+msgstr "запрошены pip / npm"
+
+#: templates/console/missing.html:23
+msgid "Missing packages"
+msgstr "Отсутствующие пакеты"
+
+#: templates/console/missing.html:24
+msgid "Needed by"
+msgstr "Нужен для"
+
+#: templates/console/missing.html:24
+msgid "Required"
+msgstr "Требуется"
+
+#: templates/console/missing.html:26 templates/console/missing.html:56
+msgid "platform build"
+msgstr "сборка для платформы"
+
+#: templates/console/missing.html:28
+msgid "hosted:"
+msgstr "размещено:"
+
+#: templates/console/missing.html:28
+msgid "no matching version"
+msgstr "нет подходящей версии"
+
+#: templates/console/missing.html:28
+msgid "not hosted"
+msgstr "не размещается"
+
+#: templates/console/missing.html:28
+#, python-format
+msgid "only when %(condition)s"
+msgstr "только когда %(condition)s"
+
+#: templates/console/missing.html:29
+msgid "any"
+msgstr "любая"
+
+#: templates/console/missing.html:30 templates/console/missing.html:60
+#, python-format
+msgid "and %(n)s more"
+msgstr "и ещё %(n)s"
+
+#: templates/console/missing.html:31
+msgid "Nothing missing: every checked dependency is hosted in a fitting version."
+msgstr "Ничего не отсутствует: каждая проверенная зависимость размещена в подходящей версии."
+
+#: templates/console/missing.html:34
+msgid "Fetch them"
+msgstr "Как получить"
+
+#: templates/console/missing.html:34
+msgid "Plain text"
+msgstr "Обычный текст"
+
+#: templates/console/missing.html:35
+#, python-format
+msgid "On a machine with internet access, download the missing packages with the <a href=\"%(url)s\">offline import tool</a> (<code>--deps</code> also brings their own dependencies), then import the <code>bundle</code> folder here."
+msgstr "На машине с доступом в интернет скачайте отсутствующие пакеты с помощью <a href=\"%(url)s\">инструмента офлайн-импорта</a> (<code>--deps</code> скачивает и их зависимости), затем импортируйте здесь папку <code>bundle</code>."
+
+#: templates/console/missing.html:37 templates/console/user_detail.html:18
+#: templates/registry/package_detail.html:36
+#: templates/tokens/token_list.html:10
+msgid "Copy"
+msgstr "Копировать"
+
+#: templates/console/missing.html:39
+msgid "Platform builds"
+msgstr "Сборки для платформ"
+
+#: templates/console/missing.html:40
+msgid "npm packages that ship native code as one optional package per operating system and processor. npm installs only the build for the computer it runs on and skips it without an error when the hub doesn't have it, so the package then fails at run time."
+msgstr "Пакеты npm, которые поставляют нативный код в виде отдельного необязательного пакета для каждой операционной системы и процессора. npm устанавливает только сборку для компьютера, на котором работает, и молча пропускает её, если на хабе её нет, — тогда пакет падает при выполнении."
+
+#: templates/console/missing.html:42
+msgid "Other"
+msgstr "Другие"
+
+#: templates/console/missing.html:45 templates/console/missing.html:49
+msgid "hosted"
+msgstr "размещено"
+
+#: templates/console/missing.html:45 templates/console/missing.html:49
+msgid "missing"
+msgstr "отсутствует"
+
+#: templates/console/missing.html:49
+msgid "Tick <em>Optional dependencies</em> above to list the missing builds with their fetch commands."
+msgstr "Отметьте выше <em>Необязательные зависимости</em>, чтобы увидеть отсутствующие сборки с командами для получения."
+
+#: templates/console/missing.html:49
+msgid "no such build."
+msgstr "такой сборки нет."
+
+#: templates/console/missing.html:51
+msgid "Requested but not hosted"
+msgstr "Запрошены, но не размещаются"
+
+#: templates/console/missing.html:52
+msgid "Clear list"
+msgstr "Очистить список"
+
+#: templates/console/missing.html:52
+msgid "Clear the list of requested packages?"
+msgstr "Очистить список запрошенных пакетов?"
+
+#: templates/console/missing.html:53
+msgid "Packages that pip or npm asked this hub for and didn't find. npm also asks for every optional dependency, including builds for other platforms. A name leaves this list once the package is imported."
+msgstr "Пакеты, которые pip или npm запрашивали у этого хаба и не нашли. npm также запрашивает каждую необязательную зависимость, включая сборки для других платформ. Имя исчезает из этого списка, как только пакет импортирован."
+
+#: templates/console/missing.html:55
+msgid "Last asked"
+msgstr "Последний запрос"
+
+#: templates/console/missing.html:55
+msgid "Last client"
+msgstr "Последний клиент"
+
+#: templates/console/missing.html:55
+msgid "Requests"
+msgstr "Запросы"
+
+#: templates/console/missing.html:59
+msgid "No requests for missing packages recorded."
+msgstr "Запросов отсутствующих пакетов не зафиксировано."
+
+#: templates/console/missing.html:6
+msgid "What hosted packages need but this hub can't provide. pip and npm can't install a package whose dependencies are missing; npm silently skips missing optional ones (such as native builds for other platforms)."
+msgstr "Что нужно размещённым пакетам, но этот хаб не может предоставить. pip и npm не могут установить пакет с отсутствующими зависимостями; npm молча пропускает отсутствующие необязательные (например, нативные сборки для других платформ)."
+
+#: templates/console/packages.html:10
+msgid "Allow all downloads"
+msgstr "Разрешить все скачивания"
+
+#: templates/console/packages.html:11
+msgid "Block ALL package downloads for everyone?"
+msgstr "Запретить ВСЕ скачивания пакетов для всех?"
+
+#: templates/console/packages.html:11
+msgid "Block all downloads"
+msgstr "Запретить все скачивания"
+
+#: templates/console/packages.html:16 templates/console/tokens.html:7
+#: templates/console/users.html:9 templates/core/home.html:10
+#: templates/forum/category.html:8 templates/registry/package_list.html:11
+msgid "Search"
+msgstr "Поиск"
+
+#: templates/console/packages.html:18
+msgid "Owner / uploader"
+msgstr "Владелец / загрузивший"
+
+#: templates/console/packages.html:19
+msgid "Approval"
+msgstr "Одобрение"
+
+#: templates/console/packages.html:19
+msgid "Has pending uploads"
+msgstr "Есть ожидающие загрузки"
+
+#: templates/console/packages.html:20
+msgid "Allowed"
+msgstr "Разрешено"
+
+#: templates/console/packages.html:20
+msgid "Blocked"
+msgstr "Запрещено"
+
+#: templates/console/packages.html:28
+#, python-format
+msgid "All %(total)s matching the filter"
+msgstr "Все %(total)s, подходящие под фильтр"
+
+#: templates/console/packages.html:28
+msgid "Selected packages"
+msgstr "Выбранные пакеты"
+
+#: templates/console/packages.html:29
+msgid "Reason (shown to users)"
+msgstr "Причина (видна пользователям)"
+
+#: templates/console/packages.html:30 templates/console/user_detail.html:36
+msgid "Block downloads"
+msgstr "Запретить скачивание"
+
+#: templates/console/packages.html:31 templates/console/user_detail.html:36
+msgid "Allow downloads"
+msgstr "Разрешить скачивание"
+
+#: templates/console/packages.html:33
+msgid "Permanently delete the chosen packages and all their files?"
+msgstr "Безвозвратно удалить выбранные пакеты и все их файлы?"
+
+#: templates/console/packages.html:37
+msgid "Owners"
+msgstr "Владельцы"
+
+#: templates/console/packages.html:37 templates/core/home.html:17
+#: templates/registry/package_detail.html:102
+msgid "Versions"
+msgstr "Версии"
+
+#: templates/console/packages.html:41 templates/console/user_detail.html:6
+#: templates/console/users.html:21 templates/forum/base_forum.html:19
+msgid "admin"
+msgstr "админ"
+
+#: templates/console/packages.html:45
+msgid "No packages."
+msgstr "Пакетов нет."
+
+#: templates/console/packages.html:5
+#, python-format
+msgid "Control every package, including those uploaded by users: block downloads, delete, or open a package to manage its versions, maintainers and name. Uploads waiting for approval are on the <a href=\"%(url)s\">Approvals</a> page."
+msgstr "Управление каждым пакетом, включая загруженные пользователями: запрет скачивания, удаление или переход к пакету для управления его версиями, сопровождающими и именем. Загрузки, ожидающие одобрения, находятся на странице <a href=\"%(url)s\">Одобрения</a>."
+
+#: templates/console/packages.html:8
+#, python-format
+msgid "%(n)s package individually blocked"
+msgid_plural "%(n)s packages individually blocked"
+msgstr[0] "%(n)s пакет заблокирован отдельно"
+msgstr[1] "%(n)s пакета заблокированы отдельно"
+msgstr[2] "%(n)s пакетов заблокированы отдельно"
+
+#: templates/console/packages.html:8
+msgid "Currently:"
+msgstr "Сейчас:"
+
+#: templates/console/packages.html:8
+msgid "Global download switch"
+msgstr "Глобальный переключатель скачивания"
+
+#: templates/console/repositories.html:11
+msgid "public"
+msgstr "публичный"
+
+#: templates/console/repositories.html:12
+msgid "downloads off"
+msgstr "скачивание выкл."
+
+#: templates/console/repositories.html:12
+msgid "uploads off"
+msgstr "загрузки выкл."
+
+#: templates/console/repositories.html:15
+msgid "MB"
+msgstr "МБ"
+
+#: templates/console/repositories.html:5
+msgid "Each repository is a separate pip index or npm registry with its own permissions."
+msgstr "Каждый репозиторий — отдельный индекс pip или реестр npm со своими правами."
+
+#: templates/console/repositories.html:5
+#: templates/console/repository_edit.html:3
+#: templates/console/repository_edit.html:5
+msgid "New repository"
+msgstr "Новый репозиторий"
+
+#: templates/console/repositories.html:7
+msgid "Access"
+msgstr "Доступ"
+
+#: templates/console/repositories.html:7 templates/core/docs.html:175
+#: templates/registry/package_detail.html:86
+#: templates/registry/package_list.html:12
+msgid "Ecosystem"
+msgstr "Экосистема"
+
+#: templates/console/repositories.html:7
+msgid "Registry URL"
+msgstr "URL реестра"
+
+#: templates/console/repository_edit.html:11
+msgid "Members &amp; permissions"
+msgstr "Участники и права"
+
+#: templates/console/repository_edit.html:12
+msgid "<strong>Read</strong>: may install from a private repository. <strong>Write</strong>: may publish new packages when open publishing is off. <strong>Admin</strong>: may manage every package in the repository."
+msgstr "<strong>Чтение</strong>: может устанавливать из частного репозитория. <strong>Запись</strong>: может публиковать новые пакеты, когда открытая публикация выключена. <strong>Админ</strong>: может управлять каждым пакетом в репозитории."
+
+#: templates/console/repository_edit.html:15
+msgid "No members."
+msgstr "Участников нет."
+
+#: templates/console/repository_edit.html:17
+msgid "Add / update member"
+msgstr "Добавить / изменить участника"
+
+#: templates/console/repository_edit.html:19
+msgid "Delete repository"
+msgstr "Удалить репозиторий"
+
+#: templates/console/repository_edit.html:19
+msgid "Only empty repositories can be deleted."
+msgstr "Удалить можно только пустые репозитории."
+
+#: templates/console/repository_edit.html:20
+#, python-format
+msgid "Delete repository %(slug)s?"
+msgstr "Удалить репозиторий %(slug)s?"
+
+#: templates/console/settings.html:5
+msgid "Changes apply within ~30 seconds and are recorded in the audit log."
+msgstr "Изменения применяются примерно через 30 секунд и записываются в журнал аудита."
+
+#: templates/console/settings.html:5
+msgid "Site settings"
+msgstr "Настройки сайта"
+
+#: templates/console/settings.html:6
+msgid "Save settings"
+msgstr "Сохранить настройки"
+
+#: templates/console/storage.html:13
+msgid "Largest packages"
+msgstr "Самые большие пакеты"
+
+#: templates/console/storage.html:15
+msgid "Largest files"
+msgstr "Самые большие файлы"
+
+#: templates/console/storage.html:5
+#, python-format
+msgid "%(size)s in %(files)s files."
+msgstr "%(size)s, файлов: %(files)s."
+
+#: templates/console/storage.html:7
+msgid "By repository"
+msgstr "По репозиториям"
+
+#: templates/console/storage.html:8 templates/console/storage.html:10
+#: templates/console/storage.html:14 templates/console/storage.html:16
+msgid "Empty."
+msgstr "Пусто."
+
+#: templates/console/storage.html:9
+msgid "By file type"
+msgstr "По типам файлов"
+
+#: templates/console/tokens.html:12 templates/console/user_detail.html:53
+#: templates/tokens/token_list.html:16
+msgid "Last used"
+msgstr "Последнее использование"
+
+#: templates/console/tokens.html:12
+msgid "Uses"
+msgstr "Использований"
+
+#: templates/console/tokens.html:14 templates/tokens/token_list.html:19
+#, python-format
+msgid "issued by %(user)s"
+msgstr "выдан пользователем %(user)s"
+
+#: templates/console/tokens.html:15 templates/console/user_detail.html:55
+msgid "all"
+msgstr "все"
+
+#: templates/console/tokens.html:16 templates/console/user_detail.html:56
+#: templates/console/users.html:20 templates/tokens/token_list.html:21
+msgid "active"
+msgstr "активные"
+
+#: templates/console/tokens.html:16 templates/console/user_detail.html:56
+#: templates/tokens/token_list.html:21
+msgid "revoked"
+msgstr "отозванные"
+
+#: templates/console/tokens.html:19 templates/console/user_detail.html:61
+#: templates/tokens/token_list.html:25
+msgid "Revoke"
+msgstr "Отозвать"
+
+#: templates/console/tokens.html:19
+msgid "Revoke this API key?"
+msgstr "Отозвать этот API-ключ?"
+
+#: templates/console/tokens.html:20 templates/console/user_detail.html:62
+msgid "No API keys."
+msgstr "API-ключей нет."
+
+#: templates/console/tokens.html:5
+#, python-format
+msgid "All API keys across users. Issue new keys from a <a href=\"%(url)s\">user's page</a>."
+msgstr "Все API-ключи всех пользователей. Новые ключи выдаются на <a href=\"%(url)s\">странице пользователя</a>."
+
+#: templates/console/tokens.html:7
+msgid "user, key name or prefix"
+msgstr "пользователь, имя ключа или префикс"
+
+#: templates/console/tokens.html:8
+msgid "Expired"
+msgstr "Истёк"
+
+#: templates/console/tokens.html:8
+msgid "Revoked"
+msgstr "Отозван"
+
+#: templates/console/traffic.html:10
+#, python-format
+msgid "Thresholds: <strong>%(downloads)s</strong> downloads or <strong>%(packages)s</strong> distinct packages per IP within <strong>%(minutes)s min</strong>."
+msgstr "Пороги: <strong>%(downloads)s</strong> скачиваний или <strong>%(packages)s</strong> разных пакетов с одного IP за <strong>%(minutes)s мин</strong>."
+
+#: templates/console/traffic.html:11
+msgid "Auto-block is <strong>OFF</strong>."
+msgstr "Автоблокировка <strong>ВЫКЛЮЧЕНА</strong>."
+
+#: templates/console/traffic.html:11
+#, python-format
+msgid "Auto-block is <strong>ON (%(hours)sh)</strong>."
+msgstr "Автоблокировка <strong>ВКЛЮЧЕНА (%(hours)s ч)</strong>."
+
+#: templates/console/traffic.html:11
+msgid "Change"
+msgstr "Изменить"
+
+#: templates/console/traffic.html:15
+msgid "Live (last hour)"
+msgstr "В реальном времени (последний час)"
+
+#: templates/console/traffic.html:15
+msgid "updated"
+msgstr "обновлено"
+
+#: templates/console/traffic.html:17
+msgid "Last minute"
+msgstr "Последняя минута"
+
+#: templates/console/traffic.html:19
+msgid "Open alerts"
+msgstr "Открытые предупреждения"
+
+#: templates/console/traffic.html:21
+msgid "1h"
+msgstr "1 ч"
+
+#: templates/console/traffic.html:21
+msgid "Pkgs"
+msgstr "Пакеты"
+
+#: templates/console/traffic.html:21
+msgid "Window"
+msgstr "Окно"
+
+#: templates/console/traffic.html:24
+msgid "Downloads per minute (last 60 min)"
+msgstr "Скачивания в минуту (последние 60 мин)"
+
+#: templates/console/traffic.html:26
+msgid "now"
+msgstr "сейчас"
+
+#: templates/console/traffic.html:3 templates/console/traffic.html:5
+msgid "Traffic monitor"
+msgstr "Монитор трафика"
+
+#: templates/console/traffic.html:31
+msgid "Acknowledge all"
+msgstr "Подтвердить все"
+
+#: templates/console/traffic.html:31
+msgid "Alerts"
+msgstr "Предупреждения"
+
+#: templates/console/traffic.html:33 templates/console/traffic.html:49
+#: templates/registry/package_manage.html:11
+msgid "Actions"
+msgstr "Действия"
+
+#: templates/console/traffic.html:36 templates/console/traffic.html:53
+msgid "anonymous"
+msgstr "аноним"
+
+#: templates/console/traffic.html:37
+#, python-format
+msgid "limit %(threshold)s / %(minutes)s min"
+msgstr "предел %(threshold)s / %(minutes)s мин"
+
+#: templates/console/traffic.html:38
+msgid "ack"
+msgstr "подтверждено"
+
+#: templates/console/traffic.html:38
+msgid "open"
+msgstr "открыто"
+
+#: templates/console/traffic.html:40
+msgid "Ack"
+msgstr "Подтвердить"
+
+#: templates/console/traffic.html:41
+msgid "Block 24h"
+msgstr "Блок на 24 ч"
+
+#: templates/console/traffic.html:41
+#, python-format
+msgid "Block downloads from %(ip)s for 24 hours?"
+msgstr "Запретить скачивание с %(ip)s на 24 часа?"
+
+#: templates/console/traffic.html:44
+msgid "No alerts."
+msgstr "Предупреждений нет."
+
+#: templates/console/traffic.html:48
+#, python-format
+msgid "Clients — last %(n)s hour"
+msgid_plural "Clients — last %(n)s hours"
+msgstr[0] "Клиенты — последний %(n)s час"
+msgstr[1] "Клиенты — последние %(n)s часа"
+msgstr[2] "Клиенты — последние %(n)s часов"
+
+#: templates/console/traffic.html:49
+msgid "Denied"
+msgstr "Отказано"
+
+#: templates/console/traffic.html:49
+msgid "Distinct pkgs"
+msgstr "Разных пакетов"
+
+#: templates/console/traffic.html:49
+msgid "In window"
+msgstr "В окне"
+
+#: templates/console/traffic.html:49
+msgid "Last seen"
+msgstr "Последний раз"
+
+#: templates/console/traffic.html:5
+msgid "Downloads per client IP. Rows turn <span class=\"badge warn\">amber</span> above 50%% of the alert threshold and <span class=\"badge danger\">red</span> when blocked."
+msgstr "Скачивания по IP клиентов. Строки становятся <span class=\"badge warn\">жёлтыми</span> выше 50%% порога предупреждения и <span class=\"badge danger\">красными</span> при блокировке."
+
+#: templates/console/traffic.html:56
+msgid "Unblock"
+msgstr "Разблокировать"
+
+#: templates/console/traffic.html:58
+msgid "Custom…"
+msgstr "Другой…"
+
+#: templates/console/traffic.html:60
+msgid "No downloads in this period."
+msgstr "За этот период скачиваний нет."
+
+#: templates/console/traffic.html:63
+msgid "Latest downloads"
+msgstr "Последние скачивания"
+
+#: templates/console/traffic.html:7
+msgid "Last 6 hours"
+msgstr "Последние 6 часов"
+
+#: templates/console/traffic.html:7 templates/console/traffic.html:18
+msgid "Last hour"
+msgstr "Последний час"
+
+#: templates/console/traffic.html:8
+msgid "Last 24 hours"
+msgstr "Последние 24 часа"
+
+#: templates/console/user_detail.html:11
+msgid "Downloads today"
+msgstr "Скачиваний сегодня"
+
+#: templates/console/user_detail.html:12
+msgid "Downloads, 30 days"
+msgstr "Скачиваний за 30 дней"
+
+#: templates/console/user_detail.html:13
+#, python-format
+msgid "%(n)s with an API key"
+msgstr "с API-ключом: %(n)s"
+
+#: templates/console/user_detail.html:13
+msgid "Downloads, all time"
+msgstr "Скачиваний за всё время"
+
+#: templates/console/user_detail.html:14
+msgid "All users"
+msgstr "Все пользователи"
+
+#: templates/console/user_detail.html:14
+#: templates/console/user_downloads.html:20
+msgid "Last download"
+msgstr "Последнее скачивание"
+
+#: templates/console/user_detail.html:17
+#, python-format
+msgid "API key “%(name)s” issued to %(user)s."
+msgstr "API-ключ «%(name)s» выдан пользователю %(user)s."
+
+#: templates/console/user_detail.html:17
+msgid "Copy it and hand it over securely — it will not be shown again."
+msgstr "Скопируйте его и передайте безопасным способом — больше он показан не будет."
+
+#: templates/console/user_detail.html:20
+#, python-format
+msgid "Suspended %(when)s"
+msgstr "Заблокирован %(when)s"
+
+#: templates/console/user_detail.html:24
+msgid "Account actions"
+msgstr "Действия с учётной записью"
+
+#: templates/console/user_detail.html:26
+msgid "Reinstate account"
+msgstr "Восстановить учётную запись"
+
+#: templates/console/user_detail.html:28
+#, python-format
+msgid "Suspend %(user)s?"
+msgstr "Заблокировать %(user)s?"
+
+#: templates/console/user_detail.html:29
+msgid "Suspension reason"
+msgstr "Причина блокировки"
+
+#: templates/console/user_detail.html:29
+msgid "shown to the user"
+msgstr "видна пользователю"
+
+#: templates/console/user_detail.html:30
+msgid "Also revoke all API keys"
+msgstr "Также отозвать все API-ключи"
+
+#: templates/console/user_detail.html:31
+msgid "Suspend account"
+msgstr "Заблокировать учётную запись"
+
+#: templates/console/user_detail.html:35
+msgid "Allow uploads"
+msgstr "Разрешить загрузки"
+
+#: templates/console/user_detail.html:35
+msgid "Block uploads"
+msgstr "Запретить загрузки"
+
+#: templates/console/user_detail.html:37
+msgid "Change administrator rights?"
+msgstr "Изменить права администратора?"
+
+#: templates/console/user_detail.html:37
+msgid "Make administrator"
+msgstr "Сделать администратором"
+
+#: templates/console/user_detail.html:37
+msgid "Remove admin rights"
+msgstr "Снять права администратора"
+
+#: templates/console/user_detail.html:41
+msgid "New password (min 8)"
+msgstr "Новый пароль (мин. 8)"
+
+#: templates/console/user_detail.html:41
+msgid "Set password"
+msgstr "Задать пароль"
+
+#: templates/console/user_detail.html:44 templates/console/user_detail.html:45
+msgid "Issue API key"
+msgstr "Выдать API-ключ"
+
+#: templates/console/user_detail.html:51
+msgid "Revoke all"
+msgstr "Отозвать все"
+
+#: templates/console/user_detail.html:51
+#, python-format
+msgid "Revoke all of %(user)s's API keys?"
+msgstr "Отозвать все API-ключи пользователя %(user)s?"
+
+#: templates/console/user_detail.html:6
+msgid "uploads blocked"
+msgstr "загрузки запрещены"
+
+#: templates/console/user_detail.html:67 templates/console/user_detail.html:70
+#: templates/registry/package_detail.html:99
+msgid "None"
+msgstr "Нет"
+
+#: templates/console/user_detail.html:69
+msgid "Repository roles"
+msgstr "Роли в репозиториях"
+
+#: templates/console/user_detail.html:7
+msgid "No phone number"
+msgstr "Нет номера телефона"
+
+#: templates/console/user_detail.html:7
+#, python-format
+msgid "joined %(date)s"
+msgstr "зарегистрирован %(date)s"
+
+#: templates/console/user_detail.html:7
+#, python-format
+msgid "last login %(when)s"
+msgstr "последний вход %(when)s"
+
+#: templates/console/user_detail.html:70
+#, python-format
+msgid "%(n)s event"
+msgid_plural "%(n)s events"
+msgstr[0] "%(n)s событие"
+msgstr[1] "%(n)s события"
+msgstr[2] "%(n)s событий"
+
+#: templates/console/user_detail.html:70
+msgid "IP addresses (30 days)"
+msgstr "IP-адреса (30 дней)"
+
+#: templates/console/user_detail.html:73
+msgid "Activity"
+msgstr "Активность"
+
+#: templates/console/user_detail.html:73
+msgid "Full audit log"
+msgstr "Полный журнал аудита"
+
+#: templates/console/user_detail.html:8
+msgid "Public profile"
+msgstr "Публичный профиль"
+
+#: templates/console/user_downloads.html:10
+msgid "<strong>API keys are required to install</strong>, so every pip and npm download is counted for the user whose key was used."
+msgstr "<strong>Для установки требуются API-ключи</strong>, поэтому каждое скачивание через pip и npm засчитывается пользователю, чей ключ использовался."
+
+#: templates/console/user_downloads.html:12
+#, python-format
+msgid "%(n)s anonymous download in this period can't be assigned to anyone."
+msgid_plural "%(n)s anonymous downloads in this period can't be assigned to anyone."
+msgstr[0] "%(n)s анонимное скачивание за этот период нельзя приписать никому."
+msgstr[1] "%(n)s анонимных скачивания за этот период нельзя приписать никому."
+msgstr[2] "%(n)s анонимных скачиваний за этот период нельзя приписать никому."
+
+#: templates/console/user_downloads.html:12
+msgid "<strong>API keys are not required to install.</strong> Only downloads made with an API key or while logged in are counted per user."
+msgstr "<strong>Для установки API-ключи не требуются.</strong> По пользователям считаются только скачивания с API-ключом или после входа."
+
+#: templates/console/user_downloads.html:12
+#, python-format
+msgid "Turn on <a href=\"%(url)s\">Require API key to install</a> to count every download."
+msgstr "Включите <a href=\"%(url)s\">Требовать API-ключ для установки</a>, чтобы считать каждое скачивание."
+
+#: templates/console/user_downloads.html:15
+msgid "Period"
+msgstr "Период"
+
+#: templates/console/user_downloads.html:16
+msgid "user ID or name"
+msgstr "ID пользователя или имя"
+
+#: templates/console/user_downloads.html:20
+msgid "Data"
+msgstr "Данные"
+
+#: templates/console/user_downloads.html:20
+msgid "With API key"
+msgstr "С API-ключом"
+
+#: templates/console/user_downloads.html:27
+msgid "No downloads counted in this period."
+msgstr "За этот период скачиваний не засчитано."
+
+#: templates/console/user_downloads.html:6
+msgid "Downloads per user"
+msgstr "Скачивания по пользователям"
+
+#: templates/console/user_downloads.html:6
+msgid "Successful package downloads counted per user. Totals are kept for good; the audit log's download entries are pruned."
+msgstr "Успешные скачивания пакетов по пользователям. Итоги хранятся постоянно; записи о скачиваниях в журнале аудита удаляются со временем."
+
+#: templates/console/users.html:11
+msgid "Suspended"
+msgstr "Заблокированные"
+
+#: templates/console/users.html:12
+msgid "Downloads blocked"
+msgstr "Скачивание запрещено"
+
+#: templates/console/users.html:13
+msgid "Administrators"
+msgstr "Администраторы"
+
+#: templates/console/users.html:17
+msgid "Downloads (30 d)"
+msgstr "Скачивания (30 д)"
+
+#: templates/console/users.html:17
+msgid "Last login"
+msgstr "Последний вход"
+
+#: templates/console/users.html:19
+msgid "no phone number"
+msgstr "нет номера телефона"
+
+#: templates/console/users.html:20
+msgid "inactive"
+msgstr "неактивен"
+
+#: templates/console/users.html:21
+msgid "no downloads"
+msgstr "нет скачиваний"
+
+#: templates/console/users.html:24
+msgid "No users."
+msgstr "Пользователей нет."
+
+#: templates/console/users.html:28
+msgid "Create"
+msgstr "Создать"
+
+#: templates/console/users.html:28
+msgid "Create user"
+msgstr "Создать пользователя"
+
+#: templates/console/users.html:5
+#, python-format
+msgid "%(n)s user"
+msgid_plural "%(n)s users"
+msgstr[0] "%(n)s пользователь"
+msgstr[1] "%(n)s пользователя"
+msgstr[2] "%(n)s пользователей"
+
+#: templates/console/users.html:9
+msgid "user ID, name, phone"
+msgstr "ID пользователя, имя, телефон"
+
+#: templates/core/docs.html:103
+msgid "<strong>Publish with twine</strong> (needs an API key with the <em>publish</em> scope, <code>~/.pypirc</code>)"
+msgstr "<strong>Публикация через twine</strong> (нужен API-ключ с областью <em>publish</em>, <code>~/.pypirc</code>)"
+
+#: templates/core/docs.html:11
+#, python-format
+msgid "<a href=\"%(url)s\">Log in</a>, open <em>API keys</em> and create a token with the <em>read</em> scope (choose <em>publish</em> if you also upload packages)."
+msgstr "<a href=\"%(url)s\">Войдите</a>, откройте <em>API-ключи</em> и создайте токен с областью <em>read</em> (выберите <em>publish</em>, если вы также загружаете пакеты)."
+
+#: templates/core/docs.html:11
+#, python-format
+msgid "Open <a href=\"%(url)s\">API keys</a> and create a token with the <em>read</em> scope (choose <em>publish</em> if you also upload packages)."
+msgstr "Откройте <a href=\"%(url)s\">API-ключи</a> и создайте токен с областью <em>read</em> (выберите <em>publish</em>, если вы также загружаете пакеты)."
+
+#: templates/core/docs.html:113
+msgid "No Python repository is visible to you."
+msgstr "Вам не виден ни один репозиторий Python."
+
+#: templates/core/docs.html:12
+msgid "Copy it; it is shown only once."
+msgstr "Скопируйте его; он показывается только один раз."
+
+#: templates/core/docs.html:120
+msgid "Registry URL:"
+msgstr "URL реестра:"
+
+#: templates/core/docs.html:121
+msgid "<strong>Configure</strong> (project or user <code>.npmrc</code>)"
+msgstr "<strong>Настройка</strong> (<code>.npmrc</code> проекта или пользователя)"
+
+#: templates/core/docs.html:124
+msgid "Or only for one scope"
+msgstr "Или только для одной области"
+
+#: templates/core/docs.html:129
+msgid "<strong>Publish</strong> (needs an API key with the <em>publish</em> scope)"
+msgstr "<strong>Публикация</strong> (нужен API-ключ с областью <em>publish</em>)"
+
+#: templates/core/docs.html:129
+#, python-format
+msgid "<strong>Publish</strong> (needs an API key with the <em>publish</em> scope: add <code>//%(host)s/node/%(slug)s/:_authToken=&lt;API_KEY&gt;</code> to <code>.npmrc</code>)"
+msgstr "<strong>Публикация</strong> (нужен API-ключ с областью <em>publish</em>: добавьте <code>//%(host)s/node/%(slug)s/:_authToken=&lt;API_KEY&gt;</code> в <code>.npmrc</code>)"
+
+#: templates/core/docs.html:13
+msgid "Replace <code>&lt;API_KEY&gt;</code> in the commands below with it. Keep it out of version control."
+msgstr "Замените им <code>&lt;API_KEY&gt;</code> в командах ниже. Не храните его в системе контроля версий."
+
+#: templates/core/docs.html:131
+msgid "<strong>Or log in with your password</strong> (creates a publish API key valid for 1 year)"
+msgstr "<strong>Или войдите с паролем</strong> (создаёт API-ключ для публикации сроком на 1 год)"
+
+#: templates/core/docs.html:134
+msgid "No Node repository is visible to you."
+msgstr "Вам не виден ни один репозиторий Node."
+
+#: templates/core/docs.html:139
+msgid "Upload from the browser"
+msgstr "Загрузка из браузера"
+
+#: templates/core/docs.html:140
+#, python-format
+msgid "No command line needed: <a href=\"%(url)s\">log in</a> and open <em>Upload</em>. It uses your login, not an API key."
+msgstr "Командная строка не нужна: <a href=\"%(url)s\">войдите</a> и откройте <em>Загрузить</em>. Используется ваш вход, а не API-ключ."
+
+#: templates/core/docs.html:140
+#, python-format
+msgid "No command line needed: open <a href=\"%(url)s\">Upload</a>. It uses your login, not an API key."
+msgstr "Командная строка не нужна: откройте <a href=\"%(url)s\">Загрузить</a>. Используется ваш вход, а не API-ключ."
+
+#: templates/core/docs.html:141
+msgid "Package files"
+msgstr "Файлы пакетов"
+
+#: templates/core/docs.html:143
+msgid "Choose the repository."
+msgstr "Выберите репозиторий."
+
+#: templates/core/docs.html:144
+msgid "Under <em>Files</em>, choose one or more package files: <code>.whl</code> or a source archive for Python, <code>.tgz</code> for Node (from <code>npm pack</code>)."
+msgstr "В разделе <em>Файлы</em> выберите один или несколько файлов пакетов: <code>.whl</code> или исходный архив для Python, <code>.tgz</code> для Node (из <code>npm pack</code>)."
+
+#: templates/core/docs.html:145
+msgid "Click <em>Upload</em>. Each file gets its own row: <span class=\"badge ok\">uploaded</span>, <span class=\"badge warn\">waiting for approval</span> (an administrator must approve it first, for example because it's a new version of a package someone else owns), <span class=\"badge\">already on the hub</span> or <span class=\"badge danger\">failed</span> with the reason. One bad file doesn't stop the others."
+msgstr "Нажмите <em>Загрузить</em>. У каждого файла своя строка: <span class=\"badge ok\">загружен</span>, <span class=\"badge warn\">ожидает одобрения</span> (сначала его должен одобрить администратор — например, потому что это новая версия чужого пакета), <span class=\"badge\">уже на хабе</span> или <span class=\"badge danger\">ошибка</span> с причиной. Один плохой файл не останавливает остальные."
+
+#: templates/core/docs.html:147
+msgid "Installed Node packages (a <code>node_modules</code> folder)"
+msgstr "Установленные пакеты Node (папка <code>node_modules</code>)"
+
+#: templates/core/docs.html:148
+msgid "Already installed the packages you need on another computer? Upload the installed folder as it is: no tarballs needed."
+msgstr "Уже установили нужные пакеты на другом компьютере? Загрузите установленную папку как есть: tarball не нужны."
+
+#: templates/core/docs.html:150
+msgid "Choose an <strong>npm</strong> repository."
+msgstr "Выберите репозиторий <strong>npm</strong>."
+
+#: templates/core/docs.html:151
+msgid "Under <em>Or installed npm packages</em>, choose the project's <code>node_modules</code> folder (or any folder of unpacked package folders). The browser may ask you to confirm uploading the folder."
+msgstr "В разделе <em>Или установленные пакеты npm</em> выберите папку <code>node_modules</code> проекта (или любую папку с распакованными папками пакетов). Браузер может попросить подтвердить загрузку папки."
+
+#: templates/core/docs.html:152
+msgid "Click <em>Upload</em>. Your browser finds every package in the folder, including nested (<code>node_modules/a/node_modules/b</code>), scoped (<code>@scope/name</code>) and pnpm (<code>node_modules/.pnpm</code>) ones, packs each one like <code>npm pack</code>, and uploads the tarballs one by one."
+msgstr "Нажмите <em>Загрузить</em>. Браузер найдёт каждый пакет в папке, включая вложенные (<code>node_modules/a/node_modules/b</code>), с областью (<code>@scope/name</code>) и pnpm (<code>node_modules/.pnpm</code>), упакует каждый как <code>npm pack</code> и загрузит tarball по одному."
+
+#: templates/core/docs.html:155
+msgid "A package is a folder whose <code>package.json</code> has a name and a version and isn't marked <code>private</code>. Your own project folder, at the top of the folder you choose, isn't uploaded."
+msgstr "Пакет — это папка, в <code>package.json</code> которой есть имя и версия и которая не помечена как <code>private</code>. Папка вашего собственного проекта, верхняя в выбранной папке, не загружается."
+
+#: templates/core/docs.html:156
+msgid "Packages that are already on the hub show as <em>already on the hub</em>: uploading the same folder again is harmless."
+msgstr "Пакеты, которые уже есть на хабе, отмечаются как <em>уже на хабе</em>: повторная загрузка той же папки безвредна."
+
+#: templates/core/docs.html:157
+msgid "New package names make you their owner. A new version of a package someone else owns (for example an older <code>cookie</code> your project needs) is kept and shown as <span class=\"badge warn\">waiting for approval</span>: an administrator approves or rejects it, and until then npm doesn't see it. Ask the owner to make you a maintainer if you'll update the package often. Uploads may also wait for approval because of the hub's approval policy."
+msgstr "Пакеты с новыми именами делают вас их владельцем. Новая версия чужого пакета (например, более старый <code>cookie</code>, нужный вашему проекту) сохраняется и показывается как <span class=\"badge warn\">ожидает одобрения</span>: администратор одобряет или отклоняет её, а до тех пор npm её не видит. Попросите владельца сделать вас сопровождающим, если будете часто обновлять пакет. Загрузки также могут ждать одобрения из-за политики одобрения хаба."
+
+#: templates/core/docs.html:158
+msgid "npm only installs dependencies for the platform it ran on. A folder from a Windows x64 computer carries the Windows x64 builds of packages like <code>esbuild</code> or <code>sharp</code>; upload a folder from each platform your users need."
+msgstr "npm устанавливает зависимости только для платформы, на которой он работал. Папка с компьютера Windows x64 содержит сборки Windows x64 для таких пакетов, как <code>esbuild</code> или <code>sharp</code>; загрузите папку с каждой платформы, нужной вашим пользователям."
+
+#: templates/core/docs.html:159
+msgid "The folder option needs a current browser (Edge, Chrome or Firefox). If it isn't shown, run <code>npm pack</code> in each package folder and upload the <code>.tgz</code> files instead."
+msgstr "Для выбора папки нужен современный браузер (Edge, Chrome или Firefox). Если этот вариант не показан, выполните <code>npm pack</code> в каждой папке пакета и загрузите файлы <code>.tgz</code>."
+
+#: templates/core/docs.html:164
+msgid "Import tool"
+msgstr "Инструмент импорта"
+
+#: templates/core/docs.html:165
+msgid "The standalone <code>tools/hub-import/hub_import.py</code> script (Python standard library only) runs outside the site: it downloads packages from PyPI / npmjs into a folder (on a machine with internet access) and pushes folders of packages into the hub using an API key. Useful for seeding or for air-gapped networks."
+msgstr "Отдельный скрипт <code>tools/hub-import/hub_import.py</code> (только стандартная библиотека Python) работает вне сайта: он скачивает пакеты с PyPI / npmjs в папку (на машине с доступом в интернет) и отправляет папки с пакетами в хаб с помощью API-ключа. Полезен для первоначального наполнения и для изолированных сетей."
+
+#: templates/core/docs.html:169
+msgid "Administrators can instead copy the bundle onto the server and import it from local storage, without uploading: <em>Admin → Import packages → Import from server folder</em>, or <code>python manage.py import_packages --dir &lt;folder&gt;</code>."
+msgstr "Администраторы могут вместо этого скопировать набор на сервер и импортировать его из локального хранилища без загрузки: <em>Админ → Импорт пакетов → Импорт из папки на сервере</em> или <code>python manage.py import_packages --dir &lt;папка&gt;</code>."
+
+#: templates/core/docs.html:17
+msgid "No API key is needed to install packages."
+msgstr "Для установки пакетов API-ключ не нужен."
+
+#: templates/core/docs.html:17
+msgid "Point pip or npm at the URLs below. An API key is only needed to publish and to install from repositories marked <span class=\"badge warn\">private</span>."
+msgstr "Укажите pip или npm адреса ниже. API-ключ нужен только для публикации и установки из репозиториев с пометкой <span class=\"badge warn\">частный</span>."
+
+#: templates/core/docs.html:17
+msgid "Point pip or npm at the URLs below. An API key is only needed to publish."
+msgstr "Укажите pip или npm адреса ниже. API-ключ нужен только для публикации."
+
+#: templates/core/docs.html:173
+msgid "Package file types"
+msgstr "Типы файлов пакетов"
+
+#: templates/core/docs.html:175
+msgid "Extensions"
+msgstr "Расширения"
+
+#: templates/core/docs.html:177
+msgid "source distribution"
+msgstr "исходный дистрибутив"
+
+#: templates/core/docs.html:180
+msgid "<code>.tar.gz</code> and <code>.tgz</code> archives are opened to tell a Python sdist (top-level <code>PKG-INFO</code>, <code>setup.py</code> or <code>pyproject.toml</code>) from an npm tarball (top-level <code>package.json</code>). Uploading a file to the wrong kind of repository is refused."
+msgstr "Архивы <code>.tar.gz</code> и <code>.tgz</code> открываются, чтобы отличить sdist Python (<code>PKG-INFO</code>, <code>setup.py</code> или <code>pyproject.toml</code> на верхнем уровне) от tarball npm (<code>package.json</code> на верхнем уровне). Загрузка файла в репозиторий неподходящего вида отклоняется."
+
+#: templates/core/docs.html:184
+msgid "HTTP API"
+msgstr "HTTP API"
+
+#: templates/core/docs.html:186
+msgid "Endpoint"
+msgstr "Адрес"
+
+#: templates/core/docs.html:186
+msgid "Purpose"
+msgstr "Назначение"
+
+#: templates/core/docs.html:187
+msgid "PEP 503 simple index"
+msgstr "Простой индекс PEP 503"
+
+#: templates/core/docs.html:188
+msgid "Upload (twine-compatible)"
+msgstr "Загрузка (совместимо с twine)"
+
+#: templates/core/docs.html:189
+msgid "npm package document"
+msgstr "Документ пакета npm"
+
+#: templates/core/docs.html:190
+msgid "npm publish"
+msgstr "npm publish"
+
+#: templates/core/docs.html:191
+msgid "Check an API key (<code>Authorization: Bearer &lt;API_KEY&gt;</code>)"
+msgstr "Проверка API-ключа (<code>Authorization: Bearer &lt;API_KEY&gt;</code>)"
+
+#: templates/core/docs.html:192
+msgid "List repositories visible to the caller"
+msgstr "Список репозиториев, видимых вызывающему"
+
+#: templates/core/docs.html:20
+msgid "Install with a package manager."
+msgstr "Устанавливайте через менеджер пакетов."
+
+#: templates/core/docs.html:20
+msgid "Package files can only be downloaded by pip or npm installs (not from a browser, curl or scripts)."
+msgstr "Файлы пакетов можно скачать только при установке через pip или npm (не из браузера, curl или скриптов)."
+
+#: templates/core/docs.html:24
+msgid "Set up your computer"
+msgstr "Настройка компьютера"
+
+#: templates/core/docs.html:25
+msgid "Do this once per computer: afterwards plain <code>pip install</code> and <code>npm install</code> use this hub, also inside virtual environments and projects."
+msgstr "Сделайте это один раз на каждом компьютере: после этого обычные <code>pip install</code> и <code>npm install</code> используют этот хаб, в том числе в виртуальных окружениях и проектах."
+
+#: templates/core/docs.html:26
+msgid "Replace <code>&lt;API_KEY&gt;</code> with your <a href=\"#api-key\">API key</a>."
+msgstr "Замените <code>&lt;API_KEY&gt;</code> своим <a href=\"#api-key\">API-ключом</a>."
+
+#: templates/core/docs.html:27
+#, python-format
+msgid "The commands use the <code>%(node)s</code> Node repository; other repositories are listed further down."
+msgstr "Команды используют репозиторий Node <code>%(node)s</code>; другие репозитории перечислены ниже."
+
+#: templates/core/docs.html:27
+#, python-format
+msgid "The commands use the <code>%(py)s</code> Python and <code>%(node)s</code> Node repositories; other repositories are listed further down."
+msgstr "Команды используют репозиторий Python <code>%(py)s</code> и репозиторий Node <code>%(node)s</code>; другие репозитории перечислены ниже."
+
+#: templates/core/docs.html:27
+#, python-format
+msgid "The commands use the <code>%(py)s</code> Python repository; other repositories are listed further down."
+msgstr "Команды используют репозиторий Python <code>%(py)s</code>; другие репозитории перечислены ниже."
+
+#: templates/core/docs.html:30
+msgid "Windows (PowerShell)"
+msgstr "Windows (PowerShell)"
+
+#: templates/core/docs.html:31
+msgid "<strong>1. Install Python and Node.js.</strong> Python 3 from python.org (tick <em>Add python.exe to PATH</em>) and Node.js LTS from nodejs.org. If this network has no internet access, ask your administrator for the installers."
+msgstr "<strong>1. Установите Python и Node.js.</strong> Python 3 с python.org (отметьте <em>Add python.exe to PATH</em>) и Node.js LTS с nodejs.org. Если в этой сети нет доступа в интернет, попросите установщики у администратора."
+
+#: templates/core/docs.html:32
+msgid "<strong>2. Point pip at the hub</strong> (saved in <code>%%APPDATA%%\\pip\\pip.ini</code>)"
+msgstr "<strong>2. Направьте pip на хаб</strong> (сохраняется в <code>%%APPDATA%%\\pip\\pip.ini</code>)"
+
+#: templates/core/docs.html:35
+msgid "<strong>3. Point npm at the hub</strong> (saved in <code>%%USERPROFILE%%\\.npmrc</code>)"
+msgstr "<strong>3. Направьте npm на хаб</strong> (сохраняется в <code>%%USERPROFILE%%\\.npmrc</code>)"
+
+#: templates/core/docs.html:38 templates/core/docs.html:67
+msgid "4. Check it works"
+msgstr "4. Проверьте, что всё работает"
+
+#: templates/core/docs.html:4
+msgid "Configure pip, twine and npm to use this hub."
+msgstr "Настройка pip, twine и npm для работы с этим хабом."
+
+#: templates/core/docs.html:41
+msgid "<strong>Project environment</strong> (recommended)"
+msgstr "<strong>Окружение проекта</strong> (рекомендуется)"
+
+#: templates/core/docs.html:45
+msgid "If activation is blocked, run <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code> once."
+msgstr "Если активация заблокирована, один раз выполните <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>."
+
+#: templates/core/docs.html:46
+msgid "<strong>For one terminal only</strong> (CI, testing): environment variables instead of the steps above. Use <code>setx NAME \"value\"</code> to keep them for new terminals."
+msgstr "<strong>Только для одного терминала</strong> (CI, тестирование): переменные окружения вместо шагов выше. Используйте <code>setx NAME \"value\"</code>, чтобы сохранить их для новых терминалов."
+
+#: templates/core/docs.html:5
+msgid "Create an API key"
+msgstr "Создать API-ключ"
+
+#: templates/core/docs.html:5
+msgid "Log in to create an API key"
+msgstr "Войдите, чтобы создать API-ключ"
+
+#: templates/core/docs.html:53
+msgid "Linux (bash)"
+msgstr "Linux (bash)"
+
+#: templates/core/docs.html:54
+msgid "<strong>1. Install Python and Node.js</strong> from your distribution, or the local mirror your administrator provides:"
+msgstr "<strong>1. Установите Python и Node.js</strong> из своего дистрибутива или с локального зеркала, предоставленного администратором:"
+
+#: templates/core/docs.html:59
+msgid "<strong>2. Point pip at the hub</strong> (saved in <code>~/.config/pip/pip.conf</code>)"
+msgstr "<strong>2. Направьте pip на хаб</strong> (сохраняется в <code>~/.config/pip/pip.conf</code>)"
+
+#: templates/core/docs.html:62
+msgid "<strong>3. Point npm at the hub</strong> (saved in <code>~/.npmrc</code>)"
+msgstr "<strong>3. Направьте npm на хаб</strong> (сохраняется в <code>~/.npmrc</code>)"
+
+#: templates/core/docs.html:65
+msgid "Keep the API key private to your account:"
+msgstr "Сделайте API-ключ доступным только вашей учётной записи:"
+
+#: templates/core/docs.html:7
+msgid "<strong>Offline registry.</strong> This hub only serves packages that have been imported into it; it never reaches pypi.org or npmjs.com. Every dependency of a package must be imported too (the <a href=\"#import-tool\">import tool</a> fetches whole dependency trees). Missing a package? Ask an administrator."
+msgstr "<strong>Офлайн-реестр.</strong> Этот хаб раздаёт только пакеты, которые были в него импортированы; он никогда не обращается к pypi.org или npmjs.com. Каждую зависимость пакета тоже нужно импортировать (<a href=\"#import-tool\">инструмент импорта</a> скачивает деревья зависимостей целиком). Не хватает пакета? Обратитесь к администратору."
+
+#: templates/core/docs.html:70
+msgid "<strong>Project environment</strong> (recommended; newer distributions refuse <code>pip install</code> outside one)"
+msgstr "<strong>Окружение проекта</strong> (рекомендуется; новые дистрибутивы не разрешают <code>pip install</code> вне окружения)"
+
+#: templates/core/docs.html:74
+msgid "<strong>For one shell only</strong> (CI, testing): environment variables instead of the steps above. Add the lines to <code>~/.bashrc</code> to keep them."
+msgstr "<strong>Только для одной оболочки</strong> (CI, тестирование): переменные окружения вместо шагов выше. Добавьте строки в <code>~/.bashrc</code>, чтобы сохранить их."
+
+#: templates/core/docs.html:81
+msgid "This hub is served over plain HTTP, so pip needs <code>trusted-host</code>; it isn't needed once the hub uses HTTPS."
+msgstr "Этот хаб работает по обычному HTTP, поэтому pip нужен <code>trusted-host</code>; когда хаб перейдёт на HTTPS, это не понадобится."
+
+#: templates/core/docs.html:88 templates/core/docs.html:119
+msgid "API key required"
+msgstr "Нужен API-ключ"
+
+#: templates/core/docs.html:88 templates/core/docs.html:119
+#, python-format
+msgid "Repository <code>%(slug)s</code>"
+msgstr "Репозиторий <code>%(slug)s</code>"
+
+#: templates/core/docs.html:89
+msgid "Index URL:"
+msgstr "URL индекса:"
+
+#: templates/core/docs.html:9
+msgid "An API key is required to install packages."
+msgstr "Для установки пакетов нужен API-ключ."
+
+#: templates/core/docs.html:90 templates/core/docs.html:127
+#: templates/registry/package_detail.html:30
+msgid "Install"
+msgstr "Установка"
+
+#: templates/core/docs.html:92 templates/core/docs.html:98
+msgid "<strong>Use it permanently</strong> (<code>pip.conf</code> / <code>pip.ini</code>)"
+msgstr "<strong>Использовать постоянно</strong> (<code>pip.conf</code> / <code>pip.ini</code>)"
+
+#: templates/core/docs.html:95 templates/core/docs.html:101
+msgid "do NOT add extra-index-url: this network has no access to pypi.org"
+msgstr "НЕ добавляйте extra-index-url: из этой сети нет доступа к pypi.org"
+
+#: templates/core/docs.html:96
+#, python-format
+msgid "Or keep the key out of the file: set <code>index-url = %(base)s/python/%(slug)s/simple/</code> and put <code>machine %(hostname)s login __token__ password &lt;API_KEY&gt;</code> in <code>~/.netrc</code> (<code>_netrc</code> on Windows)."
+msgstr "Или не храните ключ в файле: задайте <code>index-url = %(base)s/python/%(slug)s/simple/</code> и запишите <code>machine %(hostname)s login __token__ password &lt;API_KEY&gt;</code> в <code>~/.netrc</code> (<code>_netrc</code> в Windows)."
+
+#: templates/core/error.html:8
+msgid "Back to home"
+msgstr "На главную"
+
+#: templates/core/faq.html:11
+msgid "Search questions…"
+msgstr "Поиск по вопросам…"
+
+#: templates/core/faq.html:11
+msgid "Search the FAQ"
+msgstr "Поиск по FAQ"
+
+#: templates/core/faq.html:12
+msgid "FAQ sections"
+msgstr "Разделы FAQ"
+
+#: templates/core/faq.html:14
+#, python-format
+msgid "No questions match your search. Try other words, or ask in the <a href=\"%(url)s\">forum</a>."
+msgstr "Нет вопросов, подходящих под запрос. Попробуйте другие слова или спросите на <a href=\"%(url)s\">форуме</a>."
+
+#: templates/core/faq.html:28
+#, python-format
+msgid "Didn't find an answer? See the <a href=\"%(docs)s\">Getting started page</a> or ask in the <a href=\"%(forum)s\">forum</a>."
+msgstr "Не нашли ответа? Посмотрите <a href=\"%(docs)s\">страницу «Начало работы»</a> или спросите на <a href=\"%(forum)s\">форуме</a>."
+
+#: templates/core/faq.html:30
+msgid "Add some."
+msgstr "Добавьте их."
+
+#: templates/core/faq.html:30
+msgid "No questions yet."
+msgstr "Вопросов пока нет."
+
+#: templates/core/faq.html:6
+msgid "Frequently asked questions"
+msgstr "Часто задаваемые вопросы"
+
+#: templates/core/faq.html:6
+msgid "How to install and publish packages, manage your account, and what to do when something is blocked."
+msgstr "Как устанавливать и публиковать пакеты, управлять учётной записью и что делать, если что-то заблокировано."
+
+#: templates/core/faq.html:7
+msgid "Manage FAQ"
+msgstr "Управление FAQ"
+
+#: templates/core/home.html:23
+msgid "Recently published"
+msgstr "Недавно опубликованные"
+
+#: templates/core/home.html:3
+msgid "Home"
+msgstr "Главная"
+
+#: templates/core/home.html:34
+msgid "Learn how to publish."
+msgstr "Узнайте, как публиковать."
+
+#: templates/core/home.html:34
+msgid "Nothing published yet."
+msgstr "Пока ничего не опубликовано."
+
+#: templates/core/home.html:39 templates/registry/package_list.html:16
+msgid "Most downloaded"
+msgstr "Самые скачиваемые"
+
+#: templates/core/home.html:47
+msgid "No downloads yet."
+msgstr "Скачиваний пока нет."
+
+#: templates/core/home.html:51
+msgid "All topics"
+msgstr "Все темы"
+
+#: templates/core/home.html:54 templates/forum/index.html:43
+msgid "No discussions yet."
+msgstr "Обсуждений пока нет."
+
+#: templates/core/home.html:6
+msgid "Python &amp; Node packages, in one place."
+msgstr "Пакеты Python и Node в одном месте."
+
+#: templates/core/home.html:61
+msgid "Top contributors"
+msgstr "Самые активные авторы"
+
+#: templates/core/home.html:66
+msgid "Rank"
+msgstr "Место"
+
+#: templates/core/home.html:7
+msgid "Host your private wheels, source distributions and npm packages. Install them with <code>pip</code> and <code>npm</code>, publish with <code>twine</code> and <code>npm publish</code>."
+msgstr "Размещайте свои частные wheel, исходные дистрибутивы и пакеты npm. Устанавливайте их через <code>pip</code> и <code>npm</code>, публикуйте через <code>twine</code> и <code>npm publish</code>."
+
+#: templates/core/home.html:82
+msgid "Packages over time"
+msgstr "Пакеты по времени"
+
+#: templates/core/home.html:82
+msgid "Total packages hosted, by ecosystem"
+msgstr "Всего размещено пакетов, по экосистемам"
+
+#: templates/core/home.html:87
+#, python-format
+msgid "Line chart of the total number of Python and Node packages over time. Now %(py)s Python and %(node)s Node packages."
+msgstr "Линейный график общего числа пакетов Python и Node во времени. Сейчас пакетов Python: %(py)s, Node: %(node)s."
+
+#: templates/core/home.html:9
+msgid "Search Python and Node packages…"
+msgstr "Поиск пакетов Python и Node…"
+
+#: templates/core/home.html:90
+msgid "Show as table"
+msgstr "Показать таблицей"
+
+#: templates/core/home.html:92
+msgid "Date"
+msgstr "Дата"
+
+#: templates/core/home.html:92 static/js/hub.js:208
+msgid "Total"
+msgstr "Всего"
+
+#: templates/core/home.html:92
+msgid "Up to"
+msgstr "По"
+
+#: templates/core/home.html:96
+msgid "No packages yet. The chart appears after the first package is published."
+msgstr "Пакетов пока нет. График появится после публикации первого пакета."
+
+#: templates/forum/_post.html:10
+msgid "This post was removed."
+msgstr "Это сообщение удалено."
+
+#: templates/forum/_post.html:11
+#, python-format
+msgid "edited %(when)s"
+msgstr "изменено %(when)s"
+
+#: templates/forum/_post.html:13
+msgid "Edit"
+msgstr "Изменить"
+
+#: templates/forum/_post.html:14
+msgid "Remove this post?"
+msgstr "Удалить это сообщение?"
+
+#: templates/forum/_post.html:6 templates/forum/_topic_row.html:11
+#: templates/forum/index.html:26 templates/forum/topic.html:9
+msgid "deleted user"
+msgstr "удалённый пользователь"
+
+#: templates/forum/_post.html:6 templates/forum/topic.html:9
+msgid "staff"
+msgstr "персонал"
+
+#: templates/forum/_post.html:7
+msgid "author"
+msgstr "автор"
+
+#: templates/forum/_topic_row.html:12
+msgid "about"
+msgstr "о пакете"
+
+#: templates/forum/_topic_row.html:16
+msgid "reply"
+msgid_plural "replies"
+msgstr[0] "ответ"
+msgstr[1] "ответа"
+msgstr[2] "ответов"
+
+#: templates/forum/_topic_row.html:17
+msgid "view"
+msgid_plural "views"
+msgstr[0] "просмотр"
+msgstr[1] "просмотра"
+msgstr[2] "просмотров"
+
+#: templates/forum/_topic_row.html:19
+msgid "Last activity"
+msgstr "Последняя активность"
+
+#: templates/forum/_topic_row.html:6 templates/forum/index.html:23
+msgid "pinned"
+msgstr "закреплена"
+
+#: templates/forum/_topic_row.html:7
+msgid "locked"
+msgstr "закрыта"
+
+#: templates/forum/base_forum.html:12
+msgid "Search the forum"
+msgstr "Поиск по форуму"
+
+#: templates/forum/base_forum.html:12
+msgid "Search the forum…"
+msgstr "Поиск по форуму…"
+
+#: templates/forum/base_forum.html:14
+msgid "Forum categories"
+msgstr "Категории форума"
+
+#: templates/forum/base_forum.html:15
+msgid "All discussions"
+msgstr "Все обсуждения"
+
+#: templates/forum/base_forum.html:16
+msgid "Categories"
+msgstr "Категории"
+
+#: templates/forum/base_forum.html:19
+msgid "Only administrators post here"
+msgstr "Здесь пишут только администраторы"
+
+#: templates/forum/base_forum.html:7 templates/forum/new_topic.html:3
+#: templates/forum/new_topic.html:5
+msgid "New discussion"
+msgstr "Новое обсуждение"
+
+#: templates/forum/base_forum.html:9
+msgid "Log in to post"
+msgstr "Войдите, чтобы писать"
+
+#: templates/forum/category.html:11 templates/forum/index.html:9
+msgid "No topics match your search."
+msgstr "Нет тем, подходящих под запрос."
+
+#: templates/forum/category.html:11 templates/registry/package_detail.html:114
+msgid "No topics yet."
+msgstr "Тем пока нет."
+
+#: templates/forum/category.html:6
+msgid "Only administrators start topics here."
+msgstr "Темы здесь создают только администраторы."
+
+#: templates/forum/category.html:8
+#, python-format
+msgid "Search %(name)s…"
+msgstr "Поиск в %(name)s…"
+
+#: templates/forum/edit_post.html:3 templates/forum/edit_post.html:5
+msgid "Edit post"
+msgstr "Изменить сообщение"
+
+#: templates/forum/index.html:13
+msgid "Ask questions, share packages, report problems."
+msgstr "Задавайте вопросы, делитесь пакетами, сообщайте о проблемах."
+
+#: templates/forum/index.html:13
+msgid "Discussion forum"
+msgstr "Форум обсуждений"
+
+#: templates/forum/index.html:17
+msgid "All announcements"
+msgstr "Все объявления"
+
+#: templates/forum/index.html:26 templates/forum/topic.html:24
+#, python-format
+msgid "%(n)s reply"
+msgid_plural "%(n)s replies"
+msgstr[0] "%(n)s ответ"
+msgstr[1] "%(n)s ответа"
+msgstr[2] "%(n)s ответов"
+
+#: templates/forum/index.html:35
+msgid "New discussions"
+msgstr "Новые обсуждения"
+
+#: templates/forum/index.html:35
+msgid "Recently active discussions"
+msgstr "Недавно активные обсуждения"
+
+#: templates/forum/index.html:37 templates/registry/package_list.html:17
+msgid "Newest"
+msgstr "Новые"
+
+#: templates/forum/index.html:38
+msgid "Recently active"
+msgstr "Недавно активные"
+
+#: templates/forum/index.html:43
+msgid "Start the first one."
+msgstr "Начните первое."
+
+#: templates/forum/index.html:6
+msgid "Search results"
+msgstr "Результаты поиска"
+
+#: templates/forum/index.html:6
+#, python-format
+msgid "Topics matching “%(q)s”"
+msgstr "Темы по запросу «%(q)s»"
+
+#: templates/forum/index.html:6
+msgid "clear search"
+msgstr "сбросить поиск"
+
+#: templates/forum/new_topic.html:5
+msgid "Pick a category, give it a clear title and describe your question or idea."
+msgstr "Выберите категорию, дайте понятный заголовок и опишите свой вопрос или идею."
+
+#: templates/forum/new_topic.html:6
+msgid "Create topic"
+msgstr "Создать тему"
+
+#: templates/forum/topic.html:10
+#, python-format
+msgid "%(n)s view"
+msgid_plural "%(n)s views"
+msgstr[0] "%(n)s просмотр"
+msgstr[1] "%(n)s просмотра"
+msgstr[2] "%(n)s просмотров"
+
+#: templates/forum/topic.html:10
+#, python-format
+msgid "started %(when)s"
+msgstr "начата %(when)s"
+
+#: templates/forum/topic.html:13
+msgid "About"
+msgstr "О пакете"
+
+#: templates/forum/topic.html:15
+msgid "Pin"
+msgstr "Закрепить"
+
+#: templates/forum/topic.html:15
+msgid "Unpin"
+msgstr "Открепить"
+
+#: templates/forum/topic.html:16
+msgid "Lock"
+msgstr "Закрыть"
+
+#: templates/forum/topic.html:16
+msgid "Unlock"
+msgstr "Открыть"
+
+#: templates/forum/topic.html:17
+msgid "Delete this topic and all replies?"
+msgstr "Удалить эту тему и все ответы?"
+
+#: templates/forum/topic.html:33
+msgid "Post reply"
+msgstr "Ответить"
+
+#: templates/forum/topic.html:35
+#, python-format
+msgid "<a href=\"%(url)s?next=%(next)s\">Log in</a> to reply."
+msgstr "<a href=\"%(url)s?next=%(next)s\">Войдите</a>, чтобы ответить."
+
+#: templates/includes/account_nav.html:2
+msgid "Profile"
+msgstr "Профиль"
+
+#: templates/includes/account_nav.html:6
+msgid "Public page"
+msgstr "Публичная страница"
+
+#: templates/includes/pagination.html:3
+msgid "Prev"
+msgstr "Назад"
+
+#: templates/includes/pagination.html:5
+#, python-format
+msgid "of %(total)s"
+msgstr "из %(total)s"
+
+#: templates/includes/pagination.html:6
+msgid "Next"
+msgstr "Далее"
+
+#: templates/registry/package_detail.html:10
+#: templates/registry/package_manage.html:17
+msgid "deprecated"
+msgstr "устарела"
+
+#: templates/registry/package_detail.html:10
+#: templates/registry/package_detail.html:105
+#: templates/registry/package_manage.html:17
+msgid "yanked"
+msgstr "отозвана"
+
+#: templates/registry/package_detail.html:105
+msgid "pending approval"
+msgstr "ожидает одобрения"
+
+#: templates/registry/package_detail.html:109
+msgid "Used by"
+msgstr "Используется в"
+
+#: templates/registry/package_detail.html:11
+msgid "newer version available"
+msgstr "доступна более новая версия"
+
+#: templates/registry/package_detail.html:110
+msgid "No hosted package depends on this."
+msgstr "Ни один размещённый пакет не зависит от этого."
+
+#: templates/registry/package_detail.html:113
+msgid "Discussions"
+msgstr "Обсуждения"
+
+#: templates/registry/package_detail.html:14
+msgid "No description provided."
+msgstr "Описание не указано."
+
+#: templates/registry/package_detail.html:15
+#, python-format
+msgid "Renamed from <code>%(name)s</code>."
+msgstr "Переименован из <code>%(name)s</code>."
+
+#: templates/registry/package_detail.html:18
+msgid "Discuss"
+msgstr "Обсудить"
+
+#: templates/registry/package_detail.html:23
+#, python-format
+msgid "Version %(version)s is only visible to you and the administrators until an administrator approves it."
+msgstr "Версия %(version)s видна только вам и администраторам, пока администратор её не одобрит."
+
+#: templates/registry/package_detail.html:23
+msgid "Waiting for approval."
+msgstr "Ожидает одобрения."
+
+#: templates/registry/package_detail.html:24
+msgid "Downloads of this package are blocked by the administrators."
+msgstr "Скачивание этого пакета запрещено администраторами."
+
+#: templates/registry/package_detail.html:25
+msgid "This version was deprecated:"
+msgstr "Эта версия помечена устаревшей:"
+
+#: templates/registry/package_detail.html:25
+msgid "This version was yanked:"
+msgstr "Эта версия отозвана:"
+
+#: templates/registry/package_detail.html:37
+#, python-format
+msgid "An API key is required: replace <code>&lt;API_KEY&gt;</code> with one from <a href=\"%(keys)s\">API keys</a>. See <a href=\"%(docs)s#api-key\">Getting started</a> to configure it once."
+msgstr "Нужен API-ключ: замените <code>&lt;API_KEY&gt;</code> ключом со страницы <a href=\"%(keys)s\">API-ключи</a>. Как настроить его один раз, см. <a href=\"%(docs)s#api-key\">Начало работы</a>."
+
+#: templates/registry/package_detail.html:41
+msgid "last 30 days"
+msgstr "последние 30 дней"
+
+#: templates/registry/package_detail.html:43
+msgid "Last day"
+msgstr "За день"
+
+#: templates/registry/package_detail.html:44
+msgid "Last week"
+msgstr "За неделю"
+
+#: templates/registry/package_detail.html:45
+msgid "Last month"
+msgstr "За месяц"
+
+#: templates/registry/package_detail.html:52
+#, python-format
+msgid "Files for %(version)s"
+msgstr "Файлы версии %(version)s"
+
+#: templates/registry/package_detail.html:58
+msgid "Download"
+msgstr "Скачать"
+
+#: templates/registry/package_detail.html:58
+msgid "Downloads are only available through pip / npm"
+msgstr "Скачивание доступно только через pip / npm"
+
+#: templates/registry/package_detail.html:58
+msgid "pip/npm only"
+msgstr "только pip/npm"
+
+#: templates/registry/package_detail.html:59
+msgid "No files."
+msgstr "Файлов нет."
+
+#: templates/registry/package_detail.html:64
+msgid "Dependencies"
+msgstr "Зависимости"
+
+#: templates/registry/package_detail.html:64
+#, python-format
+msgid "Dependencies of %(version)s"
+msgstr "Зависимости версии %(version)s"
+
+#: templates/registry/package_detail.html:65
+msgid "Requires Python"
+msgstr "Требуется Python"
+
+#: templates/registry/package_detail.html:68
+msgid "Condition"
+msgstr "Условие"
+
+#: templates/registry/package_detail.html:70
+msgid "Not hosted on this hub"
+msgstr "Не размещается на этом хабе"
+
+#: templates/registry/package_detail.html:70
+msgid "external"
+msgstr "внешний"
+
+#: templates/registry/package_detail.html:74
+msgid "No dependencies."
+msgstr "Зависимостей нет."
+
+#: templates/registry/package_detail.html:78
+msgid "Description"
+msgstr "Описание"
+
+#: templates/registry/package_detail.html:88
+msgid "License"
+msgstr "Лицензия"
+
+#: templates/registry/package_detail.html:89
+msgid "Author"
+msgstr "Автор"
+
+#: templates/registry/package_detail.html:90
+msgid "Homepage"
+msgstr "Домашняя страница"
+
+#: templates/registry/package_detail.html:92
+msgid "Keywords"
+msgstr "Ключевые слова"
+
+#: templates/registry/package_detail.html:93
+msgid "Published"
+msgstr "Опубликован"
+
+#: templates/registry/package_detail.html:93
+msgid "by"
+msgstr "пользователем"
+
+#: templates/registry/package_detail.html:98
+#: templates/registry/package_manage.html:56
+msgid "Maintainers"
+msgstr "Сопровождающие"
+
+#: templates/registry/package_list.html:11
+msgid "name, keyword, author…"
+msgstr "имя, ключевое слово, автор…"
+
+#: templates/registry/package_list.html:14
+msgid "Sort"
+msgstr "Сортировка"
+
+#: templates/registry/package_list.html:15
+msgid "Recently updated"
+msgstr "Недавно обновлённые"
+
+#: templates/registry/package_list.html:19
+msgid "Apply"
+msgstr "Применить"
+
+#: templates/registry/package_list.html:30
+msgid "No description."
+msgstr "Нет описания."
+
+#: templates/registry/package_list.html:31
+#, python-format
+msgid "%(n)s version"
+msgid_plural "%(n)s versions"
+msgstr[0] "%(n)s версия"
+msgstr[1] "%(n)s версии"
+msgstr[2] "%(n)s версий"
+
+#: templates/registry/package_list.html:31
+#, python-format
+msgid "updated %(when)s"
+msgstr "обновлён %(when)s"
+
+#: templates/registry/package_list.html:35
+msgid "No packages found."
+msgstr "Пакеты не найдены."
+
+#: templates/registry/package_list.html:7
+#, python-format
+msgid "%(n)s package"
+msgid_plural "%(n)s packages"
+msgstr[0] "%(n)s пакет"
+msgstr[1] "%(n)s пакета"
+msgstr[2] "%(n)s пакетов"
+
+#: templates/registry/package_list.html:7
+#, python-format
+msgid "matching “%(q)s”"
+msgstr "по запросу «%(q)s»"
+
+#: templates/registry/package_list.html:8 templates/registry/upload.html:4
+#: templates/registry/upload.html:16
+msgid "Upload"
+msgstr "Загрузить"
+
+#: templates/registry/package_manage.html:16
+#, python-format
+msgid "Delete %(name)s?"
+msgstr "Удалить %(name)s?"
+
+#: templates/registry/package_manage.html:16
+msgid "Delete file"
+msgstr "Удалить файл"
+
+#: templates/registry/package_manage.html:17
+msgid "available"
+msgstr "доступна"
+
+#: templates/registry/package_manage.html:20
+msgid "Restore"
+msgstr "Восстановить"
+
+#: templates/registry/package_manage.html:21
+msgid "Deprecate"
+msgstr "Пометить устаревшей"
+
+#: templates/registry/package_manage.html:21
+msgid "Yank"
+msgstr "Отозвать"
+
+#: templates/registry/package_manage.html:23
+#, python-format
+msgid "Permanently delete version %(version)s and its files?"
+msgstr "Безвозвратно удалить версию %(version)s и её файлы?"
+
+#: templates/registry/package_manage.html:26
+msgid "No versions."
+msgstr "Версий нет."
+
+#: templates/registry/package_manage.html:3
+#: templates/registry/package_manage.html:5
+#, python-format
+msgid "Manage %(name)s"
+msgstr "Управление %(name)s"
+
+#: templates/registry/package_manage.html:32
+msgid "none"
+msgstr "нет"
+
+#: templates/registry/package_manage.html:34
+msgid "tag (e.g. latest, beta)"
+msgstr "тег (например, latest, beta)"
+
+#: templates/registry/package_manage.html:36
+msgid "Set tag"
+msgstr "Задать тег"
+
+#: templates/registry/package_manage.html:41
+msgid "Rename package"
+msgstr "Переименовать пакет"
+
+#: templates/registry/package_manage.html:42
+#, python-format
+msgid "Originally published as <code>%(name)s</code>."
+msgstr "Изначально опубликован как <code>%(name)s</code>."
+
+#: templates/registry/package_manage.html:42
+msgid "npm requests for that name still find this package."
+msgstr "Запросы npm по этому имени по-прежнему находят этот пакет."
+
+#: templates/registry/package_manage.html:43
+msgid "File names are rewritten to the new name so pip can find them. The metadata inside the files keeps the old name, so pip may report an inconsistent name for source distributions. Changing only capitals or separators (<code>-</code> <code>_</code> <code>.</code>) is always safe."
+msgstr "Имена файлов переписываются под новое имя, чтобы pip мог их найти. Метаданные внутри файлов сохраняют старое имя, поэтому pip может сообщать о несовпадении имени для исходных дистрибутивов. Изменение только регистра букв или разделителей (<code>-</code> <code>_</code> <code>.</code>) всегда безопасно."
+
+#: templates/registry/package_manage.html:43
+msgid "Tarballs are served as <code>&lt;new-name&gt;-&lt;version&gt;.tgz</code>. Projects that depend on the old name keep working, because the old name is kept as an alias."
+msgstr "Tarball раздаются как <code>&lt;новое-имя&gt;-&lt;версия&gt;.tgz</code>. Проекты, зависящие от старого имени, продолжают работать, потому что старое имя сохраняется как псевдоним."
+
+#: templates/registry/package_manage.html:44
+#, python-format
+msgid "Rename %(name)s?"
+msgstr "Переименовать %(name)s?"
+
+#: templates/registry/package_manage.html:45
+msgid "Rename"
+msgstr "Переименовать"
+
+#: templates/registry/package_manage.html:49
+#: templates/registry/package_manage.html:52
+msgid "Delete package"
+msgstr "Удалить пакет"
+
+#: templates/registry/package_manage.html:5
+msgid "Back to package page"
+msgstr "Назад к странице пакета"
+
+#: templates/registry/package_manage.html:50
+#, python-format
+msgid "This permanently deletes <strong>%(name)s</strong>, all versions and files. Type the package name to confirm."
+msgstr "Это безвозвратно удалит <strong>%(name)s</strong>, все версии и файлы. Введите имя пакета для подтверждения."
+
+#: templates/registry/package_manage.html:59
+#, python-format
+msgid "Remove %(name)s?"
+msgstr "Удалить %(name)s?"
+
+#: templates/registry/package_manage.html:64
+msgid "Maintainer (can publish)"
+msgstr "Сопровождающий (может публиковать)"
+
+#: templates/registry/package_manage.html:64
+msgid "Owner (can manage)"
+msgstr "Владелец (может управлять)"
+
+#: templates/registry/package_manage.html:65
+msgid "Add maintainer"
+msgstr "Добавить сопровождающего"
+
+#: templates/registry/package_manage.html:9
+msgid "Versions &amp; files"
+msgstr "Версии и файлы"
+
+#: templates/registry/upload.html:12
+#, python-format
+msgid "Choose one or more files. Python: <code>%(py)s</code> · Node: <code>%(node)s</code> (e.g. from <code>npm pack</code>). Each file is checked to be the right kind for the repository."
+msgstr "Выберите один или несколько файлов. Python: <code>%(py)s</code> · Node: <code>%(node)s</code> (например, из <code>npm pack</code>). Каждый файл проверяется на соответствие виду репозитория."
+
+#: templates/registry/upload.html:15
+msgid "Choose a <code>node_modules</code> folder (or a folder of unpacked package folders). Your browser packs each package in it, including nested and scoped ones, like <code>npm pack</code> and uploads the tarballs. Choose an npm repository above. Packages that are already on the hub are listed as such and skipped."
+msgstr "Выберите папку <code>node_modules</code> (или папку с распакованными папками пакетов). Браузер упакует каждый пакет в ней, включая вложенные и пакеты с областью, как <code>npm pack</code> и загрузит tarball. Выберите выше репозиторий npm. Пакеты, которые уже есть на хабе, отмечаются и пропускаются."
+
+#: templates/registry/upload.html:20
+msgid "What happens"
+msgstr "Что происходит"
+
+#: templates/registry/upload.html:22
+msgid "Name, version, description and dependencies are read from each file's metadata."
+msgstr "Имя, версия, описание и зависимости читаются из метаданных каждого файла."
+
+#: templates/registry/upload.html:23
+msgid "New package names make you their owner."
+msgstr "Пакеты с новыми именами делают вас их владельцем."
+
+#: templates/registry/upload.html:24
+msgid "A new version of a package someone else owns waits for an administrator's approval."
+msgstr "Новая версия чужого пакета ждёт одобрения администратора."
+
+#: templates/registry/upload.html:25
+msgid "A file or version can only be uploaded once."
+msgstr "Файл или версию можно загрузить только один раз."
+
+#: templates/registry/upload.html:31
+#, python-format
+msgid "%(n)s already on the hub"
+msgstr "уже на хабе: %(n)s"
+
+#: templates/registry/upload.html:31
+#, python-format
+msgid "%(n)s failed"
+msgstr "с ошибками: %(n)s"
+
+#: templates/registry/upload.html:31
+#, python-format
+msgid "%(n)s uploaded"
+msgstr "загружено: %(n)s"
+
+#: templates/registry/upload.html:37 static/js/hub.js:609
+msgid "already on the hub"
+msgstr "уже на хабе"
+
+#: templates/registry/upload.html:37 static/js/hub.js:605
+msgid "uploaded"
+msgstr "загружен"
+
+#: templates/registry/upload.html:37 static/js/hub.js:605
+msgid "waiting for approval"
+msgstr "ожидает одобрения"
+
+#: templates/registry/upload.html:7
+#, python-format
+msgid "Prefer the command line? See <a href=\"%(url)s\">Getting started</a> for twine and npm publish."
+msgstr "Предпочитаете командную строку? Про twine и npm publish см. <a href=\"%(url)s\">Начало работы</a>."
+
+#: templates/registry/upload.html:7
+msgid "Upload packages"
+msgstr "Загрузка пакетов"
+
+#: templates/tokens/token_list.html:20
+msgid "all repositories"
+msgstr "все репозитории"
+
+#: templates/tokens/token_list.html:20
+msgid "publish"
+msgstr "publish"
+
+#: templates/tokens/token_list.html:20
+msgid "read"
+msgstr "read"
+
+#: templates/tokens/token_list.html:25
+msgid "Revoke this API key? Clients using it will stop working."
+msgstr "Отозвать этот API-ключ? Клиенты, использующие его, перестанут работать."
+
+#: templates/tokens/token_list.html:27
+msgid "No API keys yet."
+msgstr "API-ключей пока нет."
+
+#: templates/tokens/token_list.html:30
+msgid "New API key"
+msgstr "Новый API-ключ"
+
+#: templates/tokens/token_list.html:31
+msgid "Create API key"
+msgstr "Создать API-ключ"
+
+#: templates/tokens/token_list.html:5
+msgid "API keys authenticate pip, twine, npm and the import tool."
+msgstr "API-ключи аутентифицируют pip, twine, npm и инструмент импорта."
+
+#: templates/tokens/token_list.html:9
+#, python-format
+msgid "API key “%(name)s” created."
+msgstr "API-ключ «%(name)s» создан."
+
+#: templates/tokens/token_list.html:9
+msgid "Copy it now — it will never be shown again."
+msgstr "Скопируйте его сейчас — больше он показан не будет."
+
+#: tokens/auth.py:72
+msgid "Invalid API key"
+msgstr "Неверный API-ключ"
+
+#: tokens/auth.py:74
+msgid "API key has been revoked"
+msgstr "API-ключ отозван"
+
+#: tokens/auth.py:76
+msgid "API key has expired"
+msgstr "Срок действия API-ключа истёк"
+
+#: tokens/auth.py:78
+msgid "Account is suspended or inactive"
+msgstr "Учётная запись заблокирована или неактивна"
+
+#: tokens/models.py:29
+msgid "Read (install / download)"
+msgstr "Чтение (установка / скачивание)"
+
+#: tokens/models.py:30
+msgid "Publish (read + upload)"
+msgstr "Публикация (чтение + загрузка)"
+
+#: tokens/models.py:40
+msgid "Restrict the key to a single repository (optional)."
+msgstr "Ограничить ключ одним репозиторием (необязательно)."
+
+#: tokens/models.py:45
+msgid "Set when an administrator issued the key on the user's behalf."
+msgstr "Заполняется, когда ключ выдан администратором от имени пользователя."
+
+#: tokens/models.py:51
+msgid "Package files downloaded with this key."
+msgstr "Файлы пакетов, скачанные с этим ключом."
+
+#: tokens/views.py:14
+msgid "1 year"
+msgstr "1 год"
+
+#: tokens/views.py:14
+msgid "180 days"
+msgstr "180 дней"
+
+#: tokens/views.py:14
+msgid "30 days"
+msgstr "30 дней"
+
+#: tokens/views.py:14
+msgid "90 days"
+msgstr "90 дней"
+
+#: tokens/views.py:14
+msgid "Never"
+msgstr "Никогда"
+
+#: tokens/views.py:18
+msgid "What is this key for? e.g. “CI publish”"
+msgstr "Для чего этот ключ? Например, «публикация из CI»"
+
+#: tokens/views.py:52
+#, python-format
+msgid "API key “%(name)s” revoked."
+msgstr "API-ключ «%(name)s» отозван."

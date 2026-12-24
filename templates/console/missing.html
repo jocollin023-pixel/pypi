@@ -1,61 +1,62 @@
-{% extends "console/base_console.html" %}{% load humanize %}
-{% block title %}Missing dependencies{% endblock %}
-{% block console %}
-<div class="page-head"><div><h1>Missing dependencies</h1>
-  <p>What hosted packages need but this hub can't provide. pip and npm can't install a package whose dependencies are missing; npm silently skips missing optional ones (such as native builds for other platforms).</p></div>
-  <div class="actions"><a class="btn" href="?{{ querystring }}{% if querystring %}&amp;{% endif %}format=csv">Export CSV</a></div></div>
+{% extends "console/base_console.html" %}{% load i18n %}
+{% load humanize %}
+{% block title %}{% translate "Missing dependencies" %}{% endblock %}
+{% block console %}{% url 'console:import' as import_url %}
+<div class="page-head"><div><h1>{% translate "Missing dependencies" %}</h1>
+  <p>{% translate "What hosted packages need but this hub can't provide. pip and npm can't install a package whose dependencies are missing; npm silently skips missing optional ones (such as native builds for other platforms)." %}</p></div>
+  <div class="actions"><a class="btn" href="?{{ querystring }}{% if querystring %}&amp;{% endif %}format=csv">{% translate "Export CSV" %}</a></div></div>
 
 <form method="get" class="card filters">
-    <div><label>Repository</label><select name="repo"><option value="">All repositories</option>{% for r in repos %}<option value="{{ r.slug }}"{% if r.slug == repo %} selected{% endif %}>{{ r.name }} ({{ r.slug }})</option>{% endfor %}</select></div>
-    <div><label>Check</label><select name="scope"><option value="latest"{% if scope == 'latest' %} selected{% endif %}>Latest version of each package</option><option value="all"{% if scope == 'all' %} selected{% endif %}>Every hosted version</option></select></div>
-    <div class="checks"><label class="check"><input type="checkbox" name="optional" value="1"{% if optional %} checked{% endif %}> Optional dependencies / extras</label>
-      <label class="check"><input type="checkbox" name="peer" value="1"{% if peer %} checked{% endif %}> Peer dependencies (npm)</label></div>
-    <div><button class="btn primary">Show</button></div>
+    <div><label>{% translate "Repository" %}</label><select name="repo"><option value="">{% translate "All repositories" %}</option>{% for r in repos %}<option value="{{ r.slug }}"{% if r.slug == repo %} selected{% endif %}>{{ r.name }} ({{ r.slug }})</option>{% endfor %}</select></div>
+    <div><label>{% translate "Check" %}</label><select name="scope"><option value="latest"{% if scope == 'latest' %} selected{% endif %}>{% translate "Latest version of each package" %}</option><option value="all"{% if scope == 'all' %} selected{% endif %}>{% translate "Every hosted version" %}</option></select></div>
+    <div class="checks"><label class="check"><input type="checkbox" name="optional" value="1"{% if optional %} checked{% endif %}> {% translate "Optional dependencies / extras" %}</label>
+      <label class="check"><input type="checkbox" name="peer" value="1"{% if peer %} checked{% endif %}> {% translate "Peer dependencies (npm)" %}</label></div>
+    <div><button class="btn primary">{% translate "Show" %}</button></div>
 </form>
 
 <div class="grid three" style="margin-bottom:18px">
-  <div class="stat{% if absent %} danger{% endif %}"><div class="label">Not hosted</div><div class="value">{{ absent|intcomma }}</div><div class="sub">no package of that name{% if conditional %} · {{ conditional }} of all missing only under a condition (Python version, OS){% endif %}</div></div>
-  <div class="stat"><div class="label">No matching version</div><div class="value">{{ no_match|intcomma }}</div><div class="sub">hosted, but the version range doesn't fit</div></div>
-  <div class="stat"><div class="label">Requested, not hosted</div><div class="value">{{ requested_total|intcomma }}</div><div class="sub">asked for by pip / npm</div></div>
+  <div class="stat{% if absent %} danger{% endif %}"><div class="label">{% translate "Not hosted" %}</div><div class="value">{{ absent|intcomma }}</div><div class="sub">{% translate "no package of that name" %}{% if conditional %} · {% blocktranslate trimmed with n=conditional %}{{ n }} of all missing only under a condition (Python version, OS){% endblocktranslate %}{% endif %}</div></div>
+  <div class="stat"><div class="label">{% translate "No matching version" %}</div><div class="value">{{ no_match|intcomma }}</div><div class="sub">{% translate "hosted, but the version range doesn't fit" %}</div></div>
+  <div class="stat"><div class="label">{% translate "Requested, not hosted" %}</div><div class="value">{{ requested_total|intcomma }}</div><div class="sub">{% translate "asked for by pip / npm" %}</div></div>
 </div>
 
-<div class="card flush"><h3>Missing packages</h3><div class="table-wrap"><table>
-  <tr><th>Package</th><th>Repository</th><th>Status</th><th>Required</th><th>Needed by</th></tr>
+<div class="card flush"><h3>{% translate "Missing packages" %}</h3><div class="table-wrap"><table>
+  <tr><th>{% translate "Package" %}</th><th>{% translate "Repository" %}</th><th>{% translate "Status" %}</th><th>{% translate "Required" %}</th><th>{% translate "Needed by" %}</th></tr>
   {% for r in rows %}<tr>
-    <td><strong class="mono">{{ r.name }}</strong>{% if r.platform %}<br><small class="muted">platform build · {{ r.platform }}</small>{% endif %}{% for k in r.kinds %}{% if k != 'runtime' %} <span class="badge">{{ k }}</span>{% endif %}{% endfor %}</td>
+    <td><strong class="mono">{{ r.name }}</strong>{% if r.platform %}<br><small class="muted">{% translate "platform build" %} · {{ r.platform }}</small>{% endif %}{% for k in r.kinds %}{% if k != 'runtime' %} <span class="badge">{{ k }}</span>{% endif %}{% endfor %}</td>
     <td>{% include "includes/eco_badge.html" with eco=r.repository.ecosystem %} <small class="muted">{{ r.repository.slug }}</small></td>
-    <td>{% if r.status == 'absent' %}<span class="badge {% if r.conditional %}warn{% else %}danger{% endif %}">not hosted</span>{% else %}<span class="badge warn">no matching version</span><br><small class="muted">hosted: {{ r.hosted_versions|slice:":4"|join:", " }}{% if r.hosted_versions|length > 4 %} …{% endif %}</small>{% endif %}{% if r.conditional %}<br><small class="muted" title="{{ r.conditions|join:' · ' }}">only when {{ r.conditions.0|truncatechars:48 }}{% if r.conditions|length > 1 %} (+{{ r.conditions|length|add:"-1" }}){% endif %}</small>{% endif %}</td>
-    <td class="mono"><small>{{ r.specifiers|join:" · "|default:"any" }}</small></td>
-    <td><small>{% for n in r.needs|slice:":6" %}<a href="{% url 'registry:package_detail' r.repository.slug n.package %}">{{ n.package }}</a> {{ n.version }}{% if n.marker %} <span class="muted">({{ n.marker|truncatechars:60 }})</span>{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% if r.needs|length > 6 %} and {{ r.needs|length|add:"-6" }} more{% endif %}</small></td>
-  </tr>{% empty %}<tr><td colspan="5" class="empty">Nothing missing: every checked dependency is hosted in a fitting version.</td></tr>{% endfor %}
+    <td>{% if r.status == 'absent' %}<span class="badge {% if r.conditional %}warn{% else %}danger{% endif %}">{% translate "not hosted" %}</span>{% else %}<span class="badge warn">{% translate "no matching version" %}</span><br><small class="muted">{% translate "hosted:" %} {{ r.hosted_versions|slice:":4"|join:", " }}{% if r.hosted_versions|length > 4 %} …{% endif %}</small>{% endif %}{% if r.conditional %}<br><small class="muted" title="{{ r.conditions|join:' · ' }}">{% blocktranslate trimmed with condition=r.conditions.0|truncatechars:48 %}only when {{ condition }}{% endblocktranslate %}{% if r.conditions|length > 1 %} (+{{ r.conditions|length|add:"-1" }}){% endif %}</small>{% endif %}</td>
+    <td class="mono"><small>{{ r.specifiers|join:" · "|default:_("any") }}</small></td>
+    <td><small>{% for n in r.needs|slice:":6" %}<a href="{% url 'registry:package_detail' r.repository.slug n.package %}">{{ n.package }}</a> {{ n.version }}{% if n.marker %} <span class="muted">({{ n.marker|truncatechars:60 }})</span>{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% if r.needs|length > 6 %} {% blocktranslate trimmed with n=r.needs|length|add:"-6" %}and {{ n }} more{% endblocktranslate %}{% endif %}</small></td>
+  </tr>{% empty %}<tr><td colspan="5" class="empty">{% translate "Nothing missing: every checked dependency is hosted in a fitting version." %}</td></tr>{% endfor %}
 </table></div></div>
 
-{% if fetch_commands %}<div class="card"><div class="card-head"><h3>Fetch them</h3><a href="?{{ querystring }}{% if querystring %}&amp;{% endif %}format=fetch">Plain text</a></div>
-  <p class="muted">On a machine with internet access, download the missing packages with the <a href="{% url 'console:import' %}">offline import tool</a> (<code>--deps</code> also brings their own dependencies), then import the <code>bundle</code> folder here.</p>
+{% if fetch_commands %}<div class="card"><div class="card-head"><h3>{% translate "Fetch them" %}</h3><a href="?{{ querystring }}{% if querystring %}&amp;{% endif %}format=fetch">{% translate "Plain text" %}</a></div>
+  <p class="muted">{% blocktranslate trimmed with url=import_url %}On a machine with internet access, download the missing packages with the <a href="{{ url }}">offline import tool</a> (<code>--deps</code> also brings their own dependencies), then import the <code>bundle</code> folder here.{% endblocktranslate %}</p>
   <div class="install"><pre id="fetch-commands">{% for c in fetch_commands %}{{ c }}
-{% endfor %}</pre><button class="btn small copy" data-copy="#fetch-commands">Copy</button></div></div>{% endif %}
+{% endfor %}</pre><button class="btn small copy" data-copy="#fetch-commands">{% translate "Copy" %}</button></div></div>{% endif %}
 
-{% if platforms %}<div class="card flush"><h3 style="padding:0 1.25rem">Platform builds</h3>
-  <p class="muted" style="padding:0 1.25rem">npm packages that ship native code as one optional package per operating system and processor. npm installs only the build for the computer it runs on and skips it without an error when the hub doesn't have it, so the package then fails at run time.</p>
+{% if platforms %}<div class="card flush"><h3 style="padding:0 1.25rem">{% translate "Platform builds" %}</h3>
+  <p class="muted" style="padding:0 1.25rem">{% translate "npm packages that ship native code as one optional package per operating system and processor. npm installs only the build for the computer it runs on and skips it without an error when the hub doesn't have it, so the package then fails at run time." %}</p>
   <div class="table-wrap"><table class="platform-grid">
-    <tr><th>Package</th>{% for p in platform_columns %}<th>{{ p }}</th>{% endfor %}<th>Other</th></tr>
+    <tr><th>{% translate "Package" %}</th>{% for p in platform_columns %}<th>{{ p }}</th>{% endfor %}<th>{% translate "Other" %}</th></tr>
     {% for row in platforms %}<tr>
       <td><a href="{{ row.url }}">{{ row.package }}</a> <small class="muted">{{ row.version }}</small></td>
-      {% for plat, variants in row.cell_list %}<td>{% for label, ok, name in variants %}<span class="badge {% if ok %}ok{% else %}danger{% endif %}" title="{{ name }}: {% if ok %}hosted{% else %}missing{% endif %}">{% if ok %}✓{% else %}✗{% endif %}{% if label != plat %} {{ label }}{% endif %}</span> {% empty %}<span class="muted">—</span>{% endfor %}</td>{% endfor %}
+      {% for plat, variants in row.cell_list %}<td>{% for label, ok, name in variants %}<span class="badge {% if ok %}ok{% else %}danger{% endif %}" title="{{ name }}: {% if ok %}{% translate "hosted" %}{% else %}{% translate "missing" %}{% endif %}">{% if ok %}✓{% else %}✗{% endif %}{% if label != plat %} {{ label }}{% endif %}</span> {% empty %}<span class="muted">—</span>{% endfor %}</td>{% endfor %}
       <td><small class="{% if row.other_hosted < row.other_total %}muted{% endif %}">{{ row.other_hosted }} / {{ row.other_total }}</small></td>
     </tr>{% endfor %}
   </table></div>
-  <p class="muted" style="padding:0 1.25rem 1rem"><span class="badge ok">✓</span> hosted · <span class="badge danger">✗</span> missing · — no such build. Tick <em>Optional dependencies</em> above to list the missing builds with their fetch commands.</p></div>{% endif %}
+  <p class="muted" style="padding:0 1.25rem 1rem"><span class="badge ok">✓</span> {% translate "hosted" %} · <span class="badge danger">✗</span> {% translate "missing" %} · — {% translate "no such build." %} {% translate "Tick <em>Optional dependencies</em> above to list the missing builds with their fetch commands." %}</p></div>{% endif %}
 
-<div class="card flush"><div class="card-head" style="padding:0 1.25rem"><h3>Requested but not hosted</h3>
-  {% if requested_total %}<form method="post" onsubmit="return confirm('Clear the list of requested packages?')">{% csrf_token %}<input type="hidden" name="action" value="clear_requests"><button class="btn small">Clear list</button></form>{% endif %}</div>
-  <p class="muted" style="padding:0 1.25rem">Packages that pip or npm asked this hub for and didn't find. npm also asks for every optional dependency, including builds for other platforms. A name leaves this list once the package is imported.</p>
+<div class="card flush"><div class="card-head" style="padding:0 1.25rem"><h3>{% translate "Requested but not hosted" %}</h3>
+  {% if requested_total %}<form method="post" data-confirm="{% translate "Clear the list of requested packages?" %}">{% csrf_token %}<input type="hidden" name="action" value="clear_requests"><button class="btn small">{% translate "Clear list" %}</button></form>{% endif %}</div>
+  <p class="muted" style="padding:0 1.25rem">{% translate "Packages that pip or npm asked this hub for and didn't find. npm also asks for every optional dependency, including builds for other platforms. A name leaves this list once the package is imported." %}</p>
   <div class="table-wrap"><table>
-  <tr><th>Package</th><th>Repository</th><th class="num">Requests</th><th>Last asked</th><th>Last client</th></tr>
-  {% for q in requested %}<tr><td class="mono"><strong>{{ q.name }}</strong>{% if q.platform %}<br><small class="muted">platform build · {{ q.platform }}</small>{% endif %}</td>
+  <tr><th>{% translate "Package" %}</th><th>{% translate "Repository" %}</th><th class="num">{% translate "Requests" %}</th><th>{% translate "Last asked" %}</th><th>{% translate "Last client" %}</th></tr>
+  {% for q in requested %}<tr><td class="mono"><strong>{{ q.name }}</strong>{% if q.platform %}<br><small class="muted">{% translate "platform build" %} · {{ q.platform }}</small>{% endif %}</td>
     <td>{% include "includes/eco_badge.html" with eco=q.repository.ecosystem %} <small class="muted">{{ q.repository.slug }}</small></td>
     <td class="num">{{ q.count|intcomma }}</td><td class="nowrap">{{ q.last_seen|naturaltime }}</td><td><small class="muted">{{ q.last_client|truncatechars:60 }}</small></td></tr>
-  {% empty %}<tr><td colspan="5" class="empty">No requests for missing packages recorded.</td></tr>{% endfor %}
-  {% if requested_total > requested|length %}<tr><td colspan="5" class="muted">… and {{ requested_total|add:"-300" }} more</td></tr>{% endif %}
+  {% empty %}<tr><td colspan="5" class="empty">{% translate "No requests for missing packages recorded." %}</td></tr>{% endfor %}
+  {% if requested_total > requested|length %}<tr><td colspan="5" class="muted">… {% blocktranslate trimmed with n=requested_total|add:"-300" %}and {{ n }} more{% endblocktranslate %}</td></tr>{% endif %}
 </table></div></div>
 {% endblock %}

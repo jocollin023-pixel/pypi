@@ -1,16 +1,16 @@
-{% load hub_avatar hub_markdown humanize %}
+{% load i18n %}{% load hub_avatar hub_markdown humanize %}
   <div class="post" id="post-{{ p.pk }}">
     {% if not is_opener %}
     <div class="post-head">
       {% avatar p.author "small" %}
-      {% if p.author %}<a href="{% url 'accounts:public_profile' p.author.username %}"><strong>{{ p.author.username }}</strong></a>{% if p.author.is_staff %} <span class="badge info">staff</span>{% endif %}{% else %}<em>deleted user</em>{% endif %}
-      {% if p.author_id and p.author_id == topic.author_id %}<span class="badge">author</span>{% endif %}
+      {% if p.author %}<a href="{% url 'accounts:public_profile' p.author.username %}"><strong>{{ p.author.username }}</strong></a>{% if p.author.is_staff %} <span class="badge info">{% translate "staff" %}</span>{% endif %}{% else %}<em>{% translate "deleted user" %}</em>{% endif %}
+      {% if p.author_id and p.author_id == topic.author_id %}<span class="badge">{% translate "author" %}</span>{% endif %}
     </div>
     {% endif %}
-    <div class="body">{% if p.is_removed %}<em class="muted">This post was removed.</em>{% else %}<div class="markdown">{{ p.body|markdown }}</div>{% endif %}</div>
-    <div class="foot"><span>{{ p.created_at|date:"Y-m-d H:i" }}</span>{% if p.edited_at %}<span>edited {{ p.edited_at|naturaltime }}</span>{% endif %}
+    <div class="body">{% if p.is_removed %}<em class="muted">{% translate "This post was removed." %}</em>{% else %}<div class="markdown">{{ p.body|markdown }}</div>{% endif %}</div>
+    <div class="foot"><span>{{ p.created_at|date:"Y-m-d H:i" }}</span>{% if p.edited_at %}<span>{% blocktranslate trimmed with when=p.edited_at|naturaltime %}edited {{ when }}{% endblocktranslate %}</span>{% endif %}
       {% if not p.is_removed and user.is_authenticated %}{% if p.author == user or user.is_staff %}
-      <a href="{% url 'forum:edit_post' p.pk %}">Edit</a>
-      <form class="inline" method="post" action="{% url 'forum:moderate' topic.pk %}" data-confirm="Remove this post?">{% csrf_token %}<input type="hidden" name="action" value="remove_post"><input type="hidden" name="post_id" value="{{ p.pk }}"><button class="linkbtn" style="color:var(--danger);font-size:.8rem">Remove</button></form>
+      <a href="{% url 'forum:edit_post' p.pk %}">{% translate "Edit" %}</a>
+      <form class="inline" method="post" action="{% url 'forum:moderate' topic.pk %}" data-confirm="{% translate "Remove this post?" %}">{% csrf_token %}<input type="hidden" name="action" value="remove_post"><input type="hidden" name="post_id" value="{{ p.pk }}"><button class="linkbtn" style="color:var(--danger);font-size:.8rem">{% translate "Remove" %}</button></form>
       {% endif %}{% endif %}</div>
   </div>

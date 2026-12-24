@@ -1,106 +1,106 @@
-{% extends "base.html" %}
-{% block title %}Getting started{% endblock %}
-{% block content %}
-<div class="page-head"><div><h1>Getting started</h1><p>Configure pip, twine and npm to use this hub.</p></div>
-{% if user.is_authenticated %}<a class="btn primary" href="{% url 'tokens:list' %}">Create an API key</a>{% else %}<a class="btn primary" href="{% url 'accounts:login' %}">Log in to create an API key</a>{% endif %}</div>
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{% translate "Getting started" %}{% endblock %}
+{% block content %}{% url 'tokens:list' as keys_url %}{% url 'accounts:login' as login_url %}{% url 'registry:upload' as upload_url %}
+<div class="page-head"><div><h1>{% translate "Getting started" %}</h1><p>{% translate "Configure pip, twine and npm to use this hub." %}</p></div>
+{% if user.is_authenticated %}<a class="btn primary" href="{{ keys_url }}">{% translate "Create an API key" %}</a>{% else %}<a class="btn primary" href="{{ login_url }}">{% translate "Log in to create an API key" %}</a>{% endif %}</div>
 
-<div class="callout warn"><strong>Offline registry.</strong> This hub only serves packages that have been imported into it; it never reaches pypi.org or npmjs.com. Every dependency of a package must be imported too (the <a href="#import-tool">import tool</a> fetches whole dependency trees). Missing a package? Ask an administrator.</div>
+<div class="callout warn">{% blocktranslate trimmed %}<strong>Offline registry.</strong> This hub only serves packages that have been imported into it; it never reaches pypi.org or npmjs.com. Every dependency of a package must be imported too (the <a href="#import-tool">import tool</a> fetches whole dependency trees). Missing a package? Ask an administrator.{% endblocktranslate %}</div>
 {% if key_required %}
-<div class="callout danger" id="api-key"><strong>An API key is required to install packages.</strong>
+<div class="callout danger" id="api-key"><strong>{% translate "An API key is required to install packages." %}</strong>
   <ol style="margin:.4rem 0 0 1.2rem;padding:0">
-    <li>{% if user.is_authenticated %}Open <a href="{% url 'tokens:list' %}">API keys</a>{% else %}<a href="{% url 'accounts:login' %}">Log in</a> and open <em>API keys</em>{% endif %} and create a token with the <em>read</em> scope (choose <em>publish</em> if you also upload packages).</li>
-    <li>Copy it; it is shown only once.</li>
-    <li>Replace <code>&lt;API_KEY&gt;</code> in the commands below with it. Keep it out of version control.</li>
+    <li>{% if user.is_authenticated %}{% blocktranslate trimmed with url=keys_url %}Open <a href="{{ url }}">API keys</a> and create a token with the <em>read</em> scope (choose <em>publish</em> if you also upload packages).{% endblocktranslate %}{% else %}{% blocktranslate trimmed with url=login_url %}<a href="{{ url }}">Log in</a>, open <em>API keys</em> and create a token with the <em>read</em> scope (choose <em>publish</em> if you also upload packages).{% endblocktranslate %}{% endif %}</li>
+    <li>{% translate "Copy it; it is shown only once." %}</li>
+    <li>{% translate "Replace <code>&lt;API_KEY&gt;</code> in the commands below with it. Keep it out of version control." %}</li>
   </ol>
 </div>
 {% else %}
-<div class="callout" id="api-key"><strong>No API key is needed to install packages.</strong> Point pip or npm at the URLs below. An API key is only needed to publish{% if some_need_key %} and to install from repositories marked <span class="badge warn">private</span>{% endif %}.</div>
+<div class="callout" id="api-key"><strong>{% translate "No API key is needed to install packages." %}</strong> {% if some_need_key %}{% blocktranslate trimmed %}Point pip or npm at the URLs below. An API key is only needed to publish and to install from repositories marked <span class="badge warn">private</span>.{% endblocktranslate %}{% else %}{% translate "Point pip or npm at the URLs below. An API key is only needed to publish." %}{% endif %}</div>
 {% endif %}
 
-{% if site.package_manager_only %}<div class="callout"><strong>Install with a package manager.</strong> Package files can only be downloaded by pip or npm installs (not from a browser, curl or scripts).</div>
+{% if site.package_manager_only %}<div class="callout"><strong>{% translate "Install with a package manager." %}</strong> {% translate "Package files can only be downloaded by pip or npm installs (not from a browser, curl or scripts)." %}</div>
 {% endif %}
 {% if setup.py_url or setup.node_url %}
 <div class="card" id="setup">
-  <h2>Set up your computer</h2>
-  <p>Do this once per computer: afterwards plain <code>pip install</code> and <code>npm install</code> use this hub, also inside virtual environments and projects.
-  {% if setup.py_needs_key or setup.node_needs_key %}Replace <code>&lt;API_KEY&gt;</code> with your <a href="#api-key">API key</a>.{% endif %}
-  The commands use the {% if setup.py_repo %}<code>{{ setup.py_repo }}</code> Python{% endif %}{% if setup.py_repo and setup.node_repo %} and {% endif %}{% if setup.node_repo %}<code>{{ setup.node_repo }}</code> Node{% endif %} repository; other repositories are listed further down.</p>
+  <h2>{% translate "Set up your computer" %}</h2>
+  <p>{% translate "Do this once per computer: afterwards plain <code>pip install</code> and <code>npm install</code> use this hub, also inside virtual environments and projects." %}
+  {% if setup.py_needs_key or setup.node_needs_key %}{% translate 'Replace <code>&lt;API_KEY&gt;</code> with your <a href="#api-key">API key</a>.' %}{% endif %}
+  {% if setup.py_repo and setup.node_repo %}{% blocktranslate trimmed with py=setup.py_repo node=setup.node_repo %}The commands use the <code>{{ py }}</code> Python and <code>{{ node }}</code> Node repositories; other repositories are listed further down.{% endblocktranslate %}{% elif setup.py_repo %}{% blocktranslate trimmed with py=setup.py_repo %}The commands use the <code>{{ py }}</code> Python repository; other repositories are listed further down.{% endblocktranslate %}{% elif setup.node_repo %}{% blocktranslate trimmed with node=setup.node_repo %}The commands use the <code>{{ node }}</code> Node repository; other repositories are listed further down.{% endblocktranslate %}{% endif %}</p>
   <div class="grid two">
   <div>
-    <h3>Windows (PowerShell)</h3>
-    <p><strong>1. Install Python and Node.js.</strong> Python 3 from python.org (tick <em>Add python.exe to PATH</em>) and Node.js LTS from nodejs.org. If this network has no internet access, ask your administrator for the installers.</p>
-    {% if setup.py_url %}<p><strong>2. Point pip at the hub</strong> (saved in <code>%APPDATA%\pip\pip.ini</code>)</p>
+    <h3>{% translate "Windows (PowerShell)" %}</h3>
+    <p>{% translate "<strong>1. Install Python and Node.js.</strong> Python 3 from python.org (tick <em>Add python.exe to PATH</em>) and Node.js LTS from nodejs.org. If this network has no internet access, ask your administrator for the installers." %}</p>
+    {% if setup.py_url %}<p>{% translate "<strong>2. Point pip at the hub</strong> (saved in <code>%APPDATA%\pip\pip.ini</code>)" %}</p>
     <pre>pip config set global.index-url "{% if setup.py_needs_key %}{{ setup.py_key_url }}{% else %}{{ setup.py_url }}{% endif %}"{% if setup.trusted_host %}
 pip config set global.trusted-host {{ setup.trusted_host }}{% endif %}</pre>{% endif %}
-    {% if setup.node_url %}<p><strong>3. Point npm at the hub</strong> (saved in <code>%USERPROFILE%\.npmrc</code>)</p>
+    {% if setup.node_url %}<p>{% translate "<strong>3. Point npm at the hub</strong> (saved in <code>%USERPROFILE%\.npmrc</code>)" %}</p>
     <pre>npm config set registry {{ setup.node_url }}{% if setup.node_needs_key %}
 npm config set "{{ setup.node_auth }}=&lt;API_KEY&gt;"{% endif %}</pre>{% endif %}
-    <p><strong>4. Check it works</strong></p>
+    <p><strong>{% translate "4. Check it works" %}</strong></p>
     <pre>{% if setup.py_url %}pip config list
 {% endif %}{% if setup.node_url %}npm ping{% endif %}</pre>
-    {% if setup.py_url %}<p><strong>Project environment</strong> (recommended)</p>
+    {% if setup.py_url %}<p>{% translate "<strong>Project environment</strong> (recommended)" %}</p>
     <pre>python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install PACKAGE</pre>
-    <p class="muted"><small>If activation is blocked, run <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code> once.</small></p>{% endif %}
-    <p><strong>For one terminal only</strong> (CI, testing): environment variables instead of the steps above. Use <code>setx NAME "value"</code> to keep them for new terminals.</p>
+    <p class="muted"><small>{% translate "If activation is blocked, run <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code> once." %}</small></p>{% endif %}
+    <p>{% translate '<strong>For one terminal only</strong> (CI, testing): environment variables instead of the steps above. Use <code>setx NAME "value"</code> to keep them for new terminals.' %}</p>
     <pre>{% if setup.py_url %}$env:PIP_INDEX_URL = "{% if setup.py_needs_key %}{{ setup.py_key_url }}{% else %}{{ setup.py_url }}{% endif %}"{% if setup.trusted_host %}
 $env:PIP_TRUSTED_HOST = "{{ setup.trusted_host }}"{% endif %}
 $env:UV_DEFAULT_INDEX = "{% if setup.py_needs_key %}{{ setup.py_key_url }}{% else %}{{ setup.py_url }}{% endif %}"   # uv
 {% endif %}{% if setup.node_url %}$env:npm_config_registry = "{{ setup.node_url }}"{% endif %}</pre>
   </div>
   <div>
-    <h3>Linux (bash)</h3>
-    <p><strong>1. Install Python and Node.js</strong> from your distribution, or the local mirror your administrator provides:</p>
+    <h3>{% translate "Linux (bash)" %}</h3>
+    <p>{% translate "<strong>1. Install Python and Node.js</strong> from your distribution, or the local mirror your administrator provides:" %}</p>
     <pre># Debian / Ubuntu
 sudo apt install python3 python3-pip python3-venv nodejs npm
 # Fedora / RHEL
 sudo dnf install python3 python3-pip nodejs npm</pre>
-    {% if setup.py_url %}<p><strong>2. Point pip at the hub</strong> (saved in <code>~/.config/pip/pip.conf</code>)</p>
+    {% if setup.py_url %}<p>{% translate "<strong>2. Point pip at the hub</strong> (saved in <code>~/.config/pip/pip.conf</code>)" %}</p>
     <pre>python3 -m pip config set global.index-url "{% if setup.py_needs_key %}{{ setup.py_key_url }}{% else %}{{ setup.py_url }}{% endif %}"{% if setup.trusted_host %}
 python3 -m pip config set global.trusted-host {{ setup.trusted_host }}{% endif %}</pre>{% endif %}
-    {% if setup.node_url %}<p><strong>3. Point npm at the hub</strong> (saved in <code>~/.npmrc</code>)</p>
+    {% if setup.node_url %}<p>{% translate "<strong>3. Point npm at the hub</strong> (saved in <code>~/.npmrc</code>)" %}</p>
     <pre>npm config set registry {{ setup.node_url }}{% if setup.node_needs_key %}
 npm config set "{{ setup.node_auth }}=&lt;API_KEY&gt;"{% endif %}</pre>{% endif %}
-    {% if setup.py_needs_key or setup.node_needs_key %}<p>Keep the API key private to your account:</p>
+    {% if setup.py_needs_key or setup.node_needs_key %}<p>{% translate "Keep the API key private to your account:" %}</p>
     <pre>chmod 600 ~/.config/pip/pip.conf ~/.npmrc</pre>{% endif %}
-    <p><strong>4. Check it works</strong></p>
+    <p><strong>{% translate "4. Check it works" %}</strong></p>
     <pre>{% if setup.py_url %}python3 -m pip config list
 {% endif %}{% if setup.node_url %}npm ping{% endif %}</pre>
-    {% if setup.py_url %}<p><strong>Project environment</strong> (recommended; newer distributions refuse <code>pip install</code> outside one)</p>
+    {% if setup.py_url %}<p>{% translate "<strong>Project environment</strong> (recommended; newer distributions refuse <code>pip install</code> outside one)" %}</p>
     <pre>python3 -m venv .venv
 source .venv/bin/activate
 pip install PACKAGE</pre>{% endif %}
-    <p><strong>For one shell only</strong> (CI, testing): environment variables instead of the steps above. Add the lines to <code>~/.bashrc</code> to keep them.</p>
+    <p>{% translate "<strong>For one shell only</strong> (CI, testing): environment variables instead of the steps above. Add the lines to <code>~/.bashrc</code> to keep them." %}</p>
     <pre>{% if setup.py_url %}export PIP_INDEX_URL="{% if setup.py_needs_key %}{{ setup.py_key_url }}{% else %}{{ setup.py_url }}{% endif %}"{% if setup.trusted_host %}
 export PIP_TRUSTED_HOST={{ setup.trusted_host }}{% endif %}
 export UV_DEFAULT_INDEX="{% if setup.py_needs_key %}{{ setup.py_key_url }}{% else %}{{ setup.py_url }}{% endif %}"   # uv
 {% endif %}{% if setup.node_url %}export npm_config_registry={{ setup.node_url }}{% endif %}</pre>
   </div>
   </div>
-  {% if setup.trusted_host %}<p class="muted"><small>This hub is served over plain HTTP, so pip needs <code>trusted-host</code>; it isn't needed once the hub uses HTTPS.</small></p>{% endif %}
+  {% if setup.trusted_host %}<p class="muted"><small>{% translate "This hub is served over plain HTTP, so pip needs <code>trusted-host</code>; it isn't needed once the hub uses HTTPS." %}</small></p>{% endif %}
 </div>
 {% endif %}
 <div class="grid two">
 <div class="card">
   <h2><span class="badge py">Python</span> pip &amp; twine</h2>
   {% for r in python_repos %}
-  <h3>Repository <code>{{ r.slug }}</code>{% if r.is_private %} <span class="badge warn">private</span>{% endif %}{% if r.needs_key %} <span class="badge">API key required</span>{% endif %}</h3>
-  <p class="muted">Index URL: <code>{{ base }}/python/{{ r.slug }}/simple/</code></p>
-  <p><strong>Install</strong></p>
+  <h3>{% blocktranslate trimmed with slug=r.slug %}Repository <code>{{ slug }}</code>{% endblocktranslate %}{% if r.is_private %} <span class="badge warn">{% translate "private" %}</span>{% endif %}{% if r.needs_key %} <span class="badge">{% translate "API key required" %}</span>{% endif %}</h3>
+  <p class="muted">{% translate "Index URL:" %} <code>{{ base }}/python/{{ r.slug }}/simple/</code></p>
+  <p><strong>{% translate "Install" %}</strong></p>
   {% if r.needs_key %}<pre>pip install --index-url {{ request.scheme }}://__token__:&lt;API_KEY&gt;@{{ host }}/python/{{ r.slug }}/simple/ PACKAGE</pre>
-  <p><strong>Use it permanently</strong> (<code>pip.conf</code> / <code>pip.ini</code>)</p>
+  <p>{% translate "<strong>Use it permanently</strong> (<code>pip.conf</code> / <code>pip.ini</code>)" %}</p>
   <pre>[global]
 index-url = {{ request.scheme }}://__token__:&lt;API_KEY&gt;@{{ host }}/python/{{ r.slug }}/simple/
-# do NOT add extra-index-url: this network has no access to pypi.org</pre>
-  <p class="muted"><small>Or keep the key out of the file: set <code>index-url = {{ base }}/python/{{ r.slug }}/simple/</code> and put <code>machine {{ hostname }} login __token__ password &lt;API_KEY&gt;</code> in <code>~/.netrc</code> (<code>_netrc</code> on Windows).</small></p>
+# {% translate "do NOT add extra-index-url: this network has no access to pypi.org" %}</pre>
+  <p class="muted"><small>{% blocktranslate trimmed with base=base slug=r.slug hostname=hostname %}Or keep the key out of the file: set <code>index-url = {{ base }}/python/{{ slug }}/simple/</code> and put <code>machine {{ hostname }} login __token__ password &lt;API_KEY&gt;</code> in <code>~/.netrc</code> (<code>_netrc</code> on Windows).{% endblocktranslate %}</small></p>
   {% else %}<pre>pip install --index-url {{ base }}/python/{{ r.slug }}/simple/ PACKAGE</pre>
-  <p><strong>Use it permanently</strong> (<code>pip.conf</code> / <code>pip.ini</code>)</p>
+  <p>{% translate "<strong>Use it permanently</strong> (<code>pip.conf</code> / <code>pip.ini</code>)" %}</p>
   <pre>[global]
 index-url = {{ base }}/python/{{ r.slug }}/simple/
-# do NOT add extra-index-url: this network has no access to pypi.org</pre>
+# {% translate "do NOT add extra-index-url: this network has no access to pypi.org" %}</pre>
   {% endif %}
-  <p><strong>Publish with twine</strong> (needs an API key with the <em>publish</em> scope, <code>~/.pypirc</code>)</p>
+  <p>{% translate "<strong>Publish with twine</strong> (needs an API key with the <em>publish</em> scope, <code>~/.pypirc</code>)" %}</p>
   <pre>[distutils]
 index-servers = hub
 
@@ -110,86 +110,86 @@ username = __token__
 password = &lt;API_KEY&gt;</pre>
   <pre>python -m build
 twine upload --repository hub dist/*</pre>
-  {% empty %}<p class="muted">No Python repository is visible to you.</p>{% endfor %}
+  {% empty %}<p class="muted">{% translate "No Python repository is visible to you." %}</p>{% endfor %}
 </div>
 
 <div class="card">
   <h2><span class="badge node">Node</span> npm</h2>
   {% for r in node_repos %}
-  <h3>Repository <code>{{ r.slug }}</code>{% if r.is_private %} <span class="badge warn">private</span>{% endif %}{% if r.needs_key %} <span class="badge">API key required</span>{% endif %}</h3>
-  <p class="muted">Registry URL: <code>{{ base }}/node/{{ r.slug }}/</code></p>
-  <p><strong>Configure</strong> (project or user <code>.npmrc</code>)</p>
+  <h3>{% blocktranslate trimmed with slug=r.slug %}Repository <code>{{ slug }}</code>{% endblocktranslate %}{% if r.is_private %} <span class="badge warn">{% translate "private" %}</span>{% endif %}{% if r.needs_key %} <span class="badge">{% translate "API key required" %}</span>{% endif %}</h3>
+  <p class="muted">{% translate "Registry URL:" %} <code>{{ base }}/node/{{ r.slug }}/</code></p>
+  <p>{% translate "<strong>Configure</strong> (project or user <code>.npmrc</code>)" %}</p>
   <pre>registry={{ base }}/node/{{ r.slug }}/{% if r.needs_key %}
 //{{ host }}/node/{{ r.slug }}/:_authToken=&lt;API_KEY&gt;{% endif %}</pre>
-  <p><strong>Or only for one scope</strong></p>
+  <p><strong>{% translate "Or only for one scope" %}</strong></p>
   <pre>@mycompany:registry={{ base }}/node/{{ r.slug }}/{% if r.needs_key %}
 //{{ host }}/node/{{ r.slug }}/:_authToken=&lt;API_KEY&gt;{% endif %}</pre>
-  <p><strong>Install</strong></p>
+  <p><strong>{% translate "Install" %}</strong></p>
   <pre>npm install PACKAGE</pre>
-  <p><strong>Publish</strong> (needs an API key with the <em>publish</em> scope{% if not r.needs_key %}: add <code>//{{ host }}/node/{{ r.slug }}/:_authToken=&lt;API_KEY&gt;</code> to <code>.npmrc</code>{% endif %})</p>
+  <p>{% if r.needs_key %}{% translate "<strong>Publish</strong> (needs an API key with the <em>publish</em> scope)" %}{% else %}{% blocktranslate trimmed with host=host slug=r.slug %}<strong>Publish</strong> (needs an API key with the <em>publish</em> scope: add <code>//{{ host }}/node/{{ slug }}/:_authToken=&lt;API_KEY&gt;</code> to <code>.npmrc</code>){% endblocktranslate %}{% endif %}</p>
   <pre>npm publish --registry {{ base }}/node/{{ r.slug }}/</pre>
-  <p><strong>Or log in with your password</strong> (creates a publish API key valid for 1 year)</p>
+  <p>{% translate "<strong>Or log in with your password</strong> (creates a publish API key valid for 1 year)" %}</p>
   <pre>npm login --auth-type=legacy --registry {{ base }}/node/{{ r.slug }}/
 npm whoami --registry {{ base }}/node/{{ r.slug }}/</pre>
-  {% empty %}<p class="muted">No Node repository is visible to you.</p>{% endfor %}
+  {% empty %}<p class="muted">{% translate "No Node repository is visible to you." %}</p>{% endfor %}
 </div>
 </div>
 
 <div class="card" id="browser-upload">
-  <h2>Upload from the browser</h2>
-  <p>No command line needed: {% if user.is_authenticated %}open <a href="{% url 'registry:upload' %}">Upload</a>{% else %}<a href="{% url 'accounts:login' %}">log in</a> and open <em>Upload</em>{% endif %}. It uses your login, not an API key.</p>
-  <h3>Package files</h3>
+  <h2>{% translate "Upload from the browser" %}</h2>
+  <p>{% if user.is_authenticated %}{% blocktranslate trimmed with url=upload_url %}No command line needed: open <a href="{{ url }}">Upload</a>. It uses your login, not an API key.{% endblocktranslate %}{% else %}{% blocktranslate trimmed with url=login_url %}No command line needed: <a href="{{ url }}">log in</a> and open <em>Upload</em>. It uses your login, not an API key.{% endblocktranslate %}{% endif %}</p>
+  <h3>{% translate "Package files" %}</h3>
   <ol>
-    <li>Choose the repository.</li>
-    <li>Under <em>Files</em>, choose one or more package files: <code>.whl</code> or a source archive for Python, <code>.tgz</code> for Node (from <code>npm pack</code>).</li>
-    <li>Click <em>Upload</em>. Each file gets its own row: <span class="badge ok">uploaded</span>, <span class="badge warn">waiting for approval</span>, <span class="badge">already on the hub</span> or <span class="badge danger">failed</span> with the reason. One bad file doesn't stop the others.</li>
+    <li>{% translate "Choose the repository." %}</li>
+    <li>{% translate "Under <em>Files</em>, choose one or more package files: <code>.whl</code> or a source archive for Python, <code>.tgz</code> for Node (from <code>npm pack</code>)." %}</li>
+    <li>{% blocktranslate trimmed %}Click <em>Upload</em>. Each file gets its own row: <span class="badge ok">uploaded</span>, <span class="badge warn">waiting for approval</span> (an administrator must approve it first, for example because it's a new version of a package someone else owns), <span class="badge">already on the hub</span> or <span class="badge danger">failed</span> with the reason. One bad file doesn't stop the others.{% endblocktranslate %}</li>
   </ol>
-  <h3 id="installed-node">Installed Node packages (a <code>node_modules</code> folder)</h3>
-  <p>Already installed the packages you need on another computer? Upload the installed folder as it is: no tarballs needed.</p>
+  <h3 id="installed-node">{% translate "Installed Node packages (a <code>node_modules</code> folder)" %}</h3>
+  <p>{% translate "Already installed the packages you need on another computer? Upload the installed folder as it is: no tarballs needed." %}</p>
   <ol>
-    <li>Choose an <strong>npm</strong> repository.</li>
-    <li>Under <em>Or installed npm packages</em>, choose the project's <code>node_modules</code> folder (or any folder of unpacked package folders). The browser may ask you to confirm uploading the folder.</li>
-    <li>Click <em>Upload</em>. Your browser finds every package in the folder, including nested (<code>node_modules/a/node_modules/b</code>), scoped (<code>@scope/name</code>) and pnpm (<code>node_modules/.pnpm</code>) ones, packs each one like <code>npm pack</code>, and uploads the tarballs one by one.</li>
+    <li>{% translate "Choose an <strong>npm</strong> repository." %}</li>
+    <li>{% translate "Under <em>Or installed npm packages</em>, choose the project's <code>node_modules</code> folder (or any folder of unpacked package folders). The browser may ask you to confirm uploading the folder." %}</li>
+    <li>{% translate "Click <em>Upload</em>. Your browser finds every package in the folder, including nested (<code>node_modules/a/node_modules/b</code>), scoped (<code>@scope/name</code>) and pnpm (<code>node_modules/.pnpm</code>) ones, packs each one like <code>npm pack</code>, and uploads the tarballs one by one." %}</li>
   </ol>
   <ul class="muted">
-    <li>A package is a folder whose <code>package.json</code> has a name and a version and isn't marked <code>private</code>. Your own project folder, at the top of the folder you choose, isn't uploaded.</li>
-    <li>Packages that are already on the hub show as <em>already on the hub</em>: uploading the same folder again is harmless.</li>
-    <li>The usual rules apply: new package names make you their owner; to add a version to someone else's package you must be its maintainer; uploads may wait for an administrator's approval.</li>
-    <li>npm only installs dependencies for the platform it ran on. A folder from a Windows x64 computer carries the Windows x64 builds of packages like <code>esbuild</code> or <code>sharp</code>; upload a folder from each platform your users need.</li>
-    <li>The folder option needs a current browser (Edge, Chrome or Firefox). If it isn't shown, run <code>npm pack</code> in each package folder and upload the <code>.tgz</code> files instead.</li>
+    <li>{% translate "A package is a folder whose <code>package.json</code> has a name and a version and isn't marked <code>private</code>. Your own project folder, at the top of the folder you choose, isn't uploaded." %}</li>
+    <li>{% translate "Packages that are already on the hub show as <em>already on the hub</em>: uploading the same folder again is harmless." %}</li>
+    <li>{% blocktranslate trimmed %}New package names make you their owner. A new version of a package someone else owns (for example an older <code>cookie</code> your project needs) is kept and shown as <span class="badge warn">waiting for approval</span>: an administrator approves or rejects it, and until then npm doesn't see it. Ask the owner to make you a maintainer if you'll update the package often. Uploads may also wait for approval because of the hub's approval policy.{% endblocktranslate %}</li>
+    <li>{% translate "npm only installs dependencies for the platform it ran on. A folder from a Windows x64 computer carries the Windows x64 builds of packages like <code>esbuild</code> or <code>sharp</code>; upload a folder from each platform your users need." %}</li>
+    <li>{% translate "The folder option needs a current browser (Edge, Chrome or Firefox). If it isn't shown, run <code>npm pack</code> in each package folder and upload the <code>.tgz</code> files instead." %}</li>
   </ul>
 </div>
 
 <div class="card" id="import-tool">
-  <h2>Import tool</h2>
-  <p>The standalone <code>tools/hub-import/hub_import.py</code> script (Python standard library only) runs outside the site: it downloads packages from PyPI / npmjs into a folder (on a machine with internet access) and pushes folders of packages into the hub using an API key. Useful for seeding or for air-gapped networks.</p>
+  <h2>{% translate "Import tool" %}</h2>
+  <p>{% translate "The standalone <code>tools/hub-import/hub_import.py</code> script (Python standard library only) runs outside the site: it downloads packages from PyPI / npmjs into a folder (on a machine with internet access) and pushes folders of packages into the hub using an API key. Useful for seeding or for air-gapped networks." %}</p>
   <pre>python hub_import.py fetch pypi requests flask==3.0.0 --deps -o bundle/
 python hub_import.py fetch npm lodash @types/node@20.11.0 -o bundle/
 python hub_import.py push bundle/ --hub {{ base }} --api-key &lt;API_KEY&gt; --pypi-repo pypi --npm-repo npm</pre>
-  <p>Administrators can instead copy the bundle onto the server and import it from local storage, without uploading: <em>Admin → Import packages → Import from server folder</em>, or <code>python manage.py import_packages --dir &lt;folder&gt;</code>.</p>
+  <p>{% translate "Administrators can instead copy the bundle onto the server and import it from local storage, without uploading: <em>Admin → Import packages → Import from server folder</em>, or <code>python manage.py import_packages --dir &lt;folder&gt;</code>." %}</p>
 </div>
 
 <div class="card" id="file-types">
-  <h2>Package file types</h2>
+  <h2>{% translate "Package file types" %}</h2>
   <table>
-    <tr><th>Ecosystem</th><th>Type</th><th>Extensions</th></tr>
+    <tr><th>{% translate "Ecosystem" %}</th><th>{% translate "Type" %}</th><th>{% translate "Extensions" %}</th></tr>
     <tr><td>Python</td><td>wheel</td><td><code>.whl</code></td></tr>
-    <tr><td>Python</td><td>source distribution</td><td><code>.tar.gz</code>, <code>.zip</code>, <code>.tar.bz2</code>, <code>.tar.xz</code></td></tr>
-    <tr><td>Node</td><td>npm tarball</td><td><code>.tgz</code>, <code>.tar.gz</code></td></tr>
+    <tr><td>Python</td><td>{% translate "source distribution" %}</td><td><code>.tar.gz</code>, <code>.zip</code>, <code>.tar.bz2</code>, <code>.tar.xz</code></td></tr>
+    <tr><td>Node</td><td>{% translate "npm tarball" %}</td><td><code>.tgz</code>, <code>.tar.gz</code></td></tr>
   </table>
-  <p class="muted"><code>.tar.gz</code> and <code>.tgz</code> archives are opened to tell a Python sdist (top-level <code>PKG-INFO</code>, <code>setup.py</code> or <code>pyproject.toml</code>) from an npm tarball (top-level <code>package.json</code>). Uploading a file to the wrong kind of repository is refused.</p>
+  <p class="muted">{% translate "<code>.tar.gz</code> and <code>.tgz</code> archives are opened to tell a Python sdist (top-level <code>PKG-INFO</code>, <code>setup.py</code> or <code>pyproject.toml</code>) from an npm tarball (top-level <code>package.json</code>). Uploading a file to the wrong kind of repository is refused." %}</p>
 </div>
 
 <div class="card">
-  <h2>HTTP API</h2>
+  <h2>{% translate "HTTP API" %}</h2>
   <table>
-    <tr><th>Endpoint</th><th>Purpose</th></tr>
-    <tr><td><code>GET /python/&lt;repo&gt;/simple/</code></td><td>PEP 503 simple index</td></tr>
-    <tr><td><code>POST /python/&lt;repo&gt;/legacy/</code></td><td>Upload (twine-compatible)</td></tr>
-    <tr><td><code>GET /node/&lt;repo&gt;/&lt;name&gt;</code></td><td>npm package document</td></tr>
-    <tr><td><code>PUT /node/&lt;repo&gt;/&lt;name&gt;</code></td><td>npm publish</td></tr>
-    <tr><td><code>GET /api/v1/whoami/</code></td><td>Check an API key (<code>Authorization: Bearer &lt;API_KEY&gt;</code>)</td></tr>
-    <tr><td><code>GET /api/v1/repositories/</code></td><td>List repositories visible to the caller</td></tr>
+    <tr><th>{% translate "Endpoint" %}</th><th>{% translate "Purpose" %}</th></tr>
+    <tr><td><code>GET /python/&lt;repo&gt;/simple/</code></td><td>{% translate "PEP 503 simple index" %}</td></tr>
+    <tr><td><code>POST /python/&lt;repo&gt;/legacy/</code></td><td>{% translate "Upload (twine-compatible)" %}</td></tr>
+    <tr><td><code>GET /node/&lt;repo&gt;/&lt;name&gt;</code></td><td>{% translate "npm package document" %}</td></tr>
+    <tr><td><code>PUT /node/&lt;repo&gt;/&lt;name&gt;</code></td><td>{% translate "npm publish" %}</td></tr>
+    <tr><td><code>GET /api/v1/whoami/</code></td><td>{% translate "Check an API key (<code>Authorization: Bearer &lt;API_KEY&gt;</code>)" %}</td></tr>
+    <tr><td><code>GET /api/v1/repositories/</code></td><td>{% translate "List repositories visible to the caller" %}</td></tr>
   </table>
 </div>
 {% endblock %}

@@ -1,17 +1,18 @@
-{% extends "console/base_console.html" %}{% load humanize %}
-{% block title %}Repositories{% endblock %}
+{% extends "console/base_console.html" %}{% load i18n %}
+{% load humanize %}
+{% block title %}{% translate "Repositories" %}{% endblock %}
 {% block console %}
-<div class="page-head"><div><h1>Repositories</h1><p>Each repository is a separate pip index or npm registry with its own permissions.</p></div><a class="btn primary" href="{% url 'console:repository_new' %}">New repository</a></div>
+<div class="page-head"><div><h1>{% translate "Repositories" %}</h1><p>{% translate "Each repository is a separate pip index or npm registry with its own permissions." %}</p></div><a class="btn primary" href="{% url 'console:repository_new' %}">{% translate "New repository" %}</a></div>
 <div class="card flush"><div class="table-wrap"><table>
-  <tr><th>Repository</th><th>Ecosystem</th><th>Access</th><th class="num">Packages</th><th>Storage</th><th>Registry URL</th></tr>
+  <tr><th>{% translate "Repository" %}</th><th>{% translate "Ecosystem" %}</th><th>{% translate "Access" %}</th><th class="num">{% translate "Packages" %}</th><th>{% translate "Storage" %}</th><th>{% translate "Registry URL" %}</th></tr>
   {% for row in rows %}{% with r=row.repo %}
   <tr><td><a href="{% url 'console:repository_edit' r.pk %}"><strong>{{ r.name }}</strong></a><br><small class="mono">{{ r.slug }}</small></td>
     <td>{% include "includes/eco_badge.html" with eco=r.ecosystem %}</td>
-    <td>{% if r.is_private %}<span class="badge warn">private</span>{% else %}<span class="badge ok">public</span>{% endif %}
-      {% if not r.allow_uploads %}<span class="badge danger">uploads off</span>{% endif %}{% if not r.allow_downloads %}<span class="badge danger">downloads off</span>{% endif %}
-      {% if r.open_publishing %}<span class="badge">open publishing</span>{% endif %}</td>
+    <td>{% if r.is_private %}<span class="badge warn">{% translate "private" %}</span>{% else %}<span class="badge ok">{% translate "public" %}</span>{% endif %}
+      {% if not r.allow_uploads %}<span class="badge danger">{% translate "uploads off" %}</span>{% endif %}{% if not r.allow_downloads %}<span class="badge danger">{% translate "downloads off" %}</span>{% endif %}
+      {% if r.open_publishing %}<span class="badge">{% translate "open publishing" %}</span>{% endif %}</td>
     <td class="num">{{ r.package_count }}</td>
-    <td style="min-width:140px">{{ row.used|filesizeformat }}{% if r.quota_mb %} / {{ r.quota_mb }} MB<div class="meter {% if row.pct > 90 %}danger{% endif %}"><div style="width:{{ row.pct }}%"></div></div>{% endif %}</td>
+    <td style="min-width:140px">{{ row.used|filesizeformat }}{% if r.quota_mb %} / {{ r.quota_mb }} {% translate "MB" %}<div class="meter {% if row.pct > 90 %}danger{% endif %}"><div style="width:{{ row.pct }}%"></div></div>{% endif %}</td>
     <td class="mono"><small>{{ r.registry_path }}</small></td></tr>
   {% endwith %}{% endfor %}
 </table></div></div>

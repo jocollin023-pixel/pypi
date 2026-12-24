@@ -1,22 +1,23 @@
-{% extends "console/base_console.html" %}{% load humanize %}
-{% block title %}API keys{% endblock %}
-{% block console %}
-<div class="page-head"><div><h1>API keys</h1><p>All API keys across users. Issue new keys from a <a href="{% url 'console:users' %}">user's page</a>.</p></div></div>
+{% extends "console/base_console.html" %}{% load i18n %}
+{% load humanize %}
+{% block title %}{% translate "API keys" %}{% endblock %}
+{% block console %}{% url 'console:users' as users_url %}
+<div class="page-head"><div><h1>{% translate "API keys" %}</h1><p>{% blocktranslate trimmed with url=users_url %}All API keys across users. Issue new keys from a <a href="{{ url }}">user's page</a>.{% endblocktranslate %}</p></div></div>
 <form method="get" class="filters">
-  <div style="flex:1"><label>Search</label><input type="search" name="q" value="{{ q }}" placeholder="user, key name or prefix"></div>
-  <div><label>Status</label><select name="status"><option value="active" {% if status == "active" %}selected{% endif %}>Active</option><option value="expired" {% if status == "expired" %}selected{% endif %}>Expired</option><option value="revoked" {% if status == "revoked" %}selected{% endif %}>Revoked</option><option value="all" {% if status == "all" %}selected{% endif %}>All</option></select></div>
-  <div style="min-width:0"><button class="btn primary">Filter</button></div>
+  <div style="flex:1"><label>{% translate "Search" %}</label><input type="search" name="q" value="{{ q }}" placeholder="{% translate "user, key name or prefix" %}"></div>
+  <div><label>{% translate "Status" %}</label><select name="status"><option value="active" {% if status == "active" %}selected{% endif %}>{% translate "Active" %}</option><option value="expired" {% if status == "expired" %}selected{% endif %}>{% translate "Expired" %}</option><option value="revoked" {% if status == "revoked" %}selected{% endif %}>{% translate "Revoked" %}</option><option value="all" {% if status == "all" %}selected{% endif %}>{% translate "All" %}</option></select></div>
+  <div style="min-width:0"><button class="btn primary">{% translate "Filter" %}</button></div>
 </form>
 <div class="card flush"><div class="table-wrap"><table>
-  <tr><th>User</th><th>API key</th><th>Scope</th><th>Status</th><th>Last used</th><th class="num">Uses</th><th class="num">Downloads</th><th>Expires</th><th></th></tr>
+  <tr><th>{% translate "User" %}</th><th>{% translate "API key" %}</th><th>{% translate "Scope" %}</th><th>{% translate "Status" %}</th><th>{% translate "Last used" %}</th><th class="num">{% translate "Uses" %}</th><th class="num">{% translate "Downloads" %}</th><th>{% translate "Expires" %}</th><th></th></tr>
   {% for t in page %}
-  <tr><td><a href="{% url 'console:user_detail' t.user.pk %}">{{ t.user.username }}</a></td><td>{{ t.name }}<br><small class="mono">{{ t.prefix }}…</small>{% if t.created_by and t.created_by != t.user %}<br><small>issued by {{ t.created_by.username }}</small>{% endif %}</td>
-    <td>{{ t.scope }}<br><small>{{ t.repository.slug|default:"all" }}</small></td>
-    <td>{% if t.status == "active" %}<span class="badge ok">active</span>{% elif t.status == "expired" %}<span class="badge warn">expired</span>{% else %}<span class="badge danger">revoked</span>{% endif %}</td>
-    <td class="nowrap">{{ t.last_used_at|naturaltime|default:"never" }}<br><small class="mono">{{ t.last_used_ip|default:"" }}</small></td><td class="num">{{ t.use_count }}</td><td class="num">{{ t.download_count|intcomma }}</td>
-    <td class="nowrap">{{ t.expires_at|date:"Y-m-d"|default:"never" }}</td>
-    <td class="right">{% if t.is_active %}<form class="inline" method="post" action="{% url 'console:token_revoke' t.pk %}" data-confirm="Revoke this API key?">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn small danger">Revoke</button></form>{% endif %}</td></tr>
-  {% empty %}<tr><td colspan="9" class="empty">No API keys.</td></tr>{% endfor %}
+  <tr><td><a href="{% url 'console:user_detail' t.user.pk %}">{{ t.user.username }}</a></td><td>{{ t.name }}<br><small class="mono">{{ t.prefix }}…</small>{% if t.created_by and t.created_by != t.user %}<br><small>{% blocktranslate trimmed with user=t.created_by.username %}issued by {{ user }}{% endblocktranslate %}</small>{% endif %}</td>
+    <td>{{ t.get_scope_display }}<br><small>{{ t.repository.slug|default:_("all") }}</small></td>
+    <td>{% if t.status == "active" %}<span class="badge ok">{% translate "active" %}</span>{% elif t.status == "expired" %}<span class="badge warn">{% translate "expired" %}</span>{% else %}<span class="badge danger">{% translate "revoked" %}</span>{% endif %}</td>
+    <td class="nowrap">{{ t.last_used_at|naturaltime|default:_("never") }}<br><small class="mono">{{ t.last_used_ip|default:"" }}</small></td><td class="num">{{ t.use_count }}</td><td class="num">{{ t.download_count|intcomma }}</td>
+    <td class="nowrap">{{ t.expires_at|date:"Y-m-d"|default:_("never") }}</td>
+    <td class="right">{% if t.is_active %}<form class="inline" method="post" action="{% url 'console:token_revoke' t.pk %}" data-confirm="{% translate "Revoke this API key?" %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn small danger">{% translate "Revoke" %}</button></form>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="9" class="empty">{% translate "No API keys." %}</td></tr>{% endfor %}
 </table></div></div>
 {% with querystring="q="|add:q|add:"&status="|add:status %}{% include "includes/pagination.html" %}{% endwith %}
 {% endblock %}

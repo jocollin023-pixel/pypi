@@ -1,3 +1,26 @@
+// Translations: base.html puts the site language's strings in <script id="hub-i18n">. t("Uploading {n}…", {n: 3})
+const HUB_I18N = (function () {
+  const node = document.getElementById("hub-i18n");
+  try { return (node && JSON.parse(node.textContent)) || {}; } catch (err) { return {}; }
+})();
+const HUB_LANG = document.documentElement.lang || "en";
+function t(msg, params) {
+  const text = HUB_I18N[msg] || msg;
+  if (!params) return text;
+  return text.replace(/\{(\w+)\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(params, k) ? params[k] : m; });
+}
+
+// Confirm a button's action: <button data-confirm-click="Delete these?">
+document.addEventListener("click", function (e) {
+  const btn = e.target.closest && e.target.closest("[data-confirm-click]");
+  if (btn && !window.confirm(btn.getAttribute("data-confirm-click"))) e.preventDefault();
+});
+
+// Submit a form when the control changes: <select data-autosubmit>
+document.addEventListener("change", function (e) {
+  if (e.target.hasAttribute && e.target.hasAttribute("data-autosubmit") && e.target.form) e.target.form.submit();
+});
+
 // Copy-to-clipboard buttons: <button data-copy="#target"> or data-copy-text="...">
 document.addEventListener("click", function (e) {
   const btn = e.target.closest("[data-copy], [data-copy-text]");
@@ -10,7 +33,7 @@ document.addEventListener("click", function (e) {
   }
   navigator.clipboard.writeText(text).then(function () {
     const old = btn.textContent;
-    btn.textContent = "Copied";
+    btn.textContent = t("Copied");
     setTimeout(function () { btn.textContent = old; }, 1400);
   });
 });
@@ -43,13 +66,13 @@ document.addEventListener("change", function (e) {
       document.getElementById("live-hour").textContent = d.last_hour;
       document.getElementById("live-alerts").textContent = d.open_alerts;
       const body = document.getElementById("live-rows");
-      if (!d.rows.length) { body.innerHTML = '<tr><td colspan="5" class="empty">No downloads in the last hour.</td></tr>'; return; }
+      if (!d.rows.length) { body.innerHTML = '<tr><td colspan="5" class="empty">' + t("No downloads in the last hour.") + "</td></tr>"; return; }
       body.innerHTML = d.rows.map(function (r) {
         return '<tr class="' + (r.blocked ? "blocked" : (r.hot ? "hot" : "")) + '"><td class="mono">' + esc(r.ip) +
           '</td><td class="num">' + r.downloads + '</td><td class="num">' + r.window + '</td><td class="num">' + r.packages +
-          '</td><td>' + (r.blocked ? '<span class="badge danger">blocked</span>' : (r.hot ? '<span class="badge warn">hot</span>' : "")) + "</td></tr>";
+          '</td><td>' + (r.blocked ? '<span class="badge danger">' + t("blocked") + "</span>" : (r.hot ? '<span class="badge warn">' + t("hot") + "</span>" : "")) + "</td></tr>";
       }).join("");
-      document.getElementById("live-time").textContent = new Date(d.time).toLocaleTimeString();
+      document.getElementById("live-time").textContent = new Date(d.time).toLocaleTimeString(HUB_LANG);
     }).catch(function () {});
   }
   refresh();
@@ -61,8 +84,8 @@ document.querySelectorAll("textarea[data-markdown]").forEach(function (area) {
   const form = area.closest("form");
   const tabs = document.createElement("div");
   tabs.className = "md-tabs";
-  tabs.innerHTML = '<button type="button" class="active" data-tab="write">Write</button>' +
-                   '<button type="button" data-tab="preview">Preview</button>';
+  tabs.innerHTML = '<button type="button" class="active" data-tab="write">' + t("Write") + "</button>" +
+                   '<button type="button" data-tab="preview">' + t("Preview") + "</button>";
   const preview = document.createElement("div");
   preview.className = "md-preview markdown";
   preview.hidden = true;
@@ -76,15 +99,15 @@ document.querySelectorAll("textarea[data-markdown]").forEach(function (area) {
     area.hidden = showPreview;
     preview.hidden = !showPreview;
     if (!showPreview) return;
-    preview.innerHTML = '<span class="muted">Loading preview…</span>';
+    preview.innerHTML = '<span class="muted">' + t("Loading preview…") + "</span>";
     const body = new FormData();
     body.append("body", area.value);
     const csrf = form && form.querySelector("input[name=csrfmiddlewaretoken]");
     fetch("/forum/preview/", {method: "POST", body: body, credentials: "same-origin",
                               headers: {"X-CSRFToken": csrf ? csrf.value : ""}})
       .then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); })
-      .then(function (html) { preview.innerHTML = html || '<span class="muted">Nothing to preview.</span>'; })
-      .catch(function () { preview.innerHTML = '<span class="muted">Preview unavailable.</span>'; });
+      .then(function (html) { preview.innerHTML = html || '<span class="muted">' + t("Nothing to preview.") + "</span>"; })
+      .catch(function () { preview.innerHTML = '<span class="muted">' + t("Preview unavailable.") + "</span>"; });
   });
 });
 
@@ -92,7 +115,6 @@ document.querySelectorAll("textarea[data-markdown]").forEach(function (area) {
 (function () {
   const SVG = "http://www.w3.org/2000/svg";
   const SERIES = [{ key: "python", name: "Python" }, { key: "node", name: "Node" }];
-  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   function el(name, attrs, parent) {
     const n = document.createElementNS(SVG, name);
@@ -101,7 +123,10 @@ document.querySelectorAll("textarea[data-markdown]").forEach(function (area) {
     return n;
   }
   function parseDate(s) { const p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
-  function fmtDate(d, withYear) { return MONTHS[d.getMonth()] + " " + d.getDate() + (withYear ? ", " + d.getFullYear() : ""); }
+  function fmtDate(d, withYear) {
+    return d.toLocaleDateString(HUB_LANG, withYear ? { month: "short", day: "numeric", year: "numeric" } : { month: "short", day: "numeric" });
+  }
+  function fmtMonth(d) { return d.toLocaleDateString(HUB_LANG, { month: "short", year: "numeric" }); }
   function niceStep(max, count) {
     const raw = Math.max(max, 1) / count, mag = Math.pow(10, Math.floor(Math.log10(raw)));
     const n = raw / mag, step = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * mag;
@@ -126,7 +151,7 @@ document.querySelectorAll("textarea[data-markdown]").forEach(function (area) {
     // recessive grid + y ticks
     for (let v = 0; v <= yMax; v += step) {
       el("line", { class: v ? "grid-line" : "axis-line", x1: m.left, x2: m.left + iw, y1: y(v), y2: y(v) }, svg);
-      el("text", { class: "tick", x: m.left - 8, y: y(v) + 4, "text-anchor": "end" }, svg).textContent = v.toLocaleString();
+      el("text", { class: "tick", x: m.left - 8, y: y(v) + 4, "text-anchor": "end" }, svg).textContent = v.toLocaleString(HUB_LANG);
     }
     // x ticks: up to ~6, evenly spaced over the points
     const nx = Math.max(2, Math.min(6, Math.floor(iw / 90)));
@@ -136,7 +161,7 @@ document.querySelectorAll("textarea[data-markdown]").forEach(function (area) {
       if (seen[idx]) continue; seen[idx] = 1;
       const anchor = i === 0 ? "start" : i === nx - 1 ? "end" : "middle";
       el("text", { class: "tick", x: x(d), y: m.top + ih + 18, "text-anchor": anchor }, svg).textContent =
-        multiYear ? MONTHS[d.getMonth()] + " " + d.getFullYear() : fmtDate(d, false);
+        multiYear ? fmtMonth(d) : fmtDate(d, false);
     }
     // lines
     SERIES.forEach(function (s) {
@@ -158,7 +183,7 @@ document.querySelectorAll("textarea[data-markdown]").forEach(function (area) {
     labels.forEach(function (l) {
       el("circle", { class: "end-dot " + l.s.key, cx: ex, cy: l.y, r: 3.5 }, svg);
       el("text", { class: "end-label", x: ex + 8, y: l.ly + 4 }, svg).textContent =
-        l.s.name + " " + last[l.s.key].toLocaleString();
+        l.s.name + " " + last[l.s.key].toLocaleString(HUB_LANG);
     });
 
     // hover layer: crosshair, dots and a tooltip at the nearest point
@@ -177,10 +202,10 @@ document.querySelectorAll("textarea[data-markdown]").forEach(function (area) {
       hover.style.display = "";
       cross.setAttribute("x1", px); cross.setAttribute("x2", px);
       SERIES.forEach(function (s, i) { dots[i].setAttribute("cx", px); dots[i].setAttribute("cy", y(p[s.key])); });
-      const label = (data.step === "day" ? "" : "Up to ") + fmtDate(dates[best], true);
+      const label = data.step === "day" ? fmtDate(dates[best], true) : t("Up to {date}", { date: fmtDate(dates[best], true) });
       tip.innerHTML = '<div class="d"></div>' + SERIES.map(function (s) {
-        return '<div class="r"><i class="sw ' + (s.key === "python" ? "py" : "node") + '"></i>' + s.name + "<b>" + p[s.key].toLocaleString() + "</b></div>";
-      }).join("") + '<div class="r tot">Total<b>' + (p.python + p.node).toLocaleString() + "</b></div>";
+        return '<div class="r"><i class="sw ' + (s.key === "python" ? "py" : "node") + '"></i>' + s.name + "<b>" + p[s.key].toLocaleString(HUB_LANG) + "</b></div>";
+      }).join("") + '<div class="r tot">' + t("Total") + "<b>" + (p.python + p.node).toLocaleString(HUB_LANG) + "</b></div>";
       tip.firstChild.textContent = label;
       tip.style.display = "";
       const tw = tip.offsetWidth, left = px + 12 + tw > W ? px - 12 - tw : px + 12;
@@ -238,7 +263,7 @@ document.querySelectorAll("textarea[data-markdown]").forEach(function (area) {
     const url = el.dataset.importJob;
     const all = function (f) { return el.querySelectorAll('[data-f="' + f + '"]'); };
     const set = function (f, v) { all(f).forEach(function (n) { n.textContent = v; }); };
-    const fmt = function (n) { return Number(n).toLocaleString(); };
+    const fmt = function (n) { return Number(n).toLocaleString(HUB_LANG); };
     function render(d) {
       ["imported", "skipped", "failed"].forEach(function (k) { set(k, fmt(d[k])); });
       set("count", fmt(d.done) + (d.total ? " / " + fmt(d.total) : ""));
@@ -248,17 +273,18 @@ document.querySelectorAll("textarea[data-markdown]").forEach(function (area) {
         if (meter.getAttribute("role") === "progressbar") meter.setAttribute("aria-valuenow", d.percent);
       });
       all("status").forEach(function (b) {
-        b.textContent = d.stalled ? "stalled" : d.status;
+        b.textContent = d.stalled ? t("stalled") : (d.status_label || d.status);
         b.className = "badge " + (d.stalled ? "danger" : (BADGE[d.status] || ""));
       });
       if (d.stalled) {
-        set("headline", "No progress for 10 minutes");
-        set("current", "The server may have been restarted during the import. Files that were not reached can be imported again.");
+        set("headline", t("No progress for 10 minutes"));
+        set("current", t("The server may have been restarted during the import. Files that were not reached can be imported again."));
       } else if (d.running) {
-        set("headline", "Importing… " + d.percent + "%");
-        set("current", d.current ? "Working on " + d.current : "Starting…");
+        set("headline", t("Importing… {percent}%", { percent: d.percent }));
+        set("current", d.current ? t("Working on {name}", { name: d.current }) : t("Starting…"));
       } else {
-        set("headline", "Finished: " + fmt(d.imported) + " imported, " + fmt(d.skipped) + " skipped, " + fmt(d.failed) + " failed");
+        set("headline", t("Finished: {imported} imported, {skipped} skipped, {failed} failed",
+                           { imported: fmt(d.imported), skipped: fmt(d.skipped), failed: fmt(d.failed) }));
         set("current", "");
       }
       const box = el.querySelector(".import-progress");
@@ -268,7 +294,7 @@ document.querySelectorAll("textarea[data-markdown]").forEach(function (area) {
       }
       all("log").forEach(function (log) {
         const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 24;
-        log.textContent = (d.log_truncated ? "… (earlier lines hidden until the job finishes)\n" : "") + (d.log || "(empty)");
+        log.textContent = (d.log_truncated ? t("… (earlier lines hidden until the job finishes)") + "\n" : "") + (d.log || t("(empty)"));
         if (atEnd) log.scrollTop = log.scrollHeight;
       });
       if (!d.running) {
@@ -324,7 +350,7 @@ document.querySelectorAll("form[data-batch-upload]").forEach(function (form) {
   const MAX_BYTES = 200 * 1024 * 1024;
   const box = form.querySelector(".upload-progress");
   const ui = function (k) { return form.querySelector('[data-u="' + k + '"]'); };
-  const fmt = function (n) { return Number(n).toLocaleString(); };
+  const fmt = function (n) { return Number(n).toLocaleString(HUB_LANG); };
   function batches(files) {
     const out = [];
     let cur = [], size = 0;
@@ -351,9 +377,9 @@ document.querySelectorAll("form[data-batch-upload]").forEach(function (form) {
         let body = null;
         try { body = JSON.parse(xhr.responseText); } catch (err) { /* not JSON */ }
         if (xhr.status === 200 && body) resolve(body);
-        else reject(new Error((body && body.error) || ("The server answered " + xhr.status + " " + xhr.statusText)));
+        else reject(new Error((body && body.error) || t("The server answered {status} {text}", { status: xhr.status, text: xhr.statusText })));
       };
-      xhr.onerror = function () { reject(new Error("The connection to the server was lost.")); };
+      xhr.onerror = function () { reject(new Error(t("The connection to the server was lost."))); };
       xhr.send(data);
     });
   }
@@ -365,7 +391,7 @@ document.querySelectorAll("form[data-batch-upload]").forEach(function (form) {
   function fail(message) {
     box.hidden = false;
     box.classList.add("failed");
-    ui("headline").textContent = "Upload stopped";
+    ui("headline").textContent = t("Upload stopped");
     ui("detail").textContent = message;
   }
   // installed npm packages from the chosen folder -> tarball Files
@@ -373,13 +399,13 @@ document.querySelectorAll("form[data-batch-upload]").forEach(function (form) {
     const entries = Array.prototype.map.call(fileList, function (f) {
       return { path: f.webkitRelativePath || f.name, file: f };
     });
-    ui("headline").textContent = "Finding packages in " + fmt(entries.length) + " files…";
+    ui("headline").textContent = t("Finding packages in {n} files…", { n: fmt(entries.length) });
     const found = await window.HubNpmPack.findPackages(entries);
     const out = [];
     for (let i = 0; i < found.packages.length; i++) {
       const pkg = found.packages[i];
-      ui("headline").textContent = "Packing " + fmt(found.packages.length) + " packages…";
-      ui("count").textContent = fmt(i) + " / " + fmt(found.packages.length) + " packed";
+      ui("headline").textContent = t("Packing {n} packages…", { n: fmt(found.packages.length) });
+      ui("count").textContent = t("{done} / {total} packed", { done: fmt(i), total: fmt(found.packages.length) });
       ui("detail").textContent = pkg.manifest.name + " " + pkg.manifest.version;
       ui("bar").style.width = Math.floor((i / found.packages.length) * 100) + "%";
       out.push(await window.HubNpmPack.pack(pkg));
@@ -396,7 +422,7 @@ document.querySelectorAll("form[data-batch-upload]").forEach(function (form) {
     if (folder && folder.length) {
       const repo = form.querySelector("select");
       if (repo && repo.selectedIndex >= 0 && /\(Python\)\s*$/.test(repo.options[repo.selectedIndex].text)) {
-        fail("Installed npm packages go to an npm repository: choose one above.");
+        fail(t("Installed npm packages go to an npm repository: choose one above."));
         return;
       }
       box.hidden = false;
@@ -404,13 +430,13 @@ document.querySelectorAll("form[data-batch-upload]").forEach(function (form) {
       let packed;
       try { packed = await packFolder(folder); } catch (err) {
         form.querySelector("button").disabled = false;
-        fail("Could not pack the folder: " + err.message);
+        fail(t("Could not pack the folder: {error}", { error: err.message }));
         return;
       }
       form.querySelector("button").disabled = false;
       if (!packed.files.length) {
-        fail("No installed npm packages found in that folder (a package is a folder with a package.json that has " +
-             "a name and a version and is not private). Choose a node_modules folder.");
+        fail(t("No installed npm packages found in that folder (a package is a folder with a package.json that has " +
+               "a name and a version and is not private). Choose a node_modules folder."));
         return;
       }
       files = files.concat(packed.files);
@@ -421,7 +447,7 @@ document.querySelectorAll("form[data-batch-upload]").forEach(function (form) {
     button.disabled = true;
     box.hidden = false;
     let sentBytes = 0, done = 0, job = null;
-    ui("headline").textContent = "Uploading " + fmt(files.length) + " file" + (files.length === 1 ? "" : "s") + "…";
+    ui("headline").textContent = t("Uploading files: {n}…", { n: fmt(files.length) });
     function show(fraction, current) {
       const pct = Math.min(99, Math.floor(((sentBytes + fraction * current) / totalBytes) * 100));
       ui("bar").style.width = pct + "%";
@@ -430,15 +456,16 @@ document.querySelectorAll("form[data-batch-upload]").forEach(function (form) {
     (function next(i) {
       if (i >= parts.length) {
         ui("bar").style.width = "100%";
-        ui("headline").textContent = "Done";
+        ui("headline").textContent = t("Done");
         location.href = job.url;
         return;
       }
       const batch = parts[i];
       const bytes = batch.reduce(function (s, f) { return s + f.size; }, 0);
-      ui("count").textContent = fmt(done) + " / " + fmt(files.length) + " files";
-      ui("detail").textContent = "Batch " + (i + 1) + " of " + parts.length + ": " + batch[0].name +
-        (batch.length > 1 ? " and " + (batch.length - 1) + " more" : "");
+      ui("count").textContent = t("{done} / {total} files", { done: fmt(done), total: fmt(files.length) });
+      ui("detail").textContent = batch.length > 1
+        ? t("Batch {n} of {total}: {name} and {more} more", { n: i + 1, total: parts.length, name: batch[0].name, more: batch.length - 1 })
+        : t("Batch {n} of {total}: {name}", { n: i + 1, total: parts.length, name: batch[0].name });
       const extra = { total: files.length };
       if (job) extra.job = job.job;
       if (i === parts.length - 1) extra.last = "1";
@@ -447,13 +474,13 @@ document.querySelectorAll("form[data-batch-upload]").forEach(function (form) {
         sentBytes += bytes;
         done += batch.length;
         show(0, 0);
-        ui("count").textContent = fmt(done) + " / " + fmt(files.length) + " files";
-        ui("detail").textContent = fmt(body.imported) + " imported, " + fmt(body.skipped) + " skipped, " +
-          fmt(body.failed) + " failed so far";
+        ui("count").textContent = t("{done} / {total} files", { done: fmt(done), total: fmt(files.length) });
+        ui("detail").textContent = t("{imported} imported, {skipped} skipped, {failed} failed so far",
+                                     { imported: fmt(body.imported), skipped: fmt(body.skipped), failed: fmt(body.failed) });
         next(i + 1);
       }).catch(function (err) {
-        ui("headline").textContent = "Upload stopped";
-        ui("detail").textContent = err.message + (job ? " Files sent so far are in import job #" + job.job + "." : "");
+        ui("headline").textContent = t("Upload stopped");
+        ui("detail").textContent = err.message + (job ? " " + t("Files sent so far are in import job #{job}.", { job: job.job }) : "");
         box.classList.add("failed");
         button.disabled = false;
       });
@@ -480,9 +507,9 @@ document.querySelectorAll("form[data-file-upload]").forEach(function (form) {
         let body = null;
         try { body = JSON.parse(xhr.responseText); } catch (err) { /* not JSON */ }
         if (body && body.results && body.results.length) resolve(body.results[0]);
-        else resolve({ ok: false, message: (body && body.error) || ("The server answered " + xhr.status + " " + xhr.statusText) });
+        else resolve({ ok: false, message: (body && body.error) || t("The server answered {status} {text}", { status: xhr.status, text: xhr.statusText }) });
       };
-      xhr.onerror = function () { resolve({ ok: false, message: "The connection to the server was lost." }); };
+      xhr.onerror = function () { resolve({ ok: false, message: t("The connection to the server was lost.") }); };
       xhr.send(data);
     });
   }
@@ -506,13 +533,13 @@ document.querySelectorAll("form[data-file-upload]").forEach(function (form) {
     const entries = Array.prototype.map.call(fileList, function (f) {
       return { path: f.webkitRelativePath || f.name, file: f };
     });
-    r("headline").textContent = "Finding packages in " + entries.length + " files…";
+    r("headline").textContent = t("Finding packages in {n} files…", { n: entries.length });
     const found = await window.HubNpmPack.findPackages(entries);
     const out = [];
     for (let i = 0; i < found.packages.length; i++) {
       const pkg = found.packages[i];
-      r("headline").textContent = "Packing " + pkg.manifest.name + " " + pkg.manifest.version + "…";
-      r("count").textContent = i + " / " + found.packages.length + " packed";
+      r("headline").textContent = t("Packing {name}…", { name: pkg.manifest.name + " " + pkg.manifest.version });
+      r("count").textContent = t("{done} / {total} packed", { done: i, total: found.packages.length });
       r("bar").style.width = Math.floor((i / found.packages.length) * 100) + "%";
       out.push(await window.HubNpmPack.pack(pkg));
     }
@@ -522,7 +549,7 @@ document.querySelectorAll("form[data-file-upload]").forEach(function (form) {
     let files = Array.prototype.slice.call(input.files || []);
     const folder = folderInput && !folderInput.closest(".folder-pick").hidden ? folderInput.files : null;
     if (!files.length && !(folder && folder.length)) {
-      if (folder) { e.preventDefault(); stop("Choose files or a folder to upload."); }
+      if (folder) { e.preventDefault(); stop(t("Choose files or a folder to upload.")); }
       return;
     }
     e.preventDefault();
@@ -530,7 +557,7 @@ document.querySelectorAll("form[data-file-upload]").forEach(function (form) {
     if (folder && folder.length) {
       const repo = form.querySelector("select");
       if (repo && repo.selectedIndex >= 0 && /\(Python\)\s*$/.test(repo.options[repo.selectedIndex].text)) {
-        stop("Installed npm packages go to an npm repository: choose one above.");
+        stop(t("Installed npm packages go to an npm repository: choose one above."));
         return;
       }
       button.disabled = true;
@@ -540,13 +567,13 @@ document.querySelectorAll("form[data-file-upload]").forEach(function (form) {
       let packed;
       try { packed = await packFolder(folder); } catch (err) {
         button.disabled = false;
-        stop("Could not pack the folder: " + err.message);
+        stop(t("Could not pack the folder: {error}", { error: err.message }));
         return;
       }
       if (!packed.length) {
         button.disabled = false;
-        stop("No installed npm packages found in that folder (a package is a folder with a package.json that has " +
-             "a name and a version and is not private). Choose a node_modules folder.");
+        stop(t("No installed npm packages found in that folder (a package is a folder with a package.json that has " +
+               "a name and a version and is not private). Choose a node_modules folder."));
         return;
       }
       files = files.concat(packed);
@@ -558,7 +585,7 @@ document.querySelectorAll("form[data-file-upload]").forEach(function (form) {
     r("rows").innerHTML = "";
     const rows = files.map(function (f) {
       const tr = document.createElement("tr");
-      tr.innerHTML = '<td class="mono"><small>' + esc(f.name) + '</small></td><td><span class="badge">waiting</span></td>';
+      tr.innerHTML = '<td class="mono"><small>' + esc(f.name) + '</small></td><td><span class="badge">' + t("waiting") + "</span></td>";
       r("rows").appendChild(tr);
       return tr.lastChild;
     });
@@ -566,29 +593,30 @@ document.querySelectorAll("form[data-file-upload]").forEach(function (form) {
     const total = files.reduce(function (s, f) { return s + f.size; }, 0) || 1;
     let sent = 0;
     for (let i = 0; i < files.length; i++) {
-      r("headline").textContent = "Uploading " + (i + 1) + " of " + files.length + "…";
-      rows[i].innerHTML = '<span class="badge info">uploading…</span>';
+      r("headline").textContent = t("Uploading {n} of {total}…", { n: i + 1, total: files.length });
+      rows[i].innerHTML = '<span class="badge info">' + t("uploading…") + "</span>";
       const res = await sendOne(files[i], function (frac) {
         r("bar").style.width = Math.min(99, Math.floor(((sent + frac * files[i].size) / total) * 100)) + "%";
-        rows[i].innerHTML = '<span class="badge info">uploading ' + Math.floor(frac * 100) + "%</span>";
+        rows[i].innerHTML = '<span class="badge info">' + t("uploading {percent}%", { percent: Math.floor(frac * 100) }) + "</span>";
       });
       sent += files[i].size;
       if (res.ok) {
         ok++;
-        rows[i].innerHTML = '<span class="badge ' + (res.pending ? "warn" : "ok") + '">' + (res.pending ? "waiting for approval" : "uploaded") +
+        rows[i].innerHTML = '<span class="badge ' + (res.pending ? "warn" : "ok") + '">' + (res.pending ? t("waiting for approval") : t("uploaded")) +
           '</span> <a href="' + esc(res.url) + '">' + esc(res.package) + "</a>";
       } else if (res.duplicate) {
         already++;
-        rows[i].innerHTML = '<span class="badge">already on the hub</span> ' + esc(res.message);
+        rows[i].innerHTML = '<span class="badge">' + t("already on the hub") + "</span> " + esc(res.message);
       } else {
         failed++;
-        rows[i].innerHTML = '<span class="badge danger">failed</span> ' + esc(res.message);
+        rows[i].innerHTML = '<span class="badge danger">' + t("failed") + "</span> " + esc(res.message);
       }
-      r("count").textContent = (i + 1) + " / " + files.length + " files";
+      r("count").textContent = t("{done} / {total} files", { done: i + 1, total: files.length });
     }
     r("bar").style.width = "100%";
-    r("headline").textContent = ok + " uploaded" + (already ? ", " + already + " already on the hub" : "") +
-      (failed ? ", " + failed + " failed" : "");
+    r("headline").textContent = [t("Uploaded: {n}", { n: ok })]
+      .concat(already ? [t("already on the hub: {n}", { n: already })] : [])
+      .concat(failed ? [t("failed: {n}", { n: failed })] : []).join(", ");
     button.disabled = false;
     input.value = "";
     if (folderInput) folderInput.value = "";

@@ -9,6 +9,7 @@ from django.core.validators import RegexValidator
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 
 def avatar_upload_to(instance, filename):
@@ -16,12 +17,12 @@ def avatar_upload_to(instance, filename):
     return f"avatars/{instance.pk}-{uuid.uuid4().hex[:12]}.webp"
 
 
-USER_ID_HELP = "Your identity on this site, used to log in. English letters and numbers only (A-Z, a-z, 0-9)."
+USER_ID_HELP = _("Your identity on this site, used to log in. English letters and numbers only (A-Z, a-z, 0-9).")
 user_id_validator = RegexValidator(
-    r"^[A-Za-z0-9]+\Z", "A user ID may contain only English letters (A-Z, a-z) and numbers (0-9).", "invalid_user_id")
+    r"^[A-Za-z0-9]+\Z", _("A user ID may contain only English letters (A-Z, a-z) and numbers (0-9)."), "invalid_user_id")
 
-PHONE_HELP = "Numbers only, any length (a leading + is allowed). Spaces and dashes are ignored."
-phone_validator = RegexValidator(r"^\+?[0-9]+\Z", "Enter a phone number using numbers only.", "invalid_phone")
+PHONE_HELP = _("Numbers only, any length (a leading + is allowed). Spaces and dashes are ignored.")
+phone_validator = RegexValidator(r"^\+?[0-9]+\Z", _("Enter a phone number using numbers only."), "invalid_phone")
 _PHONE_SEPARATORS = re.compile(r"[\s().\-]")
 
 
@@ -54,28 +55,28 @@ class HubUserManager(UserManager):
 
 
 class User(AbstractUser):
-    username = models.CharField("user ID", max_length=150, unique=True, validators=[user_id_validator],
-                                help_text=USER_ID_HELP, error_messages={"unique": "That user ID is already taken."})
-    name = models.CharField("name", max_length=150, blank=True)
-    phone = models.CharField("phone number", max_length=32, blank=True, validators=[phone_validator],
+    username = models.CharField(_("user ID"), max_length=150, unique=True, validators=[user_id_validator],
+                                help_text=USER_ID_HELP, error_messages={"unique": _("That user ID is already taken.")})
+    name = models.CharField(_("name"), max_length=150, blank=True)
+    phone = models.CharField(_("phone number"), max_length=32, blank=True, validators=[phone_validator],
                              help_text=PHONE_HELP)
     # No email address and no first / last name: the user ID is the identity, "name" is how people are shown.
     email = None
     first_name = None
     last_name = None
     avatar = models.ImageField(upload_to=avatar_upload_to, blank=True, max_length=200)
-    bio = models.TextField(blank=True, max_length=1000)
-    website = models.URLField(blank=True)
-    location = models.CharField(max_length=100, blank=True)
+    bio = models.TextField(_("about you"), blank=True, max_length=1000)
+    website = models.URLField(_("website"), blank=True)
+    location = models.CharField(_("location"), max_length=100, blank=True)
 
     is_suspended = models.BooleanField(default=False)
     suspended_reason = models.CharField(max_length=255, blank=True)
     suspended_at = models.DateTimeField(null=True, blank=True)
     download_blocked = models.BooleanField(
-        default=False, help_text="When set, this user cannot download any package."
+        default=False, help_text=_("When set, this user cannot download any package.")
     )
     upload_blocked = models.BooleanField(
-        default=False, help_text="When set, this user cannot upload or publish packages."
+        default=False, help_text=_("When set, this user cannot upload or publish packages.")
     )
 
     EMAIL_FIELD = None

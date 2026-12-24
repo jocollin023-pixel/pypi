@@ -1,5 +1,6 @@
 import logging
 
+from django.core.paginator import Paginator
 from django.contrib import messages
 from django.contrib.auth import login, update_session_auth_hash
 from django.contrib.auth import views as auth_views
@@ -8,6 +9,7 @@ from django.contrib.auth.forms import PasswordChangeForm
 from django.db.models import Sum
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
 
 from audit.models import AuditEvent
 from audit.utils import log_event
@@ -23,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 def register(request):
     if not SiteSettings.get().registration_open:
-        messages.error(request, "Registration is currently closed. Ask an administrator for an account.")
+        messages.error(request, _("Registration is currently closed. Ask an administrator for an account."))
         return redirect("accounts:login")
     if request.user.is_authenticated:
         return redirect("core:home")
@@ -32,7 +34,7 @@ def register(request):
         user = form.save()
         log_event(AuditEvent.REGISTER, request=request, user=user)
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-        messages.success(request, f"Welcome, {user.username}! Create an API key to start using pip or npm.")
+        messages.success(request, _("Welcome, %(user)s! Create an API key to start using pip or npm.") % {"user": user.username})
         return redirect("accounts:profile")
     return render(request, "accounts/register.html", {"form": form})
 
@@ -61,20 +63,20 @@ def profile(request):
                              request.FILES if action == "avatar" else None)
     if action == "profile" and form.is_valid():
         form.save()
-        messages.success(request, "Profile updated.")
+        messages.success(request, _("Profile updated."))
         return redirect("accounts:profile")
     if action == "avatar" and avatar_form.is_valid():
         user = request.user
         _delete_avatar_file(user)
         user.avatar.save("avatar.webp", avatar_form.cleaned_data["avatar"], save=False)
         user.save(update_fields=["avatar"])
-        messages.success(request, "Profile picture updated.")
+        messages.success(request, _("Profile picture updated."))
         return redirect("accounts:profile")
     if action == "remove_avatar":
         _delete_avatar_file(request.user)
         request.user.avatar = ""
         request.user.save(update_fields=["avatar"])
-        messages.success(request, "Profile picture removed.")
+        messages.success(request, _("Profile picture removed."))
         return redirect("accounts:profile")
     packages = Package.objects.filter(maintainers__user=request.user).select_related("repository")
     return render(request, "accounts/profile.html", {
@@ -96,7 +98,7 @@ def security(request):
         user = form.save()
         update_session_auth_hash(request, user)
         log_event(AuditEvent.PASSWORD_CHANGE, request=request, user=user)
-        messages.success(request, "Password changed.")
+        messages.success(request, _("Password changed."))
         return redirect("accounts:security")
     events = AuditEvent.objects.filter(actor=request.user, category="auth")[:25]
     return render(request, "accounts/security.html", {"form": form, "events": events})
@@ -109,10 +111,14 @@ def my_packages(request):
     return render(request, "accounts/my_packages.html", {"packages": packages})
 
 
+PROFILE_PACKAGES_PER_PAGE = 20
+
+
 def public_profile(request, username):
     profile_user = get_object_or_404(User, username=username)
     packages = (Package.objects.public().filter(maintainers__user=profile_user, repository__is_private=False)
-                .select_related("repository").order_by("-download_count"))
+                .select_related("repository").order_by("-download_count", "name"))
+    packages = Paginator(packages, PROFILE_PACKAGES_PER_PAGE).get_page(request.GET.get("pkg"))
     return render(request, "accounts/public_profile.html", {
         "profile_user": profile_user,
         "packages": packages,

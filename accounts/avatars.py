@@ -7,6 +7,7 @@ from io import BytesIO
 
 from django.core.files.base import ContentFile
 from django.forms import ValidationError
+from django.utils.translation import gettext as _
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
@@ -18,7 +19,7 @@ ACCEPT = "image/png,image/jpeg,image/gif,image/webp"
 
 def process_avatar(uploaded):
     if uploaded.size > MAX_UPLOAD_BYTES:
-        raise ValidationError("The picture is too large: the limit is 5 MB.")
+        raise ValidationError(_("The picture is too large: the limit is 5 MB."))
     try:
         uploaded.seek(0)
         with Image.open(uploaded) as probe:
@@ -26,9 +27,9 @@ def process_avatar(uploaded):
             width, height = probe.size
             probe.verify()
         if fmt not in ALLOWED_FORMATS:
-            raise ValidationError("Use a PNG, JPEG, GIF or WebP picture.")
+            raise ValidationError(_("Use a PNG, JPEG, GIF or WebP picture."))
         if width * height > MAX_PIXELS:
-            raise ValidationError("The picture has too many pixels.")
+            raise ValidationError(_("The picture has too many pixels."))
         uploaded.seek(0)
         with Image.open(uploaded) as img:
             img.seek(0)  # first frame of an animated GIF / WebP
@@ -40,5 +41,5 @@ def process_avatar(uploaded):
     except ValidationError:
         raise
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
-        raise ValidationError("This file isn't a picture the hub can read. Use PNG, JPEG, GIF or WebP.")
+        raise ValidationError(_("This file isn't a picture the hub can read. Use PNG, JPEG, GIF or WebP."))
     return ContentFile(out.getvalue(), name="avatar.webp")

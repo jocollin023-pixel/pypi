@@ -1,76 +1,78 @@
-{% extends "console/base_console.html" %}{% load humanize %}
-{% block title %}{{ u.username }} · Users{% endblock %}
+{% extends "console/base_console.html" %}{% load i18n %}
+{% load humanize %}
+{% block title %}{{ u.username }} · {% translate "Users" %}{% endblock %}
 {% block console %}
-<div class="page-head"><div><p style="margin:0"><a href="{% url 'console:users' %}">Users</a> /</p><h1>{{ u.username }}
-  {% if u.is_suspended %}<span class="badge danger">suspended</span>{% endif %}{% if u.download_blocked %}<span class="badge warn">downloads blocked</span>{% endif %}{% if u.upload_blocked %}<span class="badge warn">uploads blocked</span>{% endif %}{% if u.is_staff %}<span class="badge info">admin</span>{% endif %}</h1>
-  <p>{% if u.name %}{{ u.name }} · {% endif %}{{ u.phone|default:"No phone number" }} · joined {{ u.date_joined|date:"Y-m-d" }} · last login {{ u.last_login|naturaltime|default:"never" }}</p></div>
-  <a class="btn" href="{% url 'accounts:public_profile' u.username %}">Public profile ↗</a></div>
+<div class="page-head"><div><p style="margin:0"><a href="{% url 'console:users' %}">{% translate "Users" %}</a> /</p><h1>{{ u.username }}
+  {% if u.is_suspended %}<span class="badge danger">{% translate "suspended" %}</span>{% endif %}{% if u.download_blocked %}<span class="badge warn">{% translate "downloads blocked" %}</span>{% endif %}{% if u.upload_blocked %}<span class="badge warn">{% translate "uploads blocked" %}</span>{% endif %}{% if u.is_staff %}<span class="badge info">{% translate "admin" %}</span>{% endif %}</h1>
+  <p>{% if u.name %}{{ u.name }} · {% endif %}{{ u.phone|default:_("No phone number") }} · {% blocktranslate trimmed with date=u.date_joined|date:"Y-m-d" %}joined {{ date }}{% endblocktranslate %} · {% blocktranslate trimmed with when=u.last_login|naturaltime|default:_("never") %}last login {{ when }}{% endblocktranslate %}</p></div>
+  <a class="btn" href="{% url 'accounts:public_profile' u.username %}">{% translate "Public profile" %} ↗</a></div>
 
 <div class="grid four" style="margin-bottom:18px">
-  <div class="stat"><div class="label">Downloads today</div><div class="value">{{ downloads.today|intcomma }}</div></div>
-  <div class="stat"><div class="label">Downloads, 30 days</div><div class="value">{{ downloads.d30|intcomma }}</div></div>
-  <div class="stat"><div class="label">Downloads, all time</div><div class="value">{{ downloads.total|intcomma }}</div><div class="sub">{{ downloads.bytes|filesizeformat }}{% if downloads.total %} · {{ downloads.via_api_key|intcomma }} with an API key{% endif %}</div></div>
-  <div class="stat"><div class="label">Last download</div><div class="value" style="font-size:1.2rem;margin-top:6px">{{ downloads.last_day|date:"Y-m-d"|default:"never" }}</div><div class="sub"><a href="{% url 'console:user_downloads' %}?q={{ u.username|urlencode }}&period=all">All users →</a></div></div>
+  <div class="stat"><div class="label">{% translate "Downloads today" %}</div><div class="value">{{ downloads.today|intcomma }}</div></div>
+  <div class="stat"><div class="label">{% translate "Downloads, 30 days" %}</div><div class="value">{{ downloads.d30|intcomma }}</div></div>
+  <div class="stat"><div class="label">{% translate "Downloads, all time" %}</div><div class="value">{{ downloads.total|intcomma }}</div><div class="sub">{{ downloads.bytes|filesizeformat }}{% if downloads.total %} · {% blocktranslate trimmed with n=downloads.via_api_key|intcomma %}{{ n }} with an API key{% endblocktranslate %}{% endif %}</div></div>
+  <div class="stat"><div class="label">{% translate "Last download" %}</div><div class="value" style="font-size:1.2rem;margin-top:6px">{{ downloads.last_day|date:"Y-m-d"|default:_("never") }}</div><div class="sub"><a href="{% url 'console:user_downloads' %}?q={{ u.username|urlencode }}&period=all">{% translate "All users" %} →</a></div></div>
 </div>
 {% if issued %}
-<div class="callout ok"><strong>API key “{{ issued.name }}” issued to {{ u.username }}.</strong> Copy it and hand it over securely — it will not be shown again.
-  <div class="secret" style="margin-top:8px"><span id="issued-token">{{ issued.raw }}</span><button class="btn small" data-copy="#issued-token">Copy</button></div></div>
+<div class="callout ok"><strong>{% blocktranslate trimmed with name=issued.name user=u.username %}API key “{{ name }}” issued to {{ user }}.{% endblocktranslate %}</strong> {% translate "Copy it and hand it over securely — it will not be shown again." %}
+  <div class="secret" style="margin-top:8px"><span id="issued-token">{{ issued.raw }}</span><button class="btn small" data-copy="#issued-token">{% translate "Copy" %}</button></div></div>
 {% endif %}
-{% if u.is_suspended %}<div class="callout danger">Suspended {{ u.suspended_at|naturaltime }}{% if u.suspended_reason %}: {{ u.suspended_reason }}{% endif %}</div>{% endif %}
+{% if u.is_suspended %}<div class="callout danger">{% blocktranslate trimmed with when=u.suspended_at|naturaltime %}Suspended {{ when }}{% endblocktranslate %}{% if u.suspended_reason %}: {{ u.suspended_reason }}{% endif %}</div>{% endif %}
 
 <div class="grid two">
   <div class="card">
-    <h3>Account actions</h3>
+    <h3>{% translate "Account actions" %}</h3>
     {% if u.is_suspended %}
-      <form method="post" action="{% url 'console:user_action' u.pk %}">{% csrf_token %}<input type="hidden" name="action" value="unsuspend"><button class="btn ok">Reinstate account</button></form>
+      <form method="post" action="{% url 'console:user_action' u.pk %}">{% csrf_token %}<input type="hidden" name="action" value="unsuspend"><button class="btn ok">{% translate "Reinstate account" %}</button></form>
     {% else %}
-      <form method="post" action="{% url 'console:user_action' u.pk %}" class="form" data-confirm="Suspend {{ u.username }}?">{% csrf_token %}<input type="hidden" name="action" value="suspend">
-        <div><label>Suspension reason</label><input type="text" name="reason" placeholder="shown to the user"></div>
-        <div><input type="checkbox" name="revoke_tokens" id="rt" checked><label for="rt">Also revoke all API keys</label></div>
-        <button class="btn danger">Suspend account</button></form>
+      <form method="post" action="{% url 'console:user_action' u.pk %}" class="form" data-confirm="{% blocktranslate trimmed with user=u.username %}Suspend {{ user }}?{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="action" value="suspend">
+        <div><label>{% translate "Suspension reason" %}</label><input type="text" name="reason" placeholder="{% translate "shown to the user" %}"></div>
+        <div><input type="checkbox" name="revoke_tokens" id="rt" checked><label for="rt">{% translate "Also revoke all API keys" %}</label></div>
+        <button class="btn danger">{% translate "Suspend account" %}</button></form>
     {% endif %}
     <hr>
     <div class="row">
-      <form method="post" action="{% url 'console:user_action' u.pk %}">{% csrf_token %}<input type="hidden" name="action" value="toggle_upload_block"><button class="btn {% if not u.upload_blocked %}warn{% endif %}">{% if u.upload_blocked %}Allow uploads{% else %}Block uploads{% endif %}</button></form>
-      <form method="post" action="{% url 'console:user_action' u.pk %}">{% csrf_token %}<input type="hidden" name="action" value="toggle_download_block"><button class="btn {% if not u.download_blocked %}warn{% endif %}">{% if u.download_blocked %}Allow downloads{% else %}Block downloads{% endif %}</button></form>
-      <form method="post" action="{% url 'console:user_action' u.pk %}" data-confirm="Change administrator rights?">{% csrf_token %}<input type="hidden" name="action" value="toggle_staff"><button class="btn">{% if u.is_staff %}Remove admin rights{% else %}Make administrator{% endif %}</button></form>
+      <form method="post" action="{% url 'console:user_action' u.pk %}">{% csrf_token %}<input type="hidden" name="action" value="toggle_upload_block"><button class="btn {% if not u.upload_blocked %}warn{% endif %}">{% if u.upload_blocked %}{% translate "Allow uploads" %}{% else %}{% translate "Block uploads" %}{% endif %}</button></form>
+      <form method="post" action="{% url 'console:user_action' u.pk %}">{% csrf_token %}<input type="hidden" name="action" value="toggle_download_block"><button class="btn {% if not u.download_blocked %}warn{% endif %}">{% if u.download_blocked %}{% translate "Allow downloads" %}{% else %}{% translate "Block downloads" %}{% endif %}</button></form>
+      <form method="post" action="{% url 'console:user_action' u.pk %}" data-confirm="{% translate "Change administrator rights?" %}">{% csrf_token %}<input type="hidden" name="action" value="toggle_staff"><button class="btn">{% if u.is_staff %}{% translate "Remove admin rights" %}{% else %}{% translate "Make administrator" %}{% endif %}</button></form>
     </div>
     <hr>
     <form method="post" action="{% url 'console:user_action' u.pk %}" class="row">{% csrf_token %}<input type="hidden" name="action" value="set_password">
-      <input type="password" name="password" placeholder="New password (min 8)" style="flex:1"><button class="btn">Set password</button></form>
+      <input type="password" name="password" placeholder="{% translate "New password (min 8)" %}" style="flex:1"><button class="btn">{% translate "Set password" %}</button></form>
   </div>
   <div class="card">
-    <h3>Issue API key</h3>
-    <form method="post" action="{% url 'console:user_action' u.pk %}" class="form">{% csrf_token %}<input type="hidden" name="action" value="issue_token">{{ token_form.as_div }}<button class="btn primary">Issue API key</button></form>
+    <h3>{% translate "Issue API key" %}</h3>
+    <form method="post" action="{% url 'console:user_action' u.pk %}" class="form">{% csrf_token %}<input type="hidden" name="action" value="issue_token">{{ token_form.as_div }}<button class="btn primary">{% translate "Issue API key" %}</button></form>
   </div>
 </div>
 
 <div class="card flush">
-  <div class="card-head" style="padding:14px 18px 0"><h3>API keys</h3>
-    <form method="post" action="{% url 'console:user_action' u.pk %}" data-confirm="Revoke all of {{ u.username }}'s API keys?">{% csrf_token %}<input type="hidden" name="action" value="revoke_all_tokens"><button class="btn small danger">Revoke all</button></form></div>
+  <div class="card-head" style="padding:14px 18px 0"><h3>{% translate "API keys" %}</h3>
+    <form method="post" action="{% url 'console:user_action' u.pk %}" data-confirm="{% blocktranslate trimmed with user=u.username %}Revoke all of {{ user }}'s API keys?{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="action" value="revoke_all_tokens"><button class="btn small danger">{% translate "Revoke all" %}</button></form></div>
   <div class="table-wrap"><table>
-    <tr><th>Name</th><th>Scope</th><th>Status</th><th>Created</th><th>Last used</th><th class="num">Downloads</th><th>Expires</th><th></th></tr>
+    <tr><th>{% translate "Name" %}</th><th>{% translate "Scope" %}</th><th>{% translate "Status" %}</th><th>{% translate "Created" %}</th><th>{% translate "Last used" %}</th><th class="num">{% translate "Downloads" %}</th><th>{% translate "Expires" %}</th><th></th></tr>
     {% for t in tokens %}
-    <tr><td>{{ t.name }}<br><small class="mono">{{ t.prefix }}…</small></td><td>{{ t.scope }}<br><small>{{ t.repository.slug|default:"all" }}</small></td>
-      <td>{% if t.status == "active" %}<span class="badge ok">active</span>{% elif t.status == "expired" %}<span class="badge warn">expired</span>{% else %}<span class="badge danger">revoked</span>{% endif %}</td>
-      <td class="nowrap">{{ t.created_at|date:"Y-m-d" }}{% if t.created_by %}<br><small>by {{ t.created_by.username }}</small>{% endif %}</td>
-      <td class="nowrap">{{ t.last_used_at|naturaltime|default:"never" }}<br><small class="mono">{{ t.last_used_ip|default:"" }}</small></td>
+    <tr><td>{{ t.name }}<br><small class="mono">{{ t.prefix }}…</small></td><td>{{ t.get_scope_display }}<br><small>{{ t.repository.slug|default:_("all") }}</small></td>
+      <td>{% if t.status == "active" %}<span class="badge ok">{% translate "active" %}</span>{% elif t.status == "expired" %}<span class="badge warn">{% translate "expired" %}</span>{% else %}<span class="badge danger">{% translate "revoked" %}</span>{% endif %}</td>
+      <td class="nowrap">{{ t.created_at|date:"Y-m-d" }}{% if t.created_by %}<br><small>{% blocktranslate trimmed with user=t.created_by.username %}by {{ user }}{% endblocktranslate %}</small>{% endif %}</td>
+      <td class="nowrap">{{ t.last_used_at|naturaltime|default:_("never") }}<br><small class="mono">{{ t.last_used_ip|default:"" }}</small></td>
       <td class="num">{{ t.download_count|intcomma }}</td>
-      <td class="nowrap">{{ t.expires_at|date:"Y-m-d"|default:"never" }}</td>
-      <td class="right">{% if t.is_active %}<form class="inline" method="post" action="{% url 'console:user_action' u.pk %}">{% csrf_token %}<input type="hidden" name="action" value="revoke_token"><input type="hidden" name="token_id" value="{{ t.pk }}"><button class="btn small danger">Revoke</button></form>{% endif %}</td></tr>
-    {% empty %}<tr><td colspan="8" class="empty">No API keys.</td></tr>{% endfor %}
+      <td class="nowrap">{{ t.expires_at|date:"Y-m-d"|default:_("never") }}</td>
+      <td class="right">{% if t.is_active %}<form class="inline" method="post" action="{% url 'console:user_action' u.pk %}">{% csrf_token %}<input type="hidden" name="action" value="revoke_token"><input type="hidden" name="token_id" value="{{ t.pk }}"><button class="btn small danger">{% translate "Revoke" %}</button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="8" class="empty">{% translate "No API keys." %}</td></tr>{% endfor %}
   </table></div>
 </div>
 
 <div class="grid two">
-  <div class="card"><h3>Packages <a class="btn small" style="float:right" href="{% url 'console:packages' %}?owner={{ u.username|urlencode }}">Manage</a></h3><ul class="side-list">{% for p in packages %}<li><a href="{{ p.get_absolute_url }}">{{ p.name }}</a><span>{% include "includes/eco_badge.html" with eco=p.repository.ecosystem %}</span></li>{% empty %}<li class="muted">None</li>{% endfor %}</ul>
-    {% if memberships %}<h3 style="margin-top:16px">Repository roles</h3><ul class="side-list">{% for m in memberships %}<li><a href="{% url 'console:repository_edit' m.repository.pk %}">{{ m.repository.slug }}</a><span class="badge">{{ m.role }}</span></li>{% endfor %}</ul>{% endif %}</div>
-  <div class="card"><h3>IP addresses (30 days)</h3><ul class="side-list">{% for i in ips %}<li><a class="mono" href="{% url 'console:audit' %}?ip={{ i.ip }}">{{ i.ip }}</a><span class="muted">{{ i.n }} events · {{ i.last|naturaltime }}</span></li>{% empty %}<li class="muted">None</li>{% endfor %}</ul></div>
+  <div class="card" id="packages"><h3>{% translate "Packages" %} ({{ packages.paginator.count }}) <a class="btn small" style="float:right" href="{% url 'console:packages' %}?owner={{ u.username|urlencode }}">{% translate "Manage" %}</a></h3><ul class="side-list">{% for p in packages %}<li><a href="{{ p.get_absolute_url }}">{{ p.name }}</a><span>{% include "includes/eco_badge.html" with eco=p.repository.ecosystem %}</span></li>{% empty %}<li class="muted">{% translate "None" %}</li>{% endfor %}</ul>
+    {% include "includes/pagination.html" with page=packages param="pkg" anchor="packages" %}
+    {% if memberships %}<h3 style="margin-top:16px">{% translate "Repository roles" %}</h3><ul class="side-list">{% for m in memberships %}<li><a href="{% url 'console:repository_edit' m.repository.pk %}">{{ m.repository.slug }}</a><span class="badge">{{ m.get_role_display }}</span></li>{% endfor %}</ul>{% endif %}</div>
+  <div class="card"><h3>{% translate "IP addresses (30 days)" %}</h3><ul class="side-list">{% for i in ips %}<li><a class="mono" href="{% url 'console:audit' %}?ip={{ i.ip }}">{{ i.ip }}</a><span class="muted">{% blocktranslate count n=i.n %}{{ n }} event{% plural %}{{ n }} events{% endblocktranslate %} · {{ i.last|naturaltime }}</span></li>{% empty %}<li class="muted">{% translate "None" %}</li>{% endfor %}</ul></div>
 </div>
 
-<div class="card flush"><div class="card-head" style="padding:14px 18px 0"><h3>Activity</h3><a href="{% url 'console:audit' %}?user={{ u.username }}">Full audit log →</a></div><div class="table-wrap"><table>
-  <tr><th>When</th><th>Action</th><th>Details</th><th>IP</th></tr>
-  {% for e in events %}<tr><td class="nowrap">{{ e.created_at|date:"Y-m-d H:i" }}</td><td>{% if e.success %}<span class="badge">{{ e.action }}</span>{% else %}<span class="badge danger">{{ e.action }}</span>{% endif %}</td><td>{{ e.package_name }} {{ e.version }} <small>{{ e.message }}</small>{% if e.target_user == u and e.actor != u %} <small class="muted">by {{ e.actor_name }}</small>{% endif %}</td><td class="mono">{{ e.ip|default:"" }}</td></tr>
-  {% empty %}<tr><td colspan="4" class="empty">No activity.</td></tr>{% endfor %}
+<div class="card flush"><div class="card-head" style="padding:14px 18px 0"><h3>{% translate "Activity" %}</h3><a href="{% url 'console:audit' %}?user={{ u.username }}">{% translate "Full audit log" %} →</a></div><div class="table-wrap"><table>
+  <tr><th>{% translate "When" %}</th><th>{% translate "Action" %}</th><th>{% translate "Details" %}</th><th>IP</th></tr>
+  {% for e in events %}<tr><td class="nowrap">{{ e.created_at|date:"Y-m-d H:i" }}</td><td>{% if e.success %}<span class="badge">{{ e.action }}</span>{% else %}<span class="badge danger">{{ e.action }}</span>{% endif %}</td><td>{{ e.package_name }} {{ e.version }} <small>{{ e.message }}</small>{% if e.target_user == u and e.actor != u %} <small class="muted">{% blocktranslate trimmed with user=e.actor_name %}by {{ user }}{% endblocktranslate %}</small>{% endif %}</td><td class="mono">{{ e.ip|default:"" }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="empty">{% translate "No activity." %}</td></tr>{% endfor %}
 </table></div></div>
 {% endblock %}

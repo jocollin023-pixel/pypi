@@ -1,6 +1,7 @@
 {% extends "forum/base_forum.html" %}
-{% block title %}New discussion{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "New discussion" %}{% endblock %}
 {% block forum_content %}
-<div class="page-head"><div><h1>New discussion</h1><p>Pick a category, give it a clear title and describe your question or idea.</p></div></div>
-<div class="card"><form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">Create topic</button></form></div>
+<div class="page-head"><div><h1>{% translate "New discussion" %}</h1><p>{% translate "Pick a category, give it a clear title and describe your question or idea." %}</p></div></div>
+<div class="card"><form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">{% translate "Create topic" %}</button></form></div>
 {% endblock %}

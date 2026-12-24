@@ -9,6 +9,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
 
 from audit.models import AuditEvent
@@ -123,9 +124,9 @@ def login(request, repo, username):
     name = body.get("name") or username
     user = authenticate(request, username=name, password=body.get("password", ""))
     if user is None:
-        return _error("Invalid username or password. Accounts are created on the website.", 401)
+        return _error(_("Invalid username or password. Accounts are created on the website."), 401)
     if user.is_suspended:
-        return _error("Your account has been suspended.", 401)
+        return _error(_("Your account has been suspended."), 401)
     token, raw = APIToken.issue(user, f"npm login {timezone.now():%Y-%m-%d %H:%M}", scope=APIToken.SCOPE_PUBLISH,
                                 expires_days=365, repository=None)
     log_event(AuditEvent.TOKEN_CREATED, request=request, user=user, repository=repository,
@@ -183,7 +184,7 @@ def package_document(request, repo, name):
         package = _get_package(repository, name)
         if package is None:
             record_request(request, repository, name)
-            return _error("Not found: this hub only serves packages that have been imported into it.", 404)
+            return _error(_("Not found: this hub only serves packages that have been imported into it."), 404)
         return JsonResponse(build_packument(request, repository, package))
 
     if request.method == "PUT":
@@ -192,7 +193,7 @@ def package_document(request, repo, name):
             return _error(identity.error or "You must be logged in to publish packages.", 401)
         length = int(request.META.get("CONTENT_LENGTH") or 0)
         if length > settings.NPM_MAX_PUBLISH_BYTES:
-            return _error("Publish payload too large.", 413)
+            return _error(_("Publish payload too large."), 413)
         try:
             body = json.loads(request.read() or b"{}")
         except ValueError:
@@ -207,12 +208,12 @@ def package_document(request, repo, name):
         return JsonResponse({"ok": True, "id": name,
                              "versions": [pf.version.version for pf in published]}, status=201)
 
-    return _error("Unsupported operation. Use the web UI to unpublish or deprecate versions.", 405)
+    return _error(_("Unsupported operation. Use the web UI to unpublish or deprecate versions."), 405)
 
 
 @csrf_exempt
 def package_revision(request, repo, name, rev):
-    return _error("Unpublish/deprecate via the npm CLI is not supported. Use the web UI.", 405)
+    return _error(_("Unpublish/deprecate via the npm CLI is not supported. Use the web UI."), 405)
 
 
 def version_document(request, repo, name, version):
@@ -226,7 +227,7 @@ def version_document(request, repo, name, version):
     doc = build_packument(request, repository, package)
     version = (doc.get("dist-tags") or {}).get(version, version)
     if version not in (doc.get("versions") or {}):
-        return _error("Version not found", 404)
+        return _error(_("Version not found"), 404)
     return JsonResponse(doc["versions"][version])
 
 
@@ -239,6 +240,6 @@ def tarball(request, repo, name, filename):
     pf = (PackageFile.objects.select_related("version__package__repository")
           .filter(version__package=package, filename=filename).first())
     if pf is None:
-        return _error("Tarball not found", 404)
+        return _error(_("Tarball not found"), 404)
     resp, decision = serve_package_file(request, identity, pf, install=True)
     return resp if resp is not None else _error(decision.message, decision.status)

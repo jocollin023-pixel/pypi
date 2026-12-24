@@ -1,41 +1,42 @@
-{% extends "console/base_console.html" %}{% load static %}
-{% block title %}Import packages{% endblock %}
+{% extends "console/base_console.html" %}{% load i18n %}
+{% load static %}
+{% block title %}{% translate "Import packages" %}{% endblock %}
 {% block scripts %}<script src="{% static 'js/npm-pack.js' %}"></script>{% endblock %}
-{% block console %}
-<div class="page-head"><div><h1>Import packages</h1><p>This hub is offline: it never downloads from pypi.org or npmjs.com. Packages are imported as files.</p></div>
-  <div><a class="btn primary" href="{% url 'console:import_folder' %}">Import from server folder</a></div></div>
+{% block console %}{% url 'console:import_folder' as folder_url %}
+<div class="page-head"><div><h1>{% translate "Import packages" %}</h1><p>{% translate "This hub is offline: it never downloads from pypi.org or npmjs.com. Packages are imported as files." %}</p></div>
+  <div><a class="btn primary" href="{% url 'console:import_folder' %}">{% translate "Import from server folder" %}</a></div></div>
 <div class="grid two">
   <div class="card">
-    <h3>Upload files</h3>
+    <h3>{% translate "Upload files" %}</h3>
     <form method="post" enctype="multipart/form-data" class="form" data-batch-upload>{% csrf_token %}{{ upload_form.as_div }}
-      <div><label>Files</label><input type="file" name="files" multiple accept="{{ file_types.accept }}"><span class="helptext">Python repositories: {{ file_types.python }}. npm repositories: {{ file_types.node }}. A .tar.gz is checked to see whether it is a Python sdist or an npm tarball. Choose as many files as you like: large uploads are sent in batches. Files already present are skipped.</span></div>
-      <div class="folder-pick" hidden><label>Or installed npm packages</label>
+      <div><label>{% translate "Files" %}</label><input type="file" name="files" multiple accept="{{ file_types.accept }}"><span class="helptext">{% blocktranslate trimmed with py=file_types.python node=file_types.node %}Python repositories: {{ py }}. npm repositories: {{ node }}. A .tar.gz is checked to see whether it is a Python sdist or an npm tarball. Choose as many files as you like: large uploads are sent in batches. Files already present are skipped.{% endblocktranslate %}</span></div>
+      <div class="folder-pick" hidden><label>{% translate "Or installed npm packages" %}</label>
         <input type="file" data-npm-folder webkitdirectory directory multiple>
-        <span class="helptext">Choose a <code>node_modules</code> folder (or a folder of unpacked package folders). Each package in it, including nested and scoped ones, is packed like <code>npm pack</code> in your browser and uploaded as a tarball. Choose an npm repository above.</span></div>
-      <button class="btn primary">Upload &amp; import</button>
+        <span class="helptext">{% translate "Choose a <code>node_modules</code> folder (or a folder of unpacked package folders). Each package in it, including nested and scoped ones, is packed like <code>npm pack</code> in your browser and uploaded as a tarball. Choose an npm repository above." %}</span></div>
+      <button class="btn primary">{% translate "Upload &amp; import" %}</button>
       <div class="upload-progress" hidden>
-        <div class="progress-head"><strong data-u="headline">Uploading…</strong><span class="muted" data-u="count"></span></div>
+        <div class="progress-head"><strong data-u="headline">{% translate "Uploading…" %}</strong><span class="muted" data-u="count"></span></div>
         <div class="meter big" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div data-u="bar" style="width:0%"></div></div>
         <p class="muted" data-u="detail"></p>
       </div></form>
   </div>
   <div class="card">
-    <h3>Offline import tool</h3>
-    <p>Use <code>tools/hub-import/hub_import.py</code> (no dependencies) on a machine that has internet access to download packages with their dependencies, carry the folder to this network, and push it:</p>
-    <pre># outside, with internet access
+    <h3>{% translate "Offline import tool" %}</h3>
+    <p>{% translate "Use <code>tools/hub-import/hub_import.py</code> (no dependencies) on a machine that has internet access to download packages with their dependencies, carry the folder to this network, and push it:" %}</p>
+    <pre># {% translate "outside, with internet access" %}
 python hub_import.py fetch pypi -r requirements.txt --deps -o bundle/
 python hub_import.py fetch npm express react@18.2.0 --deps -o bundle/
 
-# inside, next to the hub
-python hub_import.py push bundle/ --hub {{ request.scheme }}://{{ request.get_host }} --api-key &lt;ADMIN API KEY&gt;</pre>
-    <p class="muted">Or copy the bundle onto the server and import it from disk, without uploading: <a href="{% url 'console:import_folder' %}">Import folder</a>, or <code>python manage.py import_packages --dir D:\bundle</code></p>
+# {% translate "inside, next to the hub" %}
+python hub_import.py push bundle/ --hub {{ request.scheme }}://{{ request.get_host }} --api-key &lt;{% translate "ADMIN API KEY" %}&gt;</pre>
+    <p class="muted">{% blocktranslate trimmed with url=folder_url %}Or copy the bundle onto the server and import it from disk, without uploading: <a href="{{ url }}">Import folder</a>, or{% endblocktranslate %} <code>python manage.py import_packages --dir D:\bundle</code></p>
   </div>
 </div>
-<div class="card flush"><h3>Recent import jobs</h3><div class="table-wrap"><table>
-  <tr><th>Started</th><th>Source</th><th>Repository</th><th>By</th><th class="num">Imported</th><th class="num">Skipped</th><th class="num">Failed</th><th>Status</th></tr>
+<div class="card flush"><h3>{% translate "Recent import jobs" %}</h3><div class="table-wrap"><table>
+  <tr><th>{% translate "Started" %}</th><th>{% translate "Source" %}</th><th>{% translate "Repository" %}</th><th>{% translate "By" %}</th><th class="num">{% translate "Imported" %}</th><th class="num">{% translate "Skipped" %}</th><th class="num">{% translate "Failed" %}</th><th>{% translate "Status" %}</th></tr>
   {% for j in jobs %}<tr><td class="nowrap"><a href="{% url 'console:import_job' j.pk %}">{{ j.created_at|date:"Y-m-d H:i" }}</a></td><td>{{ j.get_source_display }}</td><td>{{ j.repository.slug }}</td><td>{{ j.created_by.username|default:"—" }}</td>
     <td class="num">{{ j.imported }}</td><td class="num">{{ j.skipped }}</td><td class="num">{{ j.failed }}</td>
-    <td><span class="badge {% if j.status == 'done' %}ok{% elif j.status == 'failed' %}danger{% elif j.status == 'partial' %}warn{% endif %}">{{ j.status }}</span></td></tr>
-  {% empty %}<tr><td colspan="8" class="empty">No imports yet.</td></tr>{% endfor %}
+    <td><span class="badge {% if j.status == 'done' %}ok{% elif j.status == 'failed' %}danger{% elif j.status == 'partial' %}warn{% endif %}">{{ j.status_label }}</span></td></tr>
+  {% empty %}<tr><td colspan="8" class="empty">{% translate "No imports yet." %}</td></tr>{% endfor %}
 </table></div></div>
 {% endblock %}

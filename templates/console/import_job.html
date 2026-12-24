@@ -1,25 +1,26 @@
-{% extends "console/base_console.html" %}{% load humanize %}
-{% block title %}Import job #{{ job.pk }}{% endblock %}
+{% extends "console/base_console.html" %}{% load i18n %}
+{% load humanize %}
+{% block title %}{% blocktranslate trimmed with id=job.pk %}Import job #{{ id }}{% endblocktranslate %}{% endblock %}
 {% block console %}
 <div data-import-job="{% url 'console:import_job_status' job.pk %}" data-running="{{ job.is_running|yesno:'1,0' }}">
-<div class="page-head"><div><p style="margin:0"><a href="{% url 'console:import' %}">Import</a> /</p><h1>Import job #{{ job.pk }}</h1>
-  <p>{{ job.get_source_display }} → {{ job.repository.slug }} · {{ job.created_at|date:"Y-m-d H:i" }} by {{ job.created_by.username|default:"—" }} · {% include "console/_import_status.html" %}</p></div></div>
+<div class="page-head"><div><p style="margin:0"><a href="{% url 'console:import' %}">{% translate "Import" %}</a> /</p><h1>{% blocktranslate trimmed with id=job.pk %}Import job #{{ id }}{% endblocktranslate %}</h1>
+  <p>{{ job.get_source_display }} → {{ job.repository.slug }} · {{ job.created_at|date:"Y-m-d H:i" }} {% blocktranslate trimmed with user=job.created_by.username|default:"—" %}by {{ user }}{% endblocktranslate %} · {% include "console/_import_status.html" %}</p></div></div>
 
 <div class="card import-progress{% if not job.is_running %} finished{% endif %}">
   <div class="progress-head">
-    <strong data-f="headline">{% if job.is_stalled %}No progress for 10 minutes{% elif job.is_running %}Importing… {{ job.percent }}%{% else %}Finished{% endif %}</strong>
-    <span class="muted"><span data-f="count">{{ job.done|intcomma }}{% if job.total %} / {{ job.total|intcomma }}{% endif %}</span> items</span>
+    <strong data-f="headline">{% if job.is_stalled %}{% translate "No progress for 10 minutes" %}{% elif job.is_running %}{% translate "Importing…" %} {{ job.percent }}%{% else %}{% translate "Finished" %}{% endif %}</strong>
+    <span class="muted"><span data-f="count">{{ job.done|intcomma }}{% if job.total %} / {{ job.total|intcomma }}{% endif %}</span> {% translate "items" %}</span>
   </div>
   <div class="meter big" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ job.percent }}"><div data-f="bar" style="width:{{ job.percent }}%"></div></div>
-  <p class="muted current" data-f="current">{% if job.is_stalled %}The server may have been restarted during the import. Files that were not reached can be imported again.{% elif job.is_running %}{% if job.current %}Working on {{ job.current }}{% else %}Starting…{% endif %}{% endif %}</p>
+  <p class="muted current" data-f="current">{% if job.is_stalled %}{% translate "The server may have been restarted during the import. Files that were not reached can be imported again." %}{% elif job.is_running %}{% if job.current %}{% blocktranslate trimmed with item=job.current %}Working on {{ item }}{% endblocktranslate %}{% else %}{% translate "Starting…" %}{% endif %}{% endif %}</p>
 </div>
 
 <div class="grid three" style="margin-bottom:18px">
-  <div class="stat"><div class="label">Imported</div><div class="value" style="color:var(--ok)" data-f="imported">{{ job.imported|intcomma }}</div></div>
-  <div class="stat"><div class="label">Skipped</div><div class="value" data-f="skipped">{{ job.skipped|intcomma }}</div></div>
-  <div class="stat {% if job.failed %}danger{% endif %}"><div class="label">Failed</div><div class="value" data-f="failed">{{ job.failed|intcomma }}</div></div>
+  <div class="stat"><div class="label">{% translate "Imported" %}</div><div class="value" style="color:var(--ok)" data-f="imported">{{ job.imported|intcomma }}</div></div>
+  <div class="stat"><div class="label">{% translate "Skipped" %}</div><div class="value" data-f="skipped">{{ job.skipped|intcomma }}</div></div>
+  <div class="stat {% if job.failed %}danger{% endif %}"><div class="label">{% translate "Failed" %}</div><div class="value" data-f="failed">{{ job.failed|intcomma }}</div></div>
 </div>
-<div class="card"><h3>Log</h3><div class="log" data-f="log">{{ job.log|default:"(empty)" }}</div>
-  <details style="margin-top:12px"><summary class="muted">Request</summary><pre>{{ job.query }}</pre></details></div>
+<div class="card"><h3>{% translate "Log" %}</h3><div class="log" data-f="log">{{ job.log|default:_("(empty)") }}</div>
+  <details style="margin-top:12px"><summary class="muted">{% translate "Request" %}</summary><pre>{{ job.query }}</pre></details></div>
 </div>
 {% endblock %}

@@ -49,3 +49,6 @@ htmlcov/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Compiled translations (built from locale/*/LC_MESSAGES/django.po at startup)
+*.mo

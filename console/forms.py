@@ -1,4 +1,5 @@
 from django import forms
+from django.utils.translation import gettext_lazy as _
 
 from accounts.forms import PhoneField
 from accounts.models import user_id_validator
@@ -12,9 +13,9 @@ from tokens.views import EXPIRY_CHOICES
 class SiteSettingsForm(forms.ModelForm):
     allowed_clients = forms.MultipleChoiceField(
         choices=CLIENT_CHOICES, widget=forms.CheckboxSelectMultiple, required=False,
-        label="Allowed install clients",
-        help_text="Package managers that may download when \"downloads only through package managers\" is on. "
-                  "pip and uv download Python packages; npm, Yarn, pnpm and Bun download npm packages.")
+        label=_("Allowed install clients"),
+        help_text=_("Package managers that may download when “downloads only through package managers” is on. "
+                    "pip and uv download Python packages; npm, Yarn, pnpm and Bun download npm packages."))
 
     class Meta:
         model = SiteSettings
@@ -38,13 +39,13 @@ class RepositoryForm(forms.ModelForm):
 
 
 class MemberForm(forms.Form):
-    username = forms.CharField(max_length=150)
-    role = forms.ChoiceField(choices=RepositoryMember.ROLE_CHOICES)
+    username = forms.CharField(max_length=150, label=_("User ID"))
+    role = forms.ChoiceField(choices=RepositoryMember.ROLE_CHOICES, label=_("Role"))
 
 
 class BlockIPForm(forms.ModelForm):
-    hours = forms.IntegerField(required=False, min_value=1, label="Duration (hours)",
-                               help_text="Leave empty for a permanent block.")
+    hours = forms.IntegerField(required=False, min_value=1, label=_("Duration (hours)"),
+                               help_text=_("Leave empty for a permanent block."))
 
     class Meta:
         model = BlockedIP
@@ -52,35 +53,35 @@ class BlockIPForm(forms.ModelForm):
 
 
 class IssueTokenForm(forms.Form):
-    name = forms.CharField(max_length=80, initial="Issued by administrator")
-    scope = forms.ChoiceField(choices=APIToken.SCOPE_CHOICES)
-    repository = forms.ModelChoiceField(queryset=Repository.objects.all(), required=False,
-                                        empty_label="All repositories")
-    expires_days = forms.ChoiceField(choices=EXPIRY_CHOICES, initial="90", required=False, label="Expiration")
+    name = forms.CharField(max_length=80, initial=_("Issued by administrator"), label=_("Name"))
+    scope = forms.ChoiceField(choices=APIToken.SCOPE_CHOICES, label=_("Scope"))
+    repository = forms.ModelChoiceField(queryset=Repository.objects.all(), required=False, label=_("Repository"),
+                                        empty_label=_("All repositories"))
+    expires_days = forms.ChoiceField(choices=EXPIRY_CHOICES, initial="90", required=False, label=_("Expiration"))
 
 
 class CreateUserForm(forms.Form):
-    username = forms.CharField(max_length=150, label="User ID", validators=[user_id_validator],
-                               help_text="English letters and numbers only")
-    name = forms.CharField(max_length=150)
+    username = forms.CharField(max_length=150, label=_("User ID"), validators=[user_id_validator],
+                               help_text=_("English letters and numbers only"))
+    name = forms.CharField(max_length=150, label=_("Name"))
     phone = PhoneField(help_text="")
-    password = forms.CharField(widget=forms.PasswordInput, min_length=8)
-    is_staff = forms.BooleanField(required=False, label="Administrator")
+    password = forms.CharField(widget=forms.PasswordInput, min_length=8, label=_("Password"))
+    is_staff = forms.BooleanField(required=False, label=_("Administrator"))
 
 
 class ImportUploadForm(forms.Form):
-    repository = forms.ModelChoiceField(queryset=Repository.objects.all())
+    repository = forms.ModelChoiceField(queryset=Repository.objects.all(), label=_("Repository"))
 
 
 class ImportFolderForm(forms.Form):
-    AFTER_CHOICES = [("move", "Move to the _imported folder"), ("keep", "Leave in place"), ("delete", "Delete")]
+    AFTER_CHOICES = [("move", _("Move to the _imported folder")), ("keep", _("Leave in place")), ("delete", _("Delete"))]
     python_repository = forms.ModelChoiceField(queryset=Repository.objects.filter(ecosystem="python"),
-                                               required=False, label="Python files go to")
+                                               required=False, label=_("Python files go to"))
     node_repository = forms.ModelChoiceField(queryset=Repository.objects.filter(ecosystem="node"),
-                                             required=False, label="npm files go to")
+                                             required=False, label=_("npm files go to"))
     after = forms.ChoiceField(choices=AFTER_CHOICES, initial="move", widget=forms.RadioSelect,
-                              label="After a file is imported (or already present)",
-                              help_text="Files that fail are always left in place.")
+                              label=_("After a file is imported (or already present)"),
+                              help_text=_("Files that fail are always left in place."))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

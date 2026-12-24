@@ -1,42 +1,43 @@
-{% extends "base.html" %}{% load humanize hub_avatar %}
-{% block title %}Your profile{% endblock %}
+{% extends "base.html" %}{% load i18n %}
+{% load humanize hub_avatar %}
+{% block title %}{% translate "Your profile" %}{% endblock %}
 {% block content %}
-<div class="page-head"><div style="display:flex;gap:14px;align-items:center">{% avatar user "big" %}<div><h1>{{ user.username }}</h1>{% if user.name %}<p style="margin:0">{{ user.name }}</p>{% endif %}<p>Member since {{ user.date_joined|date:"M Y" }}{% if user.is_staff %} · <span class="badge info">administrator</span>{% endif %}</p></div></div></div>
+<div class="page-head"><div style="display:flex;gap:14px;align-items:center">{% avatar user "big" %}<div><h1>{{ user.username }}</h1>{% if user.name %}<p style="margin:0">{{ user.name }}</p>{% endif %}<p>{% blocktranslate trimmed with date=user.date_joined|date:"M Y" %}Member since {{ date }}{% endblocktranslate %}{% if user.is_staff %} · <span class="badge info">{% translate "administrator" %}</span>{% endif %}</p></div></div></div>
 {% include "includes/account_nav.html" with tab="profile" %}
 <div class="grid four" style="margin-bottom:18px">
-  <div class="stat"><div class="label">Packages</div><div class="value">{{ package_count }}</div></div>
-  <div class="stat"><div class="label">Total downloads</div><div class="value">{{ download_total|intcomma }}</div></div>
-  <div class="stat"><div class="label">Active API keys</div><div class="value">{{ token_count }}</div></div>
-  <div class="stat"><div class="label">Download access</div><div class="value" style="font-size:1.1rem;margin-top:8px">{% if user.download_blocked %}<span class="badge danger">blocked</span>{% else %}<span class="badge ok">allowed</span>{% endif %}</div></div>
+  <div class="stat"><div class="label">{% translate "Packages" %}</div><div class="value">{{ package_count }}</div></div>
+  <div class="stat"><div class="label">{% translate "Total downloads" %}</div><div class="value">{{ download_total|intcomma }}</div></div>
+  <div class="stat"><div class="label">{% translate "Active API keys" %}</div><div class="value">{{ token_count }}</div></div>
+  <div class="stat"><div class="label">{% translate "Download access" %}</div><div class="value" style="font-size:1.1rem;margin-top:8px">{% if user.download_blocked %}<span class="badge danger">{% translate "blocked" %}</span>{% else %}<span class="badge ok">{% translate "allowed" %}</span>{% endif %}</div></div>
 </div>
 <div class="grid sidebar">
   <div>
   <div class="card" id="avatar">
-    <h2>Profile picture</h2>
+    <h2>{% translate "Profile picture" %}</h2>
     <div class="avatar-edit">
       {% avatar user "big" %}
       <form method="post" enctype="multipart/form-data" class="form" style="flex:1;min-width:220px">{% csrf_token %}
         <input type="hidden" name="action" value="avatar">
         {{ avatar_form.as_div }}
-        <button class="btn primary">Upload picture</button>
+        <button class="btn primary">{% translate "Upload picture" %}</button>
       </form>
-      {% if user.avatar %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_avatar"><button class="btn danger small">Remove picture</button></form>{% endif %}
+      {% if user.avatar %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_avatar"><button class="btn danger small">{% translate "Remove picture" %}</button></form>{% endif %}
     </div>
   </div>
   <div class="card">
-    <h2>Edit profile</h2>
-    {% if not user.phone or not user.name %}<p class="callout warn">Please add your {% if not user.name %}name{% if not user.phone %} and {% endif %}{% endif %}{% if not user.phone %}phone number{% endif %}.</p>{% endif %}
-    <form method="post" class="form">{% csrf_token %}<input type="hidden" name="action" value="profile">{{ form.as_div }}<button class="btn primary">Save</button></form>
+    <h2>{% translate "Edit profile" %}</h2>
+    {% if not user.phone or not user.name %}<p class="callout warn">{% if not user.name and not user.phone %}{% translate "Please add your name and phone number." %}{% elif not user.name %}{% translate "Please add your name." %}{% else %}{% translate "Please add your phone number." %}{% endif %}</p>{% endif %}
+    <form method="post" class="form">{% csrf_token %}<input type="hidden" name="action" value="profile">{{ form.as_div }}<button class="btn primary">{% translate "Save" %}</button></form>
   </div>
   </div>
   <div>
     <div class="card">
-      <div class="card-head"><h3>Your packages</h3><a href="{% url 'accounts:my_packages' %}">All →</a></div>
-      <ul class="side-list">{% for p in packages %}<li><a href="{{ p.get_absolute_url }}">{{ p.name }}</a>{% include "includes/eco_badge.html" with eco=p.repository.ecosystem %}</li>{% empty %}<li class="muted">None yet — <a href="{% url 'core:docs' %}">publish one</a>.</li>{% endfor %}</ul>
+      <div class="card-head"><h3>{% translate "Your packages" %}</h3><a href="{% url 'accounts:my_packages' %}">{% translate "All" %} →</a></div>
+      <ul class="side-list">{% for p in packages %}<li><a href="{{ p.get_absolute_url }}">{{ p.name }}</a>{% include "includes/eco_badge.html" with eco=p.repository.ecosystem %}</li>{% empty %}<li class="muted">{% translate "None yet" %} — <a href="{% url 'core:docs' %}">{% translate "publish one" %}</a>.</li>{% endfor %}</ul>
     </div>
     <div class="card">
-      <h3>Recent activity</h3>
-      <ul class="side-list">{% for e in recent_activity %}<li><span>{{ e.label }}{% if e.package_name %} <strong>{{ e.package_name }}</strong>{% endif %}</span><span class="muted nowrap">{{ e.created_at|naturaltime }}</span></li>{% empty %}<li class="muted">No activity.</li>{% endfor %}</ul>
+      <h3>{% translate "Recent activity" %}</h3>
+      <ul class="side-list">{% for e in recent_activity %}<li><span>{{ e.label }}{% if e.package_name %} <strong>{{ e.package_name }}</strong>{% endif %}</span><span class="muted nowrap">{{ e.created_at|naturaltime }}</span></li>{% empty %}<li class="muted">{% translate "No activity." %}</li>{% endfor %}</ul>
     </div>
   </div>
 </div>

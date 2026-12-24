@@ -1,23 +1,24 @@
 {% extends "console/base_console.html" %}
-{% block title %}FAQ{% endblock %}
-{% block console %}
+{% load i18n %}
+{% block title %}{% translate "FAQ" %}{% endblock %}
+{% block console %}{% url 'core:faq' as faq_url %}
 <div class="page-head">
-  <div><h1>FAQ</h1><p>Questions shown on the <a href="{% url 'core:faq' %}">FAQ page</a>. Answers use Markdown; <code>{HUB}</code> becomes this hub's address.</p></div>
+  <div><h1>{% translate "FAQ" %}</h1><p>{% blocktranslate trimmed with url=faq_url %}Questions shown on the <a href="{{ url }}">FAQ page</a>. Answers use Markdown; <code>{HUB}</code> becomes this hub's address.{% endblocktranslate %}</p></div>
   <div class="row">
-    <form class="inline" method="post">{% csrf_token %}<input type="hidden" name="action" value="restore_defaults"><button class="btn" title="Adds back any default question that is missing; edited ones are kept">Restore default questions</button></form>
-    <a class="btn primary" href="{% url 'console:faq_new' %}">New question</a>
+    <form class="inline" method="post">{% csrf_token %}<input type="hidden" name="action" value="restore_defaults"><button class="btn" title="{% translate "Adds back any default question that is missing; edited ones are kept" %}">{% translate "Restore default questions" %}</button></form>
+    <a class="btn primary" href="{% url 'console:faq_new' %}">{% translate "New question" %}</a>
   </div>
 </div>
 {% for s in sections %}
 <h3 style="margin:18px 0 8px">{{ s.label }}</h3>
 <div class="card flush"><div class="table-wrap"><table>
-  <tr><th>Question</th><th class="num">Order</th><th>Status</th><th>Updated</th></tr>
+  <tr><th>{% translate "Question" %}</th><th class="num">{% translate "Order" %}</th><th>{% translate "Status" %}</th><th>{% translate "Updated" %}</th></tr>
   {% for e in s.entries %}
-  <tr><td><a href="{% url 'console:faq_edit' e.pk %}"><strong>{{ e.question }}</strong></a></td>
+  <tr><td><a href="{% url 'console:faq_edit' e.pk %}"><strong>{{ e.question_label }}</strong></a></td>
     <td class="num">{{ e.order }}</td>
-    <td>{% if e.is_published %}<span class="badge ok">published</span>{% else %}<span class="badge">hidden</span>{% endif %}</td>
+    <td>{% if e.is_published %}<span class="badge ok">{% translate "published" %}</span>{% else %}<span class="badge">{% translate "hidden" %}</span>{% endif %}</td>
     <td class="nowrap"><small>{{ e.updated_at|date:"Y-m-d H:i" }}</small></td></tr>
   {% endfor %}
 </table></div></div>
-{% empty %}<div class="card muted">No questions. Use <em>Restore default questions</em> to add the standard set.</div>{% endfor %}
+{% empty %}<div class="card muted">{% translate "No questions. Use <em>Restore default questions</em> to add the standard set." %}</div>{% endfor %}
 {% endblock %}

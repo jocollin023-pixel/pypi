@@ -225,9 +225,14 @@ python manage.py import_packages --dir C:\project\node_modules         # install
 packages*, and admins can also do it on Admin → Import packages. Either way, choose a whole folder from your
 computer (for example a project's `node_modules`). The browser finds the packages with the same rules as below,
 packs each one like `npm pack` and uploads the tarballs, so the server never receives loose files. Choose an
-npm repository. On the Upload page the usual owner / maintainer / approval rules apply, each package gets its
-own result row, and packages that are already on the hub are listed as *already on the hub* instead of failing
-(Getting started → *Upload from the browser* explains it for users).
+npm repository. On the Upload page each package gets its own result row, and packages that are already on the
+hub are listed as *already on the hub* instead of failing. A new version of a package that someone else owns
+(say `cookie` 0.7.2 when the hub has the admin's `cookie` 1.1.1) is not refused: it is stored as waiting for
+approval and listed on **Admin → Approvals** with a *not a maintainer* mark, whatever the approval policy.
+Approving it publishes it; rejecting it deletes it; the uploader does not become a maintainer. This applies to
+the Upload page only (files and folders): `twine` and `npm publish` still answer 403 to non-maintainers, and
+files are never added to an existing version this way. Getting started → *Upload from the browser* explains it
+for users.
 
 **Installed npm packages.** Besides `.tgz` files, the import takes installed (unpacked) npm packages: point
 it at a `node_modules` folder, a project folder, or a folder of unpacked package folders. Every folder with
@@ -266,6 +271,28 @@ fetch with `tools/hub-import`:
 * **Requested but not hosted**: names pip or npm asked this hub for and didn't find (requests from package
   managers only). A name leaves the list once the package is imported.
 
+## Languages
+
+The site is available in **English** and **Russian**. An administrator chooses the language for the whole
+site, for every visitor, at **Admin → Settings → Language**; users can't switch it. Error messages that pip,
+npm and twine show follow the same setting.
+
+Translations are ordinary gettext catalogs: `locale/ru/LC_MESSAGES/django.po` is the only file to edit. GNU
+gettext is **not** needed (the hub reads, writes and compiles `.po` files itself), so this works on an offline
+Windows server.
+
+* `python manage.py makepo` collects every message from the templates, the Python code and the scripts
+  (`t("...")` in `static/js`), adds new ones to the `.po` file untranslated, keeps existing translations and
+  marks unused ones obsolete (`#~`).
+* Edit `django.po` with any text editor or a `.po` editor such as Poedit. Keep placeholders such as `%(name)s`,
+  `%%` and `{n}`, and HTML tags, as they are. Plural messages have three Russian forms (1, 2–4, 5+).
+* `python manage.py makepo --check` fails while any message is untranslated (the test suite runs it too).
+* The compiled `.mo` file is built automatically when the hub starts (`python manage.py compilepo` does it by
+  hand); it is ignored by git.
+
+The default FAQ questions and forum categories are shown translated until an administrator edits them; edited
+text is shown exactly as written.
+
 ## Configuration
 
 Settings come from a `.env` file in the project folder (copy `.env.example`; it is ignored by git) or
@@ -291,8 +318,8 @@ comment and values may be quoted. Set `HUB_ENV_FILE` to read a different file.
 | `HUB_UPLOAD_MAX_FILES` / `HUB_UPLOAD_MAX_FIELDS` | `1000` / `10000` | Files / form fields per request. Admin → Import packages uploads in batches of 50 files, so these only matter without JavaScript |
 | `HUB_IMPORT_BACKGROUND` | `true` | Run server-folder imports in a background thread with live progress (`false`: run them inside the request) |
 
-Runtime settings (authentication requirement, registration, download switches, monitoring thresholds,
-auto-block, upload size) are edited at **Admin → Settings**.
+Runtime settings (site language, authentication requirement, registration, download switches, monitoring
+thresholds, auto-block, upload size) are edited at **Admin → Settings**.
 
 ### Production notes
 * Run behind a reverse proxy (nginx, IIS) with a WSGI server (`gunicorn hub.wsgi` / `waitress-serve hub.wsgi:application`).
@@ -318,4 +345,5 @@ audit/      audit events + login signal handlers
 forum/      categories, topics, posts
 console/    admin console (/manage/)
 tools/hub-import/   standalone import CLI
+locale/     translations (locale/ru/LC_MESSAGES/django.po)
 ```

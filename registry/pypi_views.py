@@ -3,6 +3,7 @@ from django.http import Http404, HttpResponse, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils.html import escape
+from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
 
 from audit.models import AuditEvent
@@ -15,16 +16,30 @@ from .services import PublishError, check_read, publish_python_file, rename_note
 from .versioning import sort_versions
 
 
+TEXT = "text/plain; charset=utf-8"
+
+
+def _reason(message):
+    """HTTP reason phrase (pip and twine show it). The status line only carries Latin-1: a translated
+    message that does not fit is left out, and the standard phrase is used; the body still has it."""
+    phrase = message[:120].replace("\n", " ").replace("\r", " ")
+    try:
+        phrase.encode("latin-1")
+    except UnicodeEncodeError:
+        return None
+    return phrase
+
+
 def _repo(slug):
     return get_object_or_404(Repository, slug=slug, ecosystem=PYTHON)
 
 
 def _denied(decision):
-    resp = HttpResponse(decision.message + "\n", status=decision.status, content_type="text/plain")
+    resp = HttpResponse(decision.message + "\n", status=decision.status, content_type=TEXT)
     if decision.status == 401:
         resp["WWW-Authenticate"] = 'Basic realm="Python & Node Hub"'
     # pip shows the HTTP reason phrase; make it useful.
-    resp.reason_phrase = decision.message[:120]
+    resp.reason_phrase = _reason(decision.message)
     return resp
 
 
@@ -96,16 +111,16 @@ def upload(request, repo):
     identity = authenticate_request(request, allow_session=False)
     if identity.error or identity.user is None:
         resp = HttpResponse((identity.error or "Authentication required") + "\n", status=401,
-                            content_type="text/plain")
+                            content_type=TEXT)
         resp["WWW-Authenticate"] = 'Basic realm="Python & Node Hub"'
         return resp
 
     action = request.POST.get(":action", "file_upload")
     if action != "file_upload":
-        return HttpResponse(f"Unsupported action {action!r}\n", status=400, content_type="text/plain")
+        return HttpResponse(_("Unsupported action %(action)r") % {"action": action} + "\n", status=400, content_type=TEXT)
     content = request.FILES.get("content")
     if content is None:
-        return HttpResponse("Missing 'content' file field\n", status=400, content_type="text/plain")
+        return HttpResponse(_("Missing 'content' file field") + "\n", status=400, content_type=TEXT)
     try:
         pf = publish_python_file(repository, content, content.name, identity, request=request, form=request.POST)
     except PublishError as exc:
@@ -113,9 +128,9 @@ def upload(request, repo):
                   repository=repository, package_name=request.POST.get("name", ""),
                   version=request.POST.get("version", ""), filename=content.name, message=exc.message,
                   via_token=identity.via_token)
-        resp = HttpResponse(exc.message + "\n", status=exc.status, content_type="text/plain")
-        resp.reason_phrase = exc.message[:120].replace("\n", " ")
+        resp = HttpResponse(exc.message + "\n", status=exc.status, content_type=TEXT)
+        resp.reason_phrase = _reason(exc.message)
         return resp
     note = rename_note(pf)
-    return HttpResponse(f"OK: stored {pf.filename}" + (f" ({note})" if note else "") + "\n",
-                        content_type="text/plain")
+    return HttpResponse(_("OK: stored %(file)s") % {"file": pf.filename} + (f" ({note})" if note else "") + "\n",
+                        content_type=TEXT)

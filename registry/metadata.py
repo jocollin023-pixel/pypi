@@ -8,6 +8,8 @@ from email.parser import HeaderParser
 
 from packaging.requirements import InvalidRequirement, Requirement
 
+from django.utils.translation import gettext as _
+
 from . import filetypes as ft
 
 WHEEL_RE = re.compile(
@@ -35,15 +37,15 @@ def parse_python_filename(filename):
     if ext == ".whl":
         m = WHEEL_RE.match(filename)
         if not m:
-            raise MetadataError(f"Invalid wheel filename: {filename}")
+            raise MetadataError(_("Invalid wheel filename: %(file)s") % {"file": filename})
         return m.group("name"), m.group("version"), m.group("py")
     if ext in ft.PYTHON_SDIST_EXT:
         stem = filename[: -len(ext)]
         if "-" not in stem:
-            raise MetadataError(f"Invalid sdist filename: {filename}")
+            raise MetadataError(_("Invalid sdist filename: %(file)s") % {"file": filename})
         name, version = stem.rsplit("-", 1)
         return name, version, "source"
-    raise MetadataError(f"Python packages must be {ft.PYTHON_EXT_TEXT} files.")
+    raise MetadataError(_("Python packages must be %(ext)s files.") % {"ext": ft.PYTHON_EXT_TEXT})
 
 
 def _parse_core_metadata(text):
@@ -77,8 +79,8 @@ def read_wheel_metadata(fileobj):
                 if len(parts) == 2 and parts[0].endswith(".dist-info") and parts[1] == "METADATA":
                     return _parse_core_metadata(zf.read(name).decode("utf-8", "replace"))
     except zipfile.BadZipFile as exc:
-        raise MetadataError("File is not a valid wheel (zip) archive.") from exc
-    raise MetadataError("Wheel does not contain a .dist-info/METADATA file.")
+        raise MetadataError(_("File is not a valid wheel (zip) archive.")) from exc
+    raise MetadataError(_("Wheel does not contain a .dist-info/METADATA file."))
 
 
 def read_wheel_tags(fileobj):
@@ -93,7 +95,7 @@ def read_wheel_tags(fileobj):
                     tags = [t.strip() for t in msg.get_all("Tag") or [] if t.count("-") == 2]
                     return compress_tags(tags), (msg.get("Build") or "").strip()
     except zipfile.BadZipFile as exc:
-        raise MetadataError("File is not a valid wheel (zip) archive.") from exc
+        raise MetadataError(_("File is not a valid wheel (zip) archive.")) from exc
     finally:
         fileobj.seek(0)
     return "", ""
@@ -123,7 +125,7 @@ def python_filename(kind_ext, name, version, tags="", build=""):
     'py3-none-any') -> 'annotated_doc-0.0.4-py3-none-any.whl'."""
     if kind_ext == ".whl":
         if not tags:
-            raise MetadataError("Cannot work out the wheel's tags (no .dist-info/WHEEL file).")
+            raise MetadataError(_("Cannot work out the wheel's tags (no .dist-info/WHEEL file)."))
         parts = [escape_dist_name(name), version.replace("-", "_")]
         if build:
             parts.append(build)
@@ -137,7 +139,7 @@ def read_sdist_metadata(fileobj, filename=""):
         try:
             data = ft.read_zip_member(fileobj, "PKG-INFO")
         except zipfile.BadZipFile as exc:
-            raise MetadataError("File is not a valid .zip archive.") from exc
+            raise MetadataError(_("File is not a valid .zip archive.")) from exc
         return _parse_core_metadata(data.decode("utf-8", "replace")) if data else None
     try:
         with tarfile.open(fileobj=fileobj, mode="r:*") as tf:
@@ -148,7 +150,7 @@ def read_sdist_metadata(fileobj, filename=""):
                     data = tf.extractfile(member).read().decode("utf-8", "replace")
                     return _parse_core_metadata(data)
     except (tarfile.TarError, OSError, EOFError) as exc:
-        raise MetadataError(f"File is not a valid {ft.extension(filename) or 'tar'} archive.") from exc
+        raise MetadataError(_("File is not a valid %(ext)s archive.") % {"ext": ft.extension(filename) or "tar"}) from exc
     return None  # sdists without PKG-INFO are tolerated; filename is used instead
 
 
@@ -204,10 +206,10 @@ def read_npm_tarball(fileobj):
                         manifest["readme"] = readme
                     return manifest
     except (tarfile.TarError, OSError, EOFError, json.JSONDecodeError) as exc:
-        raise MetadataError("File is not a valid npm tarball.") from exc
+        raise MetadataError(_("File is not a valid npm tarball.")) from exc
     finally:
         fileobj.seek(0)
-    raise MetadataError("npm tarball does not contain package/package.json.")
+    raise MetadataError(_("npm tarball does not contain package/package.json."))
 
 
 def npm_dependencies(manifest):
@@ -244,7 +246,7 @@ def fix_npm_name(name):
     """A valid npm name made from an invalid one ('JSONStream' -> 'jsonstream', 'My Pkg!' -> 'my-pkg'),
     or '' if nothing usable is left."""
     name = (name or "").strip().lower()
-    scope, _, base = name.rpartition("/") if name.startswith("@") else ("", "", name)
+    scope, _sep, base = name.rpartition("/") if name.startswith("@") else ("", "", name)
 
     def clean(part):
         part = re.sub(r"[^a-z0-9._~-]+", "-", part)

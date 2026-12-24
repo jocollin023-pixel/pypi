@@ -3,6 +3,8 @@ from datetime import timedelta
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.utils import timezone
+from django.utils.text import format_lazy
+from django.utils.translation import gettext_lazy as _
 
 from audit.models import AuditEvent
 from core.models import SiteSettings
@@ -10,7 +12,7 @@ from core.models import SiteSettings
 from .avatars import ACCEPT, process_avatar
 from .models import PHONE_HELP, User, normalize_phone, phone_validator
 
-NAME_HELP = "Shown next to your user ID on your profile, packages and posts."
+NAME_HELP = _("Shown next to your user ID on your profile, packages and posts.")
 
 
 class PhoneField(forms.CharField):
@@ -18,7 +20,7 @@ class PhoneField(forms.CharField):
 
     def __init__(self, **kwargs):
         kwargs.setdefault("max_length", 40)
-        kwargs.setdefault("label", "Phone number")
+        kwargs.setdefault("label", _("Phone number"))
         kwargs.setdefault("help_text", PHONE_HELP)
         super().__init__(**kwargs)
         self.widget.attrs.update({"type": "tel", "autocomplete": "tel", "inputmode": "tel"})
@@ -33,18 +35,18 @@ class PhoneField(forms.CharField):
 
 
 class RegisterForm(UserCreationForm):
-    name = forms.CharField(max_length=150, help_text=NAME_HELP, widget=forms.TextInput(attrs={"autocomplete": "name"}))
+    name = forms.CharField(max_length=150, label=_("Name"), help_text=NAME_HELP, widget=forms.TextInput(attrs={"autocomplete": "name"}))
     phone = PhoneField()
 
     class Meta:
         model = User
         fields = ("username", "name", "phone")
-        labels = {"username": "User ID"}
+        labels = {"username": _("User ID")}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["username"].widget.attrs.update({"autocapitalize": "none", "pattern": "[A-Za-z0-9]+",
-                                                     "title": "English letters and numbers only"})
+                                                     "title": _("English letters and numbers only")})
         for field in self.fields.values():   # a plain form: rules show up as errors only when broken
             field.help_text = ""
 
@@ -52,8 +54,8 @@ class RegisterForm(UserCreationForm):
 class LoginForm(AuthenticationForm):
     error_messages = {
         **AuthenticationForm.error_messages,
-        "suspended": "This account has been suspended%(reason)s. Contact the administrators.",
-        "locked": "Too many failed login attempts from your address. Try again in 15 minutes.",
+        "suspended": _("This account has been suspended%(reason)s. Contact the administrators."),
+        "locked": _("Too many failed login attempts from your address. Try again in 15 minutes."),
     }
 
     def clean(self):
@@ -81,7 +83,7 @@ class ProfileForm(forms.ModelForm):
         model = User
         fields = ("name", "phone", "bio", "website", "location")
         widgets = {"bio": forms.Textarea(attrs={"rows": 4})}
-        help_texts = {"name": NAME_HELP, "phone": "Only you and the administrators can see it. " + PHONE_HELP}
+        help_texts = {"name": NAME_HELP, "phone": format_lazy("{} {}", _("Only you and the administrators can see it."), PHONE_HELP)}
         field_classes = {"phone": PhoneField}
 
     def __init__(self, *args, **kwargs):
@@ -91,8 +93,8 @@ class ProfileForm(forms.ModelForm):
 
 
 class AvatarForm(forms.Form):
-    avatar = forms.FileField(label="Profile picture", widget=forms.ClearableFileInput(attrs={"accept": ACCEPT}),
-                             help_text="PNG, JPEG, GIF or WebP, up to 5 MB. It is cropped to a square.")
+    avatar = forms.FileField(label=_("Profile picture"), widget=forms.ClearableFileInput(attrs={"accept": ACCEPT}),
+                             help_text=_("PNG, JPEG, GIF or WebP, up to 5 MB. It is cropped to a square."))
 
     def clean_avatar(self):
         return process_avatar(self.cleaned_data["avatar"])

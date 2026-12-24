@@ -1,28 +1,29 @@
-{% extends "forum/base_forum.html" %}{% load humanize hub_avatar hub_markdown %}
-{% block title %}Forum{% endblock %}
+{% extends "forum/base_forum.html" %}{% load i18n %}
+{% load humanize hub_avatar hub_markdown %}
+{% block title %}{% translate "Forum" %}{% endblock %}
 {% block forum_content %}
 {% if q %}
-<div class="page-head"><div><h1>Search results</h1><p>Topics matching “{{ q }}” · <a href="{% url 'forum:index' %}">clear search</a></p></div></div>
+<div class="page-head"><div><h1>{% translate "Search results" %}</h1><p>{% blocktranslate trimmed with q=q %}Topics matching “{{ q }}”{% endblocktranslate %} · <a href="{% url 'forum:index' %}">{% translate "clear search" %}</a></p></div></div>
 <div class="card flush"><ul class="topic-list">
   {% for t in page %}{% include "forum/_topic_row.html" with show_category=True %}
-  {% empty %}<li class="empty">No topics match your search.</li>{% endfor %}
+  {% empty %}<li class="empty">{% translate "No topics match your search." %}</li>{% endfor %}
 </ul></div>
 {% with querystring=request.GET.urlencode %}{% include "includes/pagination.html" %}{% endwith %}
 {% else %}
-<div class="page-head"><div><h1>Discussion forum</h1><p>Ask questions, share packages, report problems.</p></div></div>
+<div class="page-head"><div><h1>{% translate "Discussion forum" %}</h1><p>{% translate "Ask questions, share packages, report problems." %}</p></div></div>
 
 {% if announcements %}
 <section class="card flush announcements">
-  <div class="section-head"><h3>Announcements</h3>{% if announcement_category %}<a href="{{ announcement_category.get_absolute_url }}">All announcements →</a>{% endif %}</div>
+  <div class="section-head"><h3>{% translate "Announcements" %}</h3>{% if announcement_category %}<a href="{{ announcement_category.get_absolute_url }}">{% translate "All announcements" %} →</a>{% endif %}</div>
   {% for t in announcements %}
   <article class="announcement-item">
     {% avatar t.author %}
     <div class="announcement-body">
       <a class="topic-title" href="{{ t.get_absolute_url }}">{{ t.title }}</a>
-      {% if t.pinned %}<span class="badge info">pinned</span>{% endif %}
-      {% if t.created_at >= new_since %}<span class="badge ok">new</span>{% endif %}
+      {% if t.pinned %}<span class="badge info">{% translate "pinned" %}</span>{% endif %}
+      {% if t.created_at >= new_since %}<span class="badge ok">{% translate "new" %}</span>{% endif %}
       {% if t.first_body %}<p class="excerpt">{{ t.first_body|markdown|striptags|truncatewords:40 }}</p>{% endif %}
-      <div class="topic-meta muted"><span>{{ t.author.username|default:"deleted user" }} · {{ t.created_at|date:"M j, Y" }}</span><span>{{ t.reply_count|intcomma }} repl{{ t.reply_count|pluralize:"y,ies" }}</span></div>
+      <div class="topic-meta muted"><span>{{ t.author.username|default:_("deleted user") }} · {{ t.created_at|date:"M j, Y" }}</span><span>{% blocktranslate count n=t.reply_count %}{{ n }} reply{% plural %}{{ n }} replies{% endblocktranslate %}</span></div>
     </div>
   </article>
   {% endfor %}
@@ -31,15 +32,15 @@
 
 <section class="card flush">
   <div class="section-head">
-    <h3>{% if sort == "active" %}Recently active discussions{% else %}New discussions{% endif %}</h3>
+    <h3>{% if sort == "active" %}{% translate "Recently active discussions" %}{% else %}{% translate "New discussions" %}{% endif %}</h3>
     <div class="tabs-inline" role="tablist">
-      <a href="{% url 'forum:index' %}" class="{% if sort == 'new' %}active{% endif %}">Newest</a>
-      <a href="{% url 'forum:index' %}?sort=active" class="{% if sort == 'active' %}active{% endif %}">Recently active</a>
+      <a href="{% url 'forum:index' %}" class="{% if sort == 'new' %}active{% endif %}">{% translate "Newest" %}</a>
+      <a href="{% url 'forum:index' %}?sort=active" class="{% if sort == 'active' %}active{% endif %}">{% translate "Recently active" %}</a>
     </div>
   </div>
   <ul class="topic-list">
     {% for t in page %}{% include "forum/_topic_row.html" with show_category=True %}
-    {% empty %}<li class="empty">No discussions yet.{% if user.is_authenticated %} <a href="{% url 'forum:new_discussion' %}">Start the first one.</a>{% endif %}</li>{% endfor %}
+    {% empty %}<li class="empty">{% translate "No discussions yet." %}{% if user.is_authenticated %} <a href="{% url 'forum:new_discussion' %}">{% translate "Start the first one." %}</a>{% endif %}</li>{% endfor %}
   </ul>
 </section>
 {% if sort == "active" %}{% with querystring="sort=active" %}{% include "includes/pagination.html" %}{% endwith %}{% else %}{% include "includes/pagination.html" %}{% endif %}

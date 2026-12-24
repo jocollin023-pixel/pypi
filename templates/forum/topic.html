@@ -1,26 +1,27 @@
-{% extends "forum/base_forum.html" %}{% load hub_avatar %}{% load hub_markdown humanize %}
-{% block title %}{{ topic.title }} · Forum{% endblock %}
+{% extends "forum/base_forum.html" %}{% load i18n %}
+{% load hub_avatar %}{% load hub_markdown humanize %}
+{% block title %}{{ topic.title }} · {% translate "Forum" %}{% endblock %}
 {% block forum_content %}
 <div class="page-head">
-  <div><p style="margin:0"><a href="{{ topic.category.get_absolute_url }}">← {{ topic.category.name }}</a></p>
+  <div><p style="margin:0"><a href="{{ topic.category.get_absolute_url }}">← {{ topic.category.label }}</a></p>
     <div class="topic-author">
       {% avatar topic.author %}
-      <div>{% if topic.author %}<a href="{% url 'accounts:public_profile' topic.author.username %}"><strong>{{ topic.author.username }}</strong></a>{% if topic.author.is_staff %} <span class="badge info">staff</span>{% endif %}{% else %}<em>deleted user</em>{% endif %}
-        <div class="muted"><small>started {{ topic.created_at|naturaltime }} · {{ topic.views|intcomma }} view{{ topic.views|pluralize }}</small></div></div>
+      <div>{% if topic.author %}<a href="{% url 'accounts:public_profile' topic.author.username %}"><strong>{{ topic.author.username }}</strong></a>{% if topic.author.is_staff %} <span class="badge info">{% translate "staff" %}</span>{% endif %}{% else %}<em>{% translate "deleted user" %}</em>{% endif %}
+        <div class="muted"><small>{% blocktranslate trimmed with when=topic.created_at|naturaltime %}started {{ when }}{% endblocktranslate %} · {% blocktranslate count n=topic.views %}{{ n }} view{% plural %}{{ n }} views{% endblocktranslate %}</small></div></div>
     </div>
     <h1>{% if topic.locked %}🔒 {% endif %}{{ topic.title }}</h1>
-    {% if topic.package %}<p>About <a href="{{ topic.package.get_absolute_url }}">{{ topic.package.name }}</a></p>{% endif %}</div>
+    {% if topic.package %}<p>{% translate "About" %} <a href="{{ topic.package.get_absolute_url }}">{{ topic.package.name }}</a></p>{% endif %}</div>
   {% if user.is_staff %}<div class="row">
-    <form class="inline" method="post" action="{% url 'forum:moderate' topic.pk %}">{% csrf_token %}<input type="hidden" name="action" value="pin"><button class="btn small">{% if topic.pinned %}Unpin{% else %}Pin{% endif %}</button></form>
-    <form class="inline" method="post" action="{% url 'forum:moderate' topic.pk %}">{% csrf_token %}<input type="hidden" name="action" value="lock"><button class="btn small">{% if topic.locked %}Unlock{% else %}Lock{% endif %}</button></form>
-    <form class="inline" method="post" action="{% url 'forum:moderate' topic.pk %}" data-confirm="Delete this topic and all replies?">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="btn small danger">Delete</button></form>
+    <form class="inline" method="post" action="{% url 'forum:moderate' topic.pk %}">{% csrf_token %}<input type="hidden" name="action" value="pin"><button class="btn small">{% if topic.pinned %}{% translate "Unpin" %}{% else %}{% translate "Pin" %}{% endif %}</button></form>
+    <form class="inline" method="post" action="{% url 'forum:moderate' topic.pk %}">{% csrf_token %}<input type="hidden" name="action" value="lock"><button class="btn small">{% if topic.locked %}{% translate "Unlock" %}{% else %}{% translate "Lock" %}{% endif %}</button></form>
+    <form class="inline" method="post" action="{% url 'forum:moderate' topic.pk %}" data-confirm="{% translate "Delete this topic and all replies?" %}">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="btn small danger">{% translate "Delete" %}</button></form>
   </div>{% endif %}
 </div>
 {% if opener %}
 <div class="card flush topic-opener">{% include "forum/_post.html" with p=opener is_opener=True %}</div>
 {% endif %}
 {% if replies %}
-<h3 class="replies-head">{{ topic.reply_count|intcomma }} repl{{ topic.reply_count|pluralize:"y,ies" }}</h3>
+<h3 class="replies-head">{% blocktranslate count n=topic.reply_count %}{{ n }} reply{% plural %}{{ n }} replies{% endblocktranslate %}</h3>
 <div class="card flush replies">
   {% for p in replies %}{% include "forum/_post.html" %}{% endfor %}
 </div>
@@ -29,7 +30,7 @@
 <div id="bottom"></div>
 {% if user.is_authenticated %}
   {% if not topic.locked or user.is_staff %}
-  <div class="card"><form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">Post reply</button></form></div>
-  {% else %}<div class="callout">This topic is locked.</div>{% endif %}
-{% else %}<div class="callout"><a href="{% url 'accounts:login' %}?next={{ request.path }}">Log in</a> to reply.</div>{% endif %}
+  <div class="card"><form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">{% translate "Post reply" %}</button></form></div>
+  {% else %}<div class="callout">{% translate "This topic is locked." %}</div>{% endif %}
+{% else %}<div class="callout">{% url 'accounts:login' as login_url %}{% blocktranslate trimmed with url=login_url next=request.path %}<a href="{{ url }}?next={{ next }}">Log in</a> to reply.{% endblocktranslate %}</div>{% endif %}
 {% endblock %}

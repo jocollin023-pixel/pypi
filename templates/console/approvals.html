@@ -1,26 +1,28 @@
 {% extends "console/base_console.html" %}
-{% block title %}Approvals{% endblock %}
-{% block console %}
-<div class="page-head"><div><h1>Upload approvals</h1>
-  <p>Uploads by users that wait for an administrator. Until approved they are hidden from pip, npm and the package pages; their uploader and administrators can still see them.
-  Current policy: <strong>{{ site.get_upload_approval_display }}</strong> (<a href="{% url 'console:settings' %}">change</a>).</p></div></div>
+{% load i18n %}
+{% block title %}{% translate "Approvals" %}{% endblock %}
+{% block console %}{% url 'console:settings' as settings_url %}
+<div class="page-head"><div><h1>{% translate "Upload approvals" %}</h1>
+  <p>{% translate "Uploads by users that wait for an administrator. Until approved they are hidden from pip, npm and the package pages; their uploader and administrators can still see them." %}
+  {% translate 'New versions of a package uploaded from the browser by someone who is not its maintainer always wait here (marked <span class="badge warn">not a maintainer</span>), whatever the policy.' %}
+  {% blocktranslate trimmed with policy=site.get_upload_approval_display url=settings_url %}Current policy: <strong>{{ policy }}</strong> (<a href="{{ url }}">change</a>).{% endblocktranslate %}</p></div></div>
 <form method="post">{% csrf_token %}
   <div class="card" style="padding:12px 14px"><div class="row">
-    <button class="btn ok" name="action" value="approve">Approve selected</button>
+    <button class="btn ok" name="action" value="approve">{% translate "Approve selected" %}</button>
     <span class="spacer"></span>
-    <input type="text" name="reason" placeholder="Reason for rejecting (audit log)" style="width:280px">
-    <button class="btn danger" name="action" value="reject" onclick="return confirm('Reject and delete the selected uploads?')">Reject selected</button>
+    <input type="text" name="reason" placeholder="{% translate "Reason for rejecting (audit log)" %}" style="width:280px">
+    <button class="btn danger" name="action" value="reject" data-confirm-click="{% translate "Reject and delete the selected uploads?" %}">{% translate "Reject selected" %}</button>
   </div></div>
   <div class="card flush"><div class="table-wrap"><table>
-    <tr><th><input type="checkbox" data-select-all="ids"></th><th>Package</th><th>Version</th><th>Files</th><th>Uploaded by</th><th>When</th></tr>
+    <tr><th><input type="checkbox" data-select-all="ids"></th><th>{% translate "Package" %}</th><th>{% translate "Version" %}</th><th>{% translate "Files" %}</th><th>{% translate "Uploaded by" %}</th><th>{% translate "When" %}</th></tr>
     {% for v in pending %}<tr>
       <td><input type="checkbox" name="ids" value="{{ v.pk }}"></td>
       <td>{% include "includes/eco_badge.html" with eco=v.package.repository.ecosystem %} <a href="{% url 'registry:version_detail' v.package.repository.slug v.package.name v.version %}"><strong>{{ v.package.name }}</strong></a><br><small class="muted">{{ v.package.repository.slug }}{% if v.summary %} · {{ v.summary|truncatechars:60 }}{% endif %}</small></td>
       <td>{{ v.version }}</td>
       <td>{% for f in v.files.all %}<a class="mono" href="{% url 'registry:download' f.pk %}"><small>{{ f.filename }}</small></a> <small class="muted">{{ f.size|filesizeformat }}</small><br>{% endfor %}</td>
-      <td>{% if v.uploaded_by %}<a href="{% url 'console:user_detail' v.uploaded_by.pk %}">{{ v.uploaded_by.username }}</a>{% else %}—{% endif %}</td>
+      <td>{% if v.uploaded_by %}<a href="{% url 'console:user_detail' v.uploaded_by.pk %}">{{ v.uploaded_by.username }}</a>{% if v.not_maintainer %}<br><span class="badge warn" title="{% blocktranslate trimmed with name=v.package.name %}This user is not a maintainer of {{ name }}{% endblocktranslate %}">{% translate "not a maintainer" %}</span>{% endif %}{% else %}—{% endif %}</td>
       <td class="nowrap">{{ v.created_at|date:"Y-m-d H:i" }}</td>
-    </tr>{% empty %}<tr><td colspan="6" class="empty">Nothing waiting for approval.</td></tr>{% endfor %}
+    </tr>{% empty %}<tr><td colspan="6" class="empty">{% translate "Nothing waiting for approval." %}</td></tr>{% endfor %}
   </table></div></div>
 </form>
 {% endblock %}

@@ -1,16 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Security{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Security" %}{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Security</h1></div>
+<div class="page-head"><h1>{% translate "Security" %}</h1></div>
 {% include "includes/account_nav.html" with tab="security" %}
 <div class="grid two">
-  <div class="card"><h2>Change password</h2><form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">Change password</button></form></div>
+  <div class="card"><h2>{% translate "Change password" %}</h2><form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">{% translate "Change password" %}</button></form></div>
   <div class="card flush">
-    <h3>Authentication history</h3>
+    <h3>{% translate "Authentication history" %}</h3>
     <div class="table-wrap"><table>
-      <tr><th>When</th><th>Event</th><th>IP</th></tr>
+      <tr><th>{% translate "When" %}</th><th>{% translate "Event" %}</th><th>IP</th></tr>
       {% for e in events %}<tr><td class="nowrap">{{ e.created_at|date:"Y-m-d H:i" }}</td><td>{% if not e.success %}<span class="badge danger">{{ e.label }}</span>{% else %}{{ e.label }}{% endif %} <small>{{ e.message }}</small></td><td class="mono">{{ e.ip|default:"" }}</td></tr>
-      {% empty %}<tr><td colspan="3" class="empty">No events.</td></tr>{% endfor %}
+      {% empty %}<tr><td colspan="3" class="empty">{% translate "No events." %}</td></tr>{% endfor %}
     </table></div>
   </div>
 </div>

@@ -1,4 +1,5 @@
-{% extends "base.html" %}{% load humanize hub_avatar %}
+{% extends "base.html" %}{% load i18n %}
+{% load humanize hub_avatar %}
 {% block title %}{{ profile_user.username }}{% endblock %}
 {% block content %}
 <div class="grid sidebar-left">
@@ -6,25 +7,26 @@
     {% avatar profile_user "big" %}
     <h2 style="margin-bottom:2px">{{ profile_user.get_full_name|default:profile_user.username }}</h2>
     <p class="muted">@{{ profile_user.username }}</p>
-    {% if profile_user.is_suspended %}<p><span class="badge danger">suspended</span></p>{% endif %}
+    {% if profile_user.is_suspended %}<p><span class="badge danger">{% translate "suspended" %}</span></p>{% endif %}
     {% if profile_user.bio %}<p style="text-align:left">{{ profile_user.bio|linebreaksbr }}</p>{% endif %}
     <ul class="side-list" style="text-align:left">
-      {% if profile_user.location %}<li><span class="muted">Location</span><span>{{ profile_user.location }}</span></li>{% endif %}
-      {% if profile_user.website %}<li><span class="muted">Website</span><a href="{{ profile_user.website }}" rel="nofollow noopener">{{ profile_user.website|truncatechars:24 }}</a></li>{% endif %}
-      <li><span class="muted">Joined</span><span>{{ profile_user.date_joined|date:"M Y" }}</span></li>
-      <li><span class="muted">Forum posts</span><span>{{ post_count }}</span></li>
+      {% if profile_user.location %}<li><span class="muted">{% translate "Location" %}</span><span>{{ profile_user.location }}</span></li>{% endif %}
+      {% if profile_user.website %}<li><span class="muted">{% translate "Website" %}</span><a href="{{ profile_user.website }}" rel="nofollow noopener">{{ profile_user.website|truncatechars:24 }}</a></li>{% endif %}
+      <li><span class="muted">{% translate "Joined" %}</span><span>{{ profile_user.date_joined|date:"M Y" }}</span></li>
+      <li><span class="muted">{% translate "Forum posts" %}</span><span>{{ post_count }}</span></li>
     </ul>
-    {% if user.is_staff %}<p><a class="btn small" href="{% url 'console:user_detail' profile_user.pk %}">Manage user</a></p>{% endif %}
+    {% if user.is_staff %}<p><a class="btn small" href="{% url 'console:user_detail' profile_user.pk %}">{% translate "Manage user" %}</a></p>{% endif %}
   </div>
   <div>
-    <div class="card flush"><h3>Packages ({{ packages|length }})</h3>
+    <div class="card flush" id="packages"><h3>{% translate "Packages" %} ({{ packages.paginator.count }})</h3>
       <ul class="pkg-list">{% for p in packages %}
         <li><div class="eco-icon {{ p.repository.ecosystem }}">{% if p.repository.ecosystem == "python" %}PY{% else %}JS{% endif %}</div>
         <div style="flex:1"><a class="name" href="{{ p.get_absolute_url }}">{{ p.name }}</a><p class="summary">{{ p.summary|truncatechars:120 }}</p></div>
         <div class="muted nowrap">{{ p.download_count|intcomma }} ↓</div></li>
-      {% empty %}<li class="empty">No public packages.</li>{% endfor %}</ul>
+      {% empty %}<li class="empty">{% translate "No public packages." %}</li>{% endfor %}</ul>
+      <div style="padding:0 1.25rem">{% include "includes/pagination.html" with page=packages param="pkg" anchor="packages" %}</div>
     </div>
-    <div class="card"><h3>Forum topics</h3><ul class="side-list">{% for t in topics %}<li><a href="{{ t.get_absolute_url }}">{{ t.title }}</a><span class="muted">{{ t.created_at|naturaltime }}</span></li>{% empty %}<li class="muted">None.</li>{% endfor %}</ul></div>
+    <div class="card"><h3>{% translate "Forum topics" %}</h3><ul class="side-list">{% for t in topics %}<li><a href="{{ t.get_absolute_url }}">{{ t.title }}</a><span class="muted">{{ t.created_at|naturaltime }}</span></li>{% empty %}<li class="muted">{% translate "None." %}</li>{% endfor %}</ul></div>
   </div>
 </div>
 {% endblock %}

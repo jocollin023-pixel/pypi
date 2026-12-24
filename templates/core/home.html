@@ -1,25 +1,26 @@
-{% extends "base.html" %}{% load humanize hub_avatar %}
-{% block title %}Home{% endblock %}
+{% extends "base.html" %}{% load i18n %}
+{% load humanize hub_avatar %}
+{% block title %}{% translate "Home" %}{% endblock %}
 {% block content %}
 <section class="hero">
-  <h1>Python &amp; Node packages, in one place.</h1>
-  <p>Host your private wheels, source distributions and npm packages. Install them with <code style="background:rgba(255,255,255,.15);color:#fff">pip</code> and <code style="background:rgba(255,255,255,.15);color:#fff">npm</code>, publish with <code style="background:rgba(255,255,255,.15);color:#fff">twine</code> and <code style="background:rgba(255,255,255,.15);color:#fff">npm publish</code>.</p>
+  <h1>{% translate "Python &amp; Node packages, in one place." %}</h1>
+  <p>{% blocktranslate trimmed %}Host your private wheels, source distributions and npm packages. Install them with <code>pip</code> and <code>npm</code>, publish with <code>twine</code> and <code>npm publish</code>.{% endblocktranslate %}</p>
   <form action="{% url 'registry:package_list' %}" method="get">
-    <input type="search" name="q" placeholder="Search Python and Node packages…" autofocus>
-    <button class="btn primary">Search</button>
+    <input type="search" name="q" placeholder="{% translate "Search Python and Node packages…" %}" autofocus>
+    <button class="btn primary">{% translate "Search" %}</button>
   </form>
 </section>
 
 <div class="grid four" style="margin-bottom:22px">
-  <div class="stat py"><div class="label">Python packages</div><div class="value">{{ stats.python|intcomma }}</div></div>
-  <div class="stat node"><div class="label">Node packages</div><div class="value">{{ stats.node|intcomma }}</div></div>
-  <div class="stat"><div class="label">Versions</div><div class="value">{{ stats.versions|intcomma }}</div></div>
-  <div class="stat"><div class="label">Downloads</div><div class="value">{{ stats.downloads|intcomma }}</div></div>
+  <div class="stat py"><div class="label">{% translate "Python packages" %}</div><div class="value">{{ stats.python|intcomma }}</div></div>
+  <div class="stat node"><div class="label">{% translate "Node packages" %}</div><div class="value">{{ stats.node|intcomma }}</div></div>
+  <div class="stat"><div class="label">{% translate "Versions" %}</div><div class="value">{{ stats.versions|intcomma }}</div></div>
+  <div class="stat"><div class="label">{% translate "Downloads" %}</div><div class="value">{{ stats.downloads|intcomma }}</div></div>
 </div>
 
 <div class="grid two">
   <div class="card flush">
-    <h3>Recently published</h3>
+    <h3>{% translate "Recently published" %}</h3>
     <ul class="pkg-list">
       {% for v in recent %}
       <li>
@@ -30,12 +31,12 @@
           <div class="meta"><span>{{ v.created_at|naturaltime }}</span><span>{{ v.package.repository.slug }}</span></div>
         </div>
       </li>
-      {% empty %}<li class="empty">Nothing published yet. <a href="{% url 'core:docs' %}">Learn how to publish.</a></li>{% endfor %}
+      {% empty %}<li class="empty">{% translate "Nothing published yet." %} <a href="{% url 'core:docs' %}">{% translate "Learn how to publish." %}</a></li>{% endfor %}
     </ul>
   </div>
   <div>
     <div class="card flush">
-      <h3>Most downloaded</h3>
+      <h3>{% translate "Most downloaded" %}</h3>
       <ul class="pkg-list">
         {% for p in popular %}
         <li>
@@ -43,55 +44,55 @@
           <div style="flex:1"><a class="name" href="{{ p.get_absolute_url }}">{{ p.name }}</a><p class="summary">{{ p.summary|truncatechars:90 }}</p></div>
           <div class="muted nowrap">{{ p.download_count|intcomma }} ↓</div>
         </li>
-        {% empty %}<li class="empty">No downloads yet.</li>{% endfor %}
+        {% empty %}<li class="empty">{% translate "No downloads yet." %}</li>{% endfor %}
       </ul>
     </div>
     <div class="card">
-      <div class="card-head"><h3>Forum</h3><a href="{% url 'forum:index' %}">All topics →</a></div>
+      <div class="card-head"><h3>{% translate "Forum" %}</h3><a href="{% url 'forum:index' %}">{% translate "All topics" %} →</a></div>
       <ul class="side-list">
         {% for t in topics %}<li><a href="{{ t.get_absolute_url }}">{{ t.title|truncatechars:60 }}</a><span class="muted nowrap">{{ t.updated_at|naturaltime }}</span></li>
-        {% empty %}<li class="muted">No discussions yet.</li>{% endfor %}
+        {% empty %}<li class="muted">{% translate "No discussions yet." %}</li>{% endfor %}
       </ul>
     </div>
   </div>
 </div>
 
 <section class="contributors-section">
-  <h2>Top contributors</h2>
+  <h2>{% translate "Top contributors" %}</h2>
   {% if contributors %}
   <ol class="contributor-row">
     {% for c in contributors %}
     <li class="card contributor-card">
-      <span class="rank" title="Rank">#{{ forloop.counter }}</span>
+      <span class="rank" title="{% translate "Rank" %}">#{{ forloop.counter }}</span>
       {% avatar c "medium" %}
       <a class="name" href="{% url 'accounts:public_profile' c.username %}">{{ c.get_full_name|default:c.username }}</a>
       <span class="handle muted">{% if c.get_full_name %}@{{ c.username }}{% else %}&nbsp;{% endif %}</span>
       <div class="numbers">
-        <div><strong>{{ c.uploads|intcomma }}</strong><small>upload{{ c.uploads|pluralize }}</small></div>
-        <div><strong>{{ c.packages|intcomma }}</strong><small>package{{ c.packages|pluralize }}</small></div>
+        <div><strong>{{ c.uploads|intcomma }}</strong><small>{% blocktranslate count n=c.uploads %}upload{% plural %}uploads{% endblocktranslate %}</small></div>
+        <div><strong>{{ c.packages|intcomma }}</strong><small>{% blocktranslate count n=c.packages %}package{% plural %}packages{% endblocktranslate %}</small></div>
       </div>
     </li>
     {% endfor %}
   </ol>
-  {% else %}<p class="card muted">No uploads yet.</p>{% endif %}
+  {% else %}<p class="card muted">{% translate "No uploads yet." %}</p>{% endif %}
 </section>
 
 <div class="card" id="growth">
     <div class="card-head">
-      <div><h3>Packages over time</h3><p class="muted chart-sub">Total packages hosted, by ecosystem</p></div>
+      <div><h3>{% translate "Packages over time" %}</h3><p class="muted chart-sub">{% translate "Total packages hosted, by ecosystem" %}</p></div>
       {% if growth %}<div class="chart-legend" aria-hidden="true"><span><i class="sw py"></i>Python</span><span><i class="sw node"></i>Node</span></div>{% endif %}
     </div>
     {% if growth %}
     <div class="growth-chart" data-growth-chart="growth-data" role="img"
-         aria-label="Line chart of the total number of Python and Node packages over time. Now {{ stats.python }} Python and {{ stats.node }} Node packages."></div>
+         aria-label="{% blocktranslate trimmed with py=stats.python node=stats.node %}Line chart of the total number of Python and Node packages over time. Now {{ py }} Python and {{ node }} Node packages.{% endblocktranslate %}"></div>
     {{ growth|json_script:"growth-data" }}
     <details class="chart-table">
-      <summary>Show as table</summary>
+      <summary>{% translate "Show as table" %}</summary>
       <div class="table-scroll"><table>
-        <thead><tr><th>{% if growth.step == "day" %}Date{% else %}Up to{% endif %}</th><th class="num">Python</th><th class="num">Node</th><th class="num">Total</th></tr></thead>
+        <thead><tr><th>{% if growth.step == "day" %}{% translate "Date" %}{% else %}{% translate "Up to" %}{% endif %}</th><th class="num">Python</th><th class="num">Node</th><th class="num">{% translate "Total" %}</th></tr></thead>
         <tbody>{% for p in growth.points reversed %}<tr><td>{{ p.date }}</td><td class="num">{{ p.python|intcomma }}</td><td class="num">{{ p.node|intcomma }}</td><td class="num">{{ p.python|add:p.node|intcomma }}</td></tr>{% endfor %}</tbody>
       </table></div>
     </details>
-    {% else %}<p class="empty muted">No packages yet. The chart appears after the first package is published.</p>{% endif %}
+    {% else %}<p class="empty muted">{% translate "No packages yet. The chart appears after the first package is published." %}</p>{% endif %}
   </div>
 {% endblock %}

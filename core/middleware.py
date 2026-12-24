@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.views import redirect_to_login
 from django.http import HttpResponse, JsonResponse
+from django.utils.translation import gettext as _
 from django.shortcuts import redirect
 
 from .models import BlockedIP, SiteSettings
@@ -37,7 +38,7 @@ class IPBlockMiddleware:
     def __call__(self, request):
         if BlockedIP.match(request.client_ip) == BlockedIP.SCOPE_ALL:
             if request.path.startswith(("/node/", "/npm/")):
-                return JsonResponse({"error": "Your IP address has been blocked."}, status=403)
+                return JsonResponse({"error": _("Your IP address has been blocked.")}, status=403)
             return HttpResponse(
                 "403 Forbidden: your IP address has been blocked by the administrators.",
                 status=403,
@@ -79,6 +80,28 @@ class SuspendedUserMiddleware:
         user = getattr(request, "user", None)
         if user is not None and user.is_authenticated and user.is_suspended:
             logout(request)
-            messages.error(request, "Your account has been suspended.")
+            messages.error(request, _("Your account has been suspended."))
             return redirect(settings.LOGIN_URL)
         return self.get_response(request)
+
+
+class SiteLanguageMiddleware:
+    """Show the site in the language chosen at Admin -> Settings, for every visitor (no per-user choice)."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from django.utils import translation
+
+        from .models import SiteSettings
+        try:
+            language = SiteSettings.get().language or settings.LANGUAGE_CODE
+        except Exception:   # e.g. before the first migration
+            language = settings.LANGUAGE_CODE
+        translation.activate(language)
+        request.LANGUAGE_CODE = language
+        response = self.get_response(request)
+        response.headers.setdefault("Content-Language", language)
+        translation.deactivate()
+        return response

@@ -6,6 +6,7 @@ from django.db.models import Count, Q, Sum
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from accounts.models import User
 
@@ -122,7 +123,7 @@ def api_whoami(request):
     """Used by the hub-import tool to validate its token."""
     identity = authenticate_request(request)
     if identity.user is None:
-        return JsonResponse({"error": identity.error or "Not authenticated"}, status=401)
+        return JsonResponse({"error": identity.error or _("Not authenticated")}, status=401)
     token = identity.token
     return JsonResponse({
         "username": identity.user.username,
@@ -140,7 +141,7 @@ def api_repositories(request):
     if identity.error:
         return JsonResponse({"error": identity.error}, status=401)
     if identity.user is None and SiteSettings.get().login_required:
-        return JsonResponse({"error": "Authentication is required: use an API key."}, status=401)
+        return JsonResponse({"error": _("Authentication is required: use an API key.")}, status=401)
     base = base_url(request)
     data = []
     for r in Repository.objects.all():
@@ -155,12 +156,17 @@ def api_repositories(request):
 
 
 def error_403(request, exception=None):
-    return render(request, "core/error.html", {"code": 403, "message": "You don't have access to this page."},
+    return render(request, "core/error.html", {"code": 403, "message": _("You don't have access to this page.")},
                   status=403)
 
 
 def error_404(request, exception=None):
-    return render(request, "core/error.html", {"code": 404, "message": "Page not found."}, status=404)
+    return render(request, "core/error.html", {"code": 404, "message": _("Page not found.")}, status=404)
+
+
+def translated_default(text):
+    """The translation of a default FAQ text (core.faq_defaults); any other text unchanged."""
+    return _(text) if text else text
 
 
 def faq_sections(entries):
@@ -177,5 +183,7 @@ def faq(request):
     base = base_url(request)
     entries = list(FAQ.objects.filter(is_published=True))
     for e in entries:
-        e.answer_html = render_markdown(e.answer.replace("{HUB}", base))
+        # default questions are translated (manage.py makepo collects them); edited ones are shown as written
+        e.question = translated_default(e.question)
+        e.answer_html = render_markdown(translated_default(e.answer.replace("\r\n", "\n")).replace("{HUB}", base))
     return render(request, "core/faq.html", {"sections": faq_sections(entries)})

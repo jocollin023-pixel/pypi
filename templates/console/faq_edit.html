@@ -1,7 +1,9 @@
 {% extends "console/base_console.html" %}
-{% block title %}{% if entry %}Edit question{% else %}New question{% endif %}{% endblock %}
+{% load i18n %}
+{% block title %}{% if entry %}{% translate "Edit question" %}{% else %}{% translate "New question" %}{% endif %}{% endblock %}
 {% block console %}
-<div class="page-head"><div><p style="margin:0"><a href="{% url 'console:faq' %}">← FAQ</a></p><h1>{% if entry %}Edit question{% else %}New question{% endif %}</h1></div>
-  {% if entry %}<form method="post" data-confirm="Delete this question?">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="btn danger small">Delete</button></form>{% endif %}</div>
-<div class="card"><form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">Save</button></form></div>
+<div class="page-head"><div><p style="margin:0"><a href="{% url 'console:faq' %}">← {% translate "FAQ" %}</a></p><h1>{% if entry %}{% translate "Edit question" %}{% else %}{% translate "New question" %}{% endif %}</h1></div>
+  {% if entry %}<form method="post" data-confirm="{% translate "Delete this question?" %}">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="btn danger small">{% translate "Delete" %}</button></form>{% endif %}</div>
+{% if entry and is_default %}<div class="callout">{% translate "This is one of the default questions. It is stored in English and shown in the site language. Once you change it, it is shown exactly as you write it." %}</div>{% endif %}
+<div class="card"><form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">{% translate "Save" %}</button></form></div>
 {% endblock %}

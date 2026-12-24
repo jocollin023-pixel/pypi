@@ -1,20 +1,20 @@
-{% load humanize hub_avatar %}
+{% load i18n %}{% load humanize hub_avatar %}
 <li class="topic-row">
   {% avatar t.author %}
   <div class="topic-main">
     <a class="topic-title" href="{{ t.get_absolute_url }}">{{ t.title }}</a>
-    {% if t.pinned %}<span class="badge info">pinned</span>{% endif %}
-    {% if t.locked %}<span class="badge">locked</span>{% endif %}
-    {% if t.created_at >= new_since %}<span class="badge ok">new</span>{% endif %}
+    {% if t.pinned %}<span class="badge info">{% translate "pinned" %}</span>{% endif %}
+    {% if t.locked %}<span class="badge">{% translate "locked" %}</span>{% endif %}
+    {% if t.created_at >= new_since %}<span class="badge ok">{% translate "new" %}</span>{% endif %}
     <div class="topic-meta muted">
-      {% if show_category %}<a class="badge" href="{{ t.category.get_absolute_url }}">{{ t.category.name }}</a>{% endif %}
-      <span>{% if t.author %}<a href="{% url 'accounts:public_profile' t.author.username %}">{{ t.author.username }}</a>{% else %}deleted user{% endif %} · {{ t.created_at|naturaltime }}</span>
-      {% if t.package %}<span>about <a href="{{ t.package.get_absolute_url }}">{{ t.package.name }}</a></span>{% endif %}
+      {% if show_category %}<a class="badge" href="{{ t.category.get_absolute_url }}">{{ t.category.label }}</a>{% endif %}
+      <span>{% if t.author %}<a href="{% url 'accounts:public_profile' t.author.username %}">{{ t.author.username }}</a>{% else %}{% translate "deleted user" %}{% endif %} · {{ t.created_at|naturaltime }}</span>
+      {% if t.package %}<span>{% translate "about" %} <a href="{{ t.package.get_absolute_url }}">{{ t.package.name }}</a></span>{% endif %}
     </div>
   </div>
   <div class="topic-stats">
-    <div><strong>{{ t.reply_count|intcomma }}</strong><small>repl{{ t.reply_count|pluralize:"y,ies" }}</small></div>
-    <div><strong>{{ t.views|intcomma }}</strong><small>view{{ t.views|pluralize }}</small></div>
+    <div><strong>{{ t.reply_count|intcomma }}</strong><small>{% blocktranslate count n=t.reply_count %}reply{% plural %}replies{% endblocktranslate %}</small></div>
+    <div><strong>{{ t.views|intcomma }}</strong><small>{% blocktranslate count n=t.views %}view{% plural %}views{% endblocktranslate %}</small></div>
   </div>
-  <div class="topic-activity muted" title="Last activity">{{ t.updated_at|naturaltime }}</div>
+  <div class="topic-activity muted" title="{% translate "Last activity" %}">{{ t.updated_at|naturaltime }}</div>
 </li>

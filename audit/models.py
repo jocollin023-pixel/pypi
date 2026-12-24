@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 
 
 class AuditEvent(models.Model):
@@ -91,6 +92,22 @@ class AuditEvent(models.Model):
                 return cat
         return "other"
 
+    LABELS = {
+        LOGIN: _("login"), LOGIN_FAILED: _("login failed"), LOGOUT: _("logout"), REGISTER: _("registered"),
+        PASSWORD_CHANGE: _("password changed"), PASSWORD_RESET_REQUEST: _("password reset requested"),
+        PASSWORD_RESET: _("password reset"), TOKEN_CREATED: _("API key created"), TOKEN_REVOKED: _("API key revoked"),
+        TOKEN_AUTH_FAILED: _("API key rejected"), UPLOAD: _("upload"), UPLOAD_REJECTED: _("upload rejected"),
+        DOWNLOAD: _("download"), DOWNLOAD_DENIED: _("download denied"), PACKAGE_DELETED: _("package deleted"),
+        VERSION_DELETED: _("version deleted"), VERSION_YANKED: _("version yanked"),
+        MAINTAINER_CHANGED: _("maintainers changed"), PACKAGE_RENAMED: _("package renamed"),
+        VERSION_APPROVED: _("version approved"), VERSION_REJECTED: _("version rejected"), IMPORT: _("import"),
+        USER_SUSPENDED: _("user suspended"), USER_UNSUSPENDED: _("user reinstated"), USER_UPDATED: _("user updated"),
+        IP_BLOCKED: _("IP blocked"), IP_UNBLOCKED: _("IP unblocked"), IP_AUTO_BLOCKED: _("IP blocked automatically"),
+        TRAFFIC_ALERT: _("traffic alert"), DOWNLOADS_BLOCKED: _("downloads blocked"),
+        DOWNLOADS_UNBLOCKED: _("downloads allowed"), SETTINGS_CHANGED: _("settings changed"),
+        REPOSITORY_CHANGED: _("repository changed"),
+    }
+
     @property
     def label(self):
-        return self.action.replace("token_", "API key ").replace("_", " ")
+        return self.LABELS.get(self.action) or self.action.replace("_", " ")

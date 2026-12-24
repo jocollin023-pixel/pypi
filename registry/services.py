@@ -12,6 +12,8 @@ from django.core.files import File
 from django.db import IntegrityError, models, transaction
 from django.http import FileResponse
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from packaging.version import InvalidVersion, Version
 
 from audit.models import AuditEvent
@@ -39,10 +41,10 @@ class PublishError(Exception):
 
 def _refuse_duplicate(repository, package, filename, version):
     if repository.is_python and PackageFile.objects.filter(repository=repository, filename=filename).exists():
-        raise PublishError("File already exists. See the package page to manage existing files.", 400,
+        raise PublishError(_("File already exists. See the package page to manage existing files."), 400,
                            duplicate=True)
     if package is not None and not repository.is_python and package.versions.filter(version=version).exists():
-        raise PublishError(f"You cannot publish over the previously published version {version}.", 403,
+        raise PublishError(_("You cannot publish over the previously published version %(version)s.") % {"version": version}, 403,
                            duplicate=True)
 
 
@@ -74,10 +76,10 @@ def compute_hashes(fileobj):
 def _check_limits(repository, size):
     site = SiteSettings.get()
     if size > site.max_upload_mb * 1024 * 1024:
-        raise PublishError(f"File exceeds the maximum upload size of {site.max_upload_mb} MB.", 413)
+        raise PublishError(_("File exceeds the maximum upload size of %(mb)s MB.") % {"mb": site.max_upload_mb}, 413)
     if repository.quota_mb:
         if repository.storage_used() + size > repository.quota_mb * 1024 * 1024:
-            raise PublishError(f"Repository '{repository.slug}' storage quota exceeded.", 507)
+            raise PublishError(_("Repository '%(repo)s' storage quota exceeded.") % {"repo": repository.slug}, 507)
 
 
 def _apply_dependencies(version, deps):
@@ -108,13 +110,22 @@ def _store(repository, identity, request, *, name, version, filename, fileobj, p
         _refuse_duplicate(repository, package, filename, version)
 
     denial = publish_denial(identity, repository, package)
-    if denial:
+    review = False
+    if denial and source == "browser" and package is not None and readable \
+            and publish_denial(identity, repository, None) is None:
+        # A new version of someone else's package uploaded from the browser (e.g. from an installed node_modules
+        # folder): kept for an administrator to approve or reject (Admin -> Approvals) instead of refused. Only
+        # whole new versions: files are never added to a version that exists.
+        if package.versions.filter(version=version).exists():
+            raise PublishError(denial, 403)
+        review = True
+    elif denial:
         raise PublishError(denial, 403)
     if not readable:
         _refuse_duplicate(repository, package, filename, version)
 
     _check_limits(repository, hashes.size)
-    pending = needs_approval(user, package, source)
+    pending = review or needs_approval(user, package, source)
 
     with transaction.atomic():
         created_package = False
@@ -141,7 +152,7 @@ def _store(repository, identity, request, *, name, version, filename, fileobj, p
             pf.save()
         except IntegrityError:
             pf.file.storage.delete(pf.file.name)
-            raise PublishError("File already exists.", 400, duplicate=True)
+            raise PublishError(_("File already exists."), 400, duplicate=True)
 
         # Refresh package-level fields when this upload is (or becomes) the newest stable release.
         all_versions = [v.version for v in package.versions.all()]
@@ -164,6 +175,7 @@ def _store(repository, identity, request, *, name, version, filename, fileobj, p
                   message=f"Invalid name {renamed_from!r} stored as {name!r}", renamed_from=renamed_from)
     pf.renamed_from = renamed_from
     pf.pending = not pv.approved
+    pf.review = review   # waiting because the uploader is not a maintainer of the package
     return pf
 
 
@@ -189,10 +201,10 @@ def publish_python_file(repository, fileobj, filename, identity, request=None, f
     filename = filename.replace("\\", "/").split("/")[-1]
     detected = ft.detect(filename, fileobj=fileobj)
     if detected is None:
-        raise PublishError(f"Python repositories accept {ft.PYTHON_EXT_TEXT} files.")
+        raise PublishError(_("Python repositories accept %(ext)s files.") % {"ext": ft.PYTHON_EXT_TEXT})
     if detected.ecosystem != PYTHON:
-        raise PublishError(f"{filename} is an npm package (it contains package.json and no Python packaging "
-                           f"files). Upload it to an npm repository.")
+        raise PublishError(_("%(file)s is an npm package (it contains package.json and no Python packaging "
+                             "files). Upload it to an npm repository.") % {"file": filename})
     kind = detected.kind
     original_filename = filename
     try:
@@ -204,10 +216,10 @@ def publish_python_file(repository, fileobj, filename, identity, request=None, f
 
     hashes = compute_hashes(fileobj)
     if hashes.size == 0:
-        raise PublishError("Uploaded file is empty.")
+        raise PublishError(_("Uploaded file is empty."))
     expected = form.get("sha256_digest") if hasattr(form, "get") else None
     if expected and expected.lower() != hashes.sha256:
-        raise PublishError("The sha256 digest does not match the uploaded file.")
+        raise PublishError(_("The sha256 digest does not match the uploaded file."))
 
     try:
         meta = md.read_python_metadata(fileobj, filename) or {}
@@ -220,11 +232,11 @@ def publish_python_file(repository, fileobj, filename, identity, request=None, f
     name = field("name") or fn_name
     version = field("version") or fn_version
     if not name or not version:
-        raise PublishError(filename_error or f"Cannot read the project name and version from {filename!r}.")
+        raise PublishError(filename_error or _("Cannot read the project name and version from %(file)r.") % {"file": filename})
     try:
         Version(version)
     except InvalidVersion:
-        raise PublishError(f"Invalid PEP 440 version: {version!r}")
+        raise PublishError(_("Invalid PEP 440 version: %(version)r") % {"version": version})
     name, filename, py_tag, renamed_from = _fix_python_name(
         name, version, filename, fileobj, detected, fn_name, fn_version, py_tag, filename_error)
 
@@ -236,7 +248,7 @@ def publish_python_file(repository, fileobj, filename, identity, request=None, f
     project_urls = meta.get("project_urls") or []
     repo_url = ""
     for entry in project_urls:
-        label, _, url = entry.partition(",")
+        label, _sep, url = entry.partition(",")
         url = url.strip()
         if not home and label.strip().lower() in ("homepage", "home", "documentation"):
             home = url
@@ -281,7 +293,7 @@ def _fix_python_name(name, version, filename, fileobj, detected, fn_name, fn_ver
     if not md.valid_python_name(name):
         fixed = md.fix_python_name(name) if rename else ""
         if not fixed:
-            raise PublishError(f"Invalid project name: {name!r}")
+            raise PublishError(_("Invalid project name: %(name)r") % {"name": name})
         renamed_from, name = name, fixed
 
     matches = (not filename_error and normalize_name(PYTHON, fn_name) == normalize_name(PYTHON, name)
@@ -289,7 +301,8 @@ def _fix_python_name(name, version, filename, fileobj, detected, fn_name, fn_ver
     if matches:
         return name, filename, py_tag, renamed_from
     if not rename:
-        raise PublishError(filename_error or f"Filename {filename!r} does not match project {name!r} {version}.")
+        raise PublishError(filename_error or _("Filename %(file)r does not match project %(name)r %(version)s.")
+                           % {"file": filename, "name": name, "version": version})
 
     tags, build = "", ""
     if detected.kind == ft.WHEEL:
@@ -303,7 +316,7 @@ def _fix_python_name(name, version, filename, fileobj, detected, fn_name, fn_ver
     try:
         filename = md.python_filename(detected.ext, name, version, tags, build)
     except md.MetadataError as exc:
-        raise PublishError(f"{filename_error or 'Wrong file name.'} {exc}".strip())
+        raise PublishError(f"{filename_error or _('Wrong file name.')} {exc}".strip())
     py_tag = tags.split("-")[0] if tags else "source"
     return name, filename, py_tag, renamed_from
 
@@ -312,11 +325,11 @@ def rename_note(pf):
     """Human-readable note about automatic renames of an uploaded file, or ''."""
     notes = []
     if getattr(pf, "original_filename", ""):
-        notes.append(f"file {pf.original_filename!r} renamed to {pf.filename!r}")
+        notes.append(_("file %(old)r renamed to %(new)r") % {"old": pf.original_filename, "new": pf.filename})
     if getattr(pf, "renamed_from", ""):
-        notes.append(f"invalid name {pf.renamed_from!r} stored as {pf.version.package.name!r}")
+        notes.append(_("invalid name %(old)r stored as %(new)r") % {"old": pf.renamed_from, "new": pf.version.package.name})
     if getattr(pf, "pending", False):
-        notes.append("waiting for administrator approval before it becomes available")
+        notes.append(_("waiting for administrator approval before it becomes available"))
     return "; ".join(notes)
 
 
@@ -360,19 +373,19 @@ def store_npm_version(repository, manifest, tarball_bytes, identity, request=Non
     if not md.valid_npm_name(name):
         fixed = md.fix_npm_name(name) if SiteSettings.get().rename_invalid_names else ""
         if not fixed:
-            raise PublishError(f"Invalid npm package name: {name!r}")
+            raise PublishError(_("Invalid npm package name: %(name)r") % {"name": name})
         renamed_from, name = name, fixed
         manifest = {**manifest, "name": fixed}
     if not version or not md._SEMVER_OK(version):
-        raise PublishError(f"Invalid semver version: {version!r}")
+        raise PublishError(_("Invalid semver version: %(version)r") % {"version": version})
     fileobj = io.BytesIO(tarball_bytes)
     hashes = compute_hashes(fileobj)
     if hashes.size == 0:
-        raise PublishError("Tarball is empty.")
+        raise PublishError(_("Tarball is empty."))
     if expected_shasum and expected_shasum != hashes.sha1:
-        raise PublishError("Tarball shasum does not match the manifest.")
+        raise PublishError(_("Tarball shasum does not match the manifest."))
     if expected_integrity and expected_integrity.startswith("sha512-") and expected_integrity != hashes.integrity:
-        raise PublishError("Tarball integrity does not match the manifest.")
+        raise PublishError(_("Tarball integrity does not match the manifest."))
     fields = _npm_fields(manifest)
     pf = _store(
         repository, identity, request,
@@ -391,12 +404,14 @@ def rename_package(package, new_name, request=None):
     new_name = (new_name or "").strip()
     valid = md.valid_python_name if eco == PYTHON else md.valid_npm_name
     if not valid(new_name):
-        raise PublishError(f"{new_name!r} is not a valid {package.repository.get_ecosystem_display()} package name.")
+        raise PublishError(_("%(name)r is not a valid %(eco)s package name.")
+                           % {"name": new_name, "eco": package.repository.get_ecosystem_display()})
     if new_name == package.name:
-        raise PublishError("The package already has this name.")
+        raise PublishError(_("The package already has this name."))
     normalized = normalize_name(eco, new_name)
     if Package.objects.filter(repository=package.repository, normalized_name=normalized).exclude(pk=package.pk).exists():
-        raise PublishError(f"Another package in {package.repository.slug} is already called {new_name}.")
+        raise PublishError(_("Another package in %(repo)s is already called %(name)s.")
+                           % {"repo": package.repository.slug, "name": new_name})
 
     old_name = package.name
     files = list(PackageFile.objects.filter(version__package=package).select_related("version"))
@@ -410,7 +425,8 @@ def rename_package(package, new_name, request=None):
         clash = (PackageFile.objects.filter(repository=package.repository, filename__in=new_filenames.values())
                  .exclude(version__package=package).values_list("filename", flat=True).first())
         if clash:
-            raise PublishError(f"A file called {clash} already exists in {package.repository.slug}.")
+            raise PublishError(_("A file called %(file)s already exists in %(repo)s.")
+                               % {"file": clash, "repo": package.repository.slug})
 
     with transaction.atomic():
         for f in files:
@@ -434,12 +450,12 @@ def publish_npm(repository, url_name, body, identity, request=None):
     """Handle the JSON document `npm publish` PUTs to /<name>."""
     name = body.get("name") or url_name
     if name != url_name:
-        raise PublishError("Package name in the document does not match the URL.")
+        raise PublishError(_("Package name in the document does not match the URL."))
     attachments = body.get("_attachments") or {}
     versions = body.get("versions") or {}
     if not attachments or not versions:
-        raise PublishError("Only 'npm publish' is supported here. Use the web UI to deprecate, "
-                           "unpublish or change dist-tags.", 400)
+        raise PublishError(_("Only 'npm publish' is supported here. Use the web UI to deprecate, "
+                             "unpublish or change dist-tags."), 400)
     published = []
     for version, manifest in versions.items():
         manifest = dict(manifest)
@@ -448,11 +464,11 @@ def publish_npm(repository, url_name, body, identity, request=None):
         key = f"{name}-{version}.tgz"
         att = attachments.get(key) or (next(iter(attachments.values())) if len(attachments) == 1 else None)
         if not att or "data" not in att:
-            raise PublishError(f"Missing tarball attachment for version {version}.")
+            raise PublishError(_("Missing tarball attachment for version %(version)s.") % {"version": version})
         try:
             data = base64.b64decode(att["data"])
         except Exception:
-            raise PublishError("Tarball attachment is not valid base64.")
+            raise PublishError(_("Tarball attachment is not valid base64."))
         dist = manifest.get("dist") or {}
         pf = store_npm_version(repository, manifest, data, identity, request,
                                expected_shasum=dist.get("shasum"), expected_integrity=dist.get("integrity"))
@@ -470,20 +486,22 @@ def publish_npm(repository, url_name, body, identity, request=None):
     return published
 
 
-def import_npm_tarball(repository, fileobj, identity, request=None, filename=""):
-    """Store an npm tarball (.tgz or .tar.gz). The stored file is always named <name>-<version>.tgz."""
+def import_npm_tarball(repository, fileobj, identity, request=None, filename="", source="import"):
+    """Store an npm tarball (.tgz or .tar.gz). The stored file is always named <name>-<version>.tgz.
+
+    source: "import" (admin import: no approval) or "browser" (the Upload page: the approval rules apply)."""
     filename = filename or getattr(fileobj, "name", "") or ""
     filename = os.path.basename(filename.replace("\\", "/"))
     if filename:
         detected = ft.detect(filename, fileobj=fileobj)
         if detected is None:
-            raise PublishError(f"npm repositories accept {ft.NODE_EXT_TEXT} tarballs.")
+            raise PublishError(_("npm repositories accept %(ext)s tarballs.") % {"ext": ft.NODE_EXT_TEXT})
         if detected.ecosystem != NODE:
-            raise PublishError(f"{filename} is a Python package ({detected.label}). "
-                               f"Upload it to a Python repository.")
+            raise PublishError(_("%(file)s is a Python package (%(kind)s). Upload it to a Python repository.")
+                               % {"file": filename, "kind": detected.label})
     manifest = md.read_npm_tarball(fileobj)
     fileobj.seek(0)
-    pf = store_npm_version(repository, manifest, fileobj.read(), identity, request, source="import")
+    pf = store_npm_version(repository, manifest, fileobj.read(), identity, request, source=source)
     package = pf.version.package
     tags = dict(package.dist_tags or {})
     from .versioning import latest
@@ -504,7 +522,7 @@ class Decision:
     message: str = ""
 
 
-API_KEY_MESSAGE = ("An API key is required to install packages. Create one under API keys on the hub and "
+API_KEY_MESSAGE = gettext_lazy("An API key is required to install packages. Create one under API keys on the hub and "
                    "configure pip / npm with it (see the Getting started page).")
 
 
@@ -516,13 +534,13 @@ def check_read(identity, repository, install=False):
     # downloads are covered by check_download when the access mode requires login; the explicit setting
     # also closes indexes and package documents to requests without an API key
     if install and not identity.via_token and SiteSettings.get().require_api_key:
-        return Decision(False, 401, API_KEY_MESSAGE)
+        return Decision(False, 401, str(API_KEY_MESSAGE))
     if identity.user is None and SiteSettings.get().login_required:
-        return Decision(False, 401, "Authentication is required: use an API key.")
+        return Decision(False, 401, _("Authentication is required: use an API key."))
     if not can_read_repository(identity, repository):
         if identity.user is None:
-            return Decision(False, 401, "Authentication required for this repository.")
-        return Decision(False, 403, "You do not have access to this repository.")
+            return Decision(False, 401, _("Authentication required for this repository."))
+        return Decision(False, 403, _("You do not have access to this repository."))
     return Decision(True)
 
 
@@ -531,15 +549,15 @@ def check_download(request, identity, package=None, repository=None, install=Fal
     repository = repository or package.repository
     site = SiteSettings.get()
     if site.global_download_block:
-        return Decision(False, 403, site.download_block_message)
+        return Decision(False, 403, site.download_block_text)
     if BlockedIP.match(getattr(request, "client_ip", None), downloads=True):
-        return Decision(False, 403, "Downloads from your IP address have been blocked.")
+        return Decision(False, 403, _("Downloads from your IP address have been blocked."))
     if identity.error:
         return Decision(False, 401, identity.error)
     if identity.user is None and site.download_login_required:
-        return Decision(False, 401, "Authentication is required to download packages.")
+        return Decision(False, 401, _("Authentication is required to download packages."))
     if identity.user is not None and identity.user.download_blocked:
-        return Decision(False, 403, "Downloads have been disabled for your account.")
+        return Decision(False, 403, _("Downloads have been disabled for your account."))
     if site.package_manager_only:
         decision = check_client(request, identity, repository, install)
         if not decision.allowed:
@@ -548,10 +566,11 @@ def check_download(request, identity, package=None, repository=None, install=Fal
     if not decision.allowed:
         return decision
     if not repository.allow_downloads:
-        return Decision(False, 403, f"Downloads from repository '{repository.slug}' are disabled.")
+        return Decision(False, 403, _("Downloads from repository '%(repo)s' are disabled.") % {"repo": repository.slug})
     if package is not None and package.download_blocked:
-        return Decision(False, 403, f"Downloads of '{package.name}' are blocked"
-                                    + (f": {package.blocked_reason}" if package.blocked_reason else "."))
+        return Decision(False, 403, (_("Downloads of '%(name)s' are blocked: %(reason)s")
+                                     % {"name": package.name, "reason": package.blocked_reason})
+                        if package.blocked_reason else _("Downloads of '%(name)s' are blocked.") % {"name": package.name})
     return Decision(True)
 
 
@@ -561,14 +580,14 @@ def check_client(request, identity, repository, install):
     if not install:
         if identity.user is not None and identity.user.is_staff:
             return Decision(True)
-        return Decision(False, 403, "Downloads are only available through package managers. Install the package "
-                                    "with pip or npm (see Getting started).")
+        return Decision(False, 403, _("Downloads are only available through package managers. Install the package "
+                                      "with pip or npm (see Getting started)."))
     allowed = [c for c in clients.parse_allowed(SiteSettings.get().allowed_clients)
                if c in (clients.PYTHON_CLIENTS if repository.ecosystem == PYTHON else clients.NODE_CLIENTS)]
     client = clients.identify(request)
     if client not in allowed:
-        return Decision(False, 403, f"Downloads are only available through {clients.describe(allowed)}. "
-                                    f"Scripted downloads are not allowed.")
+        return Decision(False, 403, _("Downloads are only available through %(clients)s. Scripted downloads are not "
+                                      "allowed.") % {"clients": clients.describe(allowed)})
     return Decision(True)
 
 
@@ -576,7 +595,7 @@ def serve_package_file(request, identity, pf, install=False):
     """Run access checks, record the download and stream the file. Returns (response|None, Decision)."""
     package = pf.version.package
     if not pf.version.approved and not package.can_see_pending(identity.user):
-        return None, Decision(False, 404, "Not found.")
+        return None, Decision(False, 404, _("Not found."))
     decision = check_download(request, identity, package, install=install)
     if not decision.allowed:
         log_event(AuditEvent.DOWNLOAD_DENIED, request=request, user=identity.user, success=False,
@@ -586,7 +605,7 @@ def serve_package_file(request, identity, pf, install=False):
     try:
         handle = pf.file.open("rb")
     except FileNotFoundError:
-        return None, Decision(False, 404, "File is missing from storage.")
+        return None, Decision(False, 404, _("File is missing from storage."))
 
     PackageFile.objects.filter(pk=pf.pk).update(download_count=models.F("download_count") + 1)
     PackageVersion.objects.filter(pk=pf.version_id).update(download_count=models.F("download_count") + 1)

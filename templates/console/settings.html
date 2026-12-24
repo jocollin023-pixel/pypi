@@ -1,6 +1,7 @@
 {% extends "console/base_console.html" %}
-{% block title %}Settings{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Settings" %}{% endblock %}
 {% block console %}
-<div class="page-head"><div><h1>Site settings</h1><p>Changes apply within ~30 seconds and are recorded in the audit log.</p></div></div>
-<div class="card" style="max-width:760px"><form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">Save settings</button></form></div>
+<div class="page-head"><div><h1>{% translate "Site settings" %}</h1><p>{% translate "Changes apply within ~30 seconds and are recorded in the audit log." %}</p></div></div>
+<div class="card" style="max-width:760px"><form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">{% translate "Save settings" %}</button></form></div>
 {% endblock %}

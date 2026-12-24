@@ -1,8 +1,8 @@
-{% if page.paginator.num_pages > 1 %}
+{% load i18n %}{% comment %}page: a Paginator page. Optional: querystring (other parameters to keep), param (query parameter, default "page"), anchor (element id to jump to).{% endcomment %}{% if page.paginator.num_pages > 1 %}{% with p=param|default:"page" %}
 <div class="pagination">
-  {% if page.has_previous %}<a href="?{{ querystring|default:'' }}{% if querystring %}&{% endif %}page={{ page.previous_page_number }}">‹ Prev</a>{% endif %}
+  {% if page.has_previous %}<a href="?{{ querystring|default:'' }}{% if querystring %}&amp;{% endif %}{{ p }}={{ page.previous_page_number }}{% if anchor %}#{{ anchor }}{% endif %}">‹ {% translate "Prev" %}</a>{% endif %}
   <span class="current">{{ page.number }}</span>
-  <span class="muted" style="border:0;background:none">of {{ page.paginator.num_pages }}</span>
-  {% if page.has_next %}<a href="?{{ querystring|default:'' }}{% if querystring %}&{% endif %}page={{ page.next_page_number }}">Next ›</a>{% endif %}
+  <span class="muted" style="border:0;background:none">{% blocktranslate trimmed with total=page.paginator.num_pages %}of {{ total }}{% endblocktranslate %}</span>
+  {% if page.has_next %}<a href="?{{ querystring|default:'' }}{% if querystring %}&amp;{% endif %}{{ p }}={{ page.next_page_number }}{% if anchor %}#{{ anchor }}{% endif %}">{% translate "Next" %} ›</a>{% endif %}
 </div>
-{% endif %}
+{% endwith %}{% endif %}

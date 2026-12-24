@@ -1,67 +1,68 @@
-{% extends "console/base_console.html" %}{% load humanize %}
-{% block title %}Traffic monitor{% endblock %}
+{% extends "console/base_console.html" %}{% load i18n %}
+{% load humanize %}
+{% block title %}{% translate "Traffic monitor" %}{% endblock %}
 {% block console %}
-<div class="page-head"><div><h1>Traffic monitor</h1><p>Downloads per client IP. Rows turn <span class="badge warn">amber</span> above 50% of the alert threshold and <span class="badge danger">red</span> when blocked.</p></div>
-  <form method="get" class="row"><select name="hours" onchange="this.form.submit()" style="width:auto">
-    <option value="1" {% if hours == 1 %}selected{% endif %}>Last hour</option><option value="6" {% if hours == 6 %}selected{% endif %}>Last 6 hours</option>
-    <option value="24" {% if hours == 24 %}selected{% endif %}>Last 24 hours</option><option value="168" {% if hours == 168 %}selected{% endif %}>Last 7 days</option></select></form></div>
+<div class="page-head"><div><h1>{% translate "Traffic monitor" %}</h1><p>{% translate 'Downloads per client IP. Rows turn <span class="badge warn">amber</span> above 50% of the alert threshold and <span class="badge danger">red</span> when blocked.' %}</p></div>
+  <form method="get" class="row"><select name="hours" data-autosubmit style="width:auto">
+    <option value="1" {% if hours == 1 %}selected{% endif %}>{% translate "Last hour" %}</option><option value="6" {% if hours == 6 %}selected{% endif %}>{% translate "Last 6 hours" %}</option>
+    <option value="24" {% if hours == 24 %}selected{% endif %}>{% translate "Last 24 hours" %}</option><option value="168" {% if hours == 168 %}selected{% endif %}>{% translate "Last 7 days" %}</option></select></form></div>
 
-<div class="callout">Thresholds: <strong>{{ site.max_downloads_per_window }}</strong> downloads or <strong>{{ site.max_distinct_packages_per_window }}</strong> distinct packages per IP within <strong>{{ site.monitor_window_minutes }} min</strong>.
-  Auto-block is <strong>{% if site.auto_block %}ON ({{ site.auto_block_hours }}h){% else %}OFF{% endif %}</strong>. <a href="{% url 'console:settings' %}">Change</a></div>
+<div class="callout">{% blocktranslate trimmed with downloads=site.max_downloads_per_window packages=site.max_distinct_packages_per_window minutes=site.monitor_window_minutes %}Thresholds: <strong>{{ downloads }}</strong> downloads or <strong>{{ packages }}</strong> distinct packages per IP within <strong>{{ minutes }} min</strong>.{% endblocktranslate %}
+  {% if site.auto_block %}{% blocktranslate trimmed with hours=site.auto_block_hours %}Auto-block is <strong>ON ({{ hours }}h)</strong>.{% endblocktranslate %}{% else %}{% translate "Auto-block is <strong>OFF</strong>." %}{% endif %} <a href="{% url 'console:settings' %}">{% translate "Change" %}</a></div>
 
 <div class="grid two">
   <div class="card" id="live-traffic" data-url="{% url 'console:traffic_json' %}">
-    <div class="card-head"><h3>Live (last hour)</h3><span class="live">updated <span id="live-time">…</span></span></div>
+    <div class="card-head"><h3>{% translate "Live (last hour)" %}</h3><span class="live">{% translate "updated" %} <span id="live-time">…</span></span></div>
     <div class="grid three" style="margin-bottom:10px">
-      <div><div class="muted" style="font-size:.8rem">Last minute</div><strong id="live-minute" style="font-size:1.4rem">–</strong></div>
-      <div><div class="muted" style="font-size:.8rem">Last hour</div><strong id="live-hour" style="font-size:1.4rem">–</strong></div>
-      <div><div class="muted" style="font-size:.8rem">Open alerts</div><strong id="live-alerts" style="font-size:1.4rem;color:var(--danger)">–</strong></div>
+      <div><div class="muted" style="font-size:.8rem">{% translate "Last minute" %}</div><strong id="live-minute" style="font-size:1.4rem">–</strong></div>
+      <div><div class="muted" style="font-size:.8rem">{% translate "Last hour" %}</div><strong id="live-hour" style="font-size:1.4rem">–</strong></div>
+      <div><div class="muted" style="font-size:.8rem">{% translate "Open alerts" %}</div><strong id="live-alerts" style="font-size:1.4rem;color:var(--danger)">–</strong></div>
     </div>
-    <div class="table-wrap"><table><thead><tr><th>IP</th><th class="num">1h</th><th class="num">Window</th><th class="num">Pkgs</th><th></th></tr></thead><tbody id="live-rows"></tbody></table></div>
+    <div class="table-wrap"><table><thead><tr><th>IP</th><th class="num">{% translate "1h" %}</th><th class="num">{% translate "Window" %}</th><th class="num">{% translate "Pkgs" %}</th><th></th></tr></thead><tbody id="live-rows"></tbody></table></div>
   </div>
   <div class="card">
-    <h3>Downloads per minute (last 60 min)</h3>
+    <h3>{% translate "Downloads per minute (last 60 min)" %}</h3>
     <div class="bars">{% for m in per_minute %}<div class="bar" style="height:{{ m.pct }}%" title="{{ m.label }}: {{ m.count }}"></div>{% endfor %}</div>
-    <div class="bar-axis"><span>{{ per_minute.0.label }}</span><span>now</span></div>
+    <div class="bar-axis"><span>{{ per_minute.0.label }}</span><span>{% translate "now" %}</span></div>
   </div>
 </div>
 
 <div class="card flush">
-  <div class="card-head" style="padding:14px 18px 0"><h3>Alerts</h3>{% if open_alert_count %}<form method="post" action="{% url 'console:alert_ack_all' %}">{% csrf_token %}<button class="btn small">Acknowledge all</button></form>{% endif %}</div>
+  <div class="card-head" style="padding:14px 18px 0"><h3>{% translate "Alerts" %}</h3>{% if open_alert_count %}<form method="post" action="{% url 'console:alert_ack_all' %}">{% csrf_token %}<button class="btn small">{% translate "Acknowledge all" %}</button></form>{% endif %}</div>
   <div class="table-wrap"><table>
-    <tr><th>When</th><th>IP</th><th>User</th><th>Reason</th><th>Status</th><th class="right">Actions</th></tr>
+    <tr><th>{% translate "When" %}</th><th>IP</th><th>{% translate "User" %}</th><th>{% translate "Reason" %}</th><th>{% translate "Status" %}</th><th class="right">{% translate "Actions" %}</th></tr>
     {% for a in alerts %}
     <tr class="{% if not a.acknowledged %}hot{% endif %}"><td class="nowrap">{{ a.created_at|date:"Y-m-d H:i" }}</td><td class="mono"><a href="{% url 'console:audit' %}?ip={{ a.ip }}">{{ a.ip }}</a></td>
-      <td>{% if a.user %}<a href="{% url 'console:user_detail' a.user.pk %}">{{ a.user.username }}</a>{% else %}<span class="muted">anonymous</span>{% endif %}</td>
-      <td>{{ a.get_kind_display }}: <strong>{{ a.count }}</strong> (limit {{ a.threshold }} / {{ a.window_minutes }} min)</td>
-      <td>{% if a.auto_blocked %}<span class="badge danger">auto-blocked</span> {% endif %}{% if a.acknowledged %}<span class="badge ok">ack · {{ a.acknowledged_by.username }}</span>{% else %}<span class="badge warn">open</span>{% endif %}</td>
+      <td>{% if a.user %}<a href="{% url 'console:user_detail' a.user.pk %}">{{ a.user.username }}</a>{% else %}<span class="muted">{% translate "anonymous" %}</span>{% endif %}</td>
+      <td>{{ a.get_kind_display }}: <strong>{{ a.count }}</strong> ({% blocktranslate trimmed with threshold=a.threshold minutes=a.window_minutes %}limit {{ threshold }} / {{ minutes }} min{% endblocktranslate %})</td>
+      <td>{% if a.auto_blocked %}<span class="badge danger">{% translate "auto-blocked" %}</span> {% endif %}{% if a.acknowledged %}<span class="badge ok">{% translate "ack" %} · {{ a.acknowledged_by.username }}</span>{% else %}<span class="badge warn">{% translate "open" %}</span>{% endif %}</td>
       <td class="right nowrap">
-        {% if not a.acknowledged %}<form class="inline" method="post" action="{% url 'console:alert_ack' a.pk %}">{% csrf_token %}<button class="btn small">Ack</button></form>{% endif %}
-        {% if not a.auto_blocked %}<form class="inline" method="post" action="{% url 'console:ip_quick_block' %}" data-confirm="Block downloads from {{ a.ip }} for 24 hours?">{% csrf_token %}<input type="hidden" name="ip" value="{{ a.ip }}"><input type="hidden" name="hours" value="24"><input type="hidden" name="reason" value="Traffic alert: {{ a.get_kind_display }}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn small danger">Block 24h</button></form>{% endif %}
-        {% if a.user %}<a class="btn small" href="{% url 'console:user_detail' a.user.pk %}">User</a>{% endif %}
+        {% if not a.acknowledged %}<form class="inline" method="post" action="{% url 'console:alert_ack' a.pk %}">{% csrf_token %}<button class="btn small">{% translate "Ack" %}</button></form>{% endif %}
+        {% if not a.auto_blocked %}<form class="inline" method="post" action="{% url 'console:ip_quick_block' %}" data-confirm="{% blocktranslate trimmed with ip=a.ip %}Block downloads from {{ ip }} for 24 hours?{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="ip" value="{{ a.ip }}"><input type="hidden" name="hours" value="24"><input type="hidden" name="reason" value="Traffic alert: {{ a.get_kind_display }}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn small danger">{% translate "Block 24h" %}</button></form>{% endif %}
+        {% if a.user %}<a class="btn small" href="{% url 'console:user_detail' a.user.pk %}">{% translate "User" %}</a>{% endif %}
       </td></tr>
-    {% empty %}<tr><td colspan="6" class="empty">No alerts. 🎉</td></tr>{% endfor %}
+    {% empty %}<tr><td colspan="6" class="empty">{% translate "No alerts." %} 🎉</td></tr>{% endfor %}
   </table></div>
 </div>
 
-<div class="card flush"><h3>Clients — last {{ hours }} hour{{ hours|pluralize }}</h3><div class="table-wrap"><table>
-  <tr><th>IP</th><th>Users</th><th class="num">Downloads</th><th class="num">Denied</th><th class="num">Distinct pkgs</th><th class="num">In window</th><th>Last seen</th><th class="right">Actions</th></tr>
+<div class="card flush"><h3>{% blocktranslate count n=hours %}Clients — last {{ n }} hour{% plural %}Clients — last {{ n }} hours{% endblocktranslate %}</h3><div class="table-wrap"><table>
+  <tr><th>IP</th><th>{% translate "Users" %}</th><th class="num">{% translate "Downloads" %}</th><th class="num">{% translate "Denied" %}</th><th class="num">{% translate "Distinct pkgs" %}</th><th class="num">{% translate "In window" %}</th><th>{% translate "Last seen" %}</th><th class="right">{% translate "Actions" %}</th></tr>
   {% for r in rows %}
   <tr class="{% if r.blocked %}blocked{% elif r.hot %}hot{% endif %}">
     <td class="mono"><a href="{% url 'console:audit' %}?ip={{ r.ip }}">{{ r.ip }}</a></td>
-    <td>{% for u in r.usernames %}<span class="badge">{{ u }}</span> {% empty %}<span class="muted">anonymous</span>{% endfor %}</td>
+    <td>{% for u in r.usernames %}<span class="badge">{{ u }}</span> {% empty %}<span class="muted">{% translate "anonymous" %}</span>{% endfor %}</td>
     <td class="num">{{ r.downloads|intcomma }}</td><td class="num">{{ r.denied|intcomma }}</td><td class="num">{{ r.packages }}</td><td class="num">{{ r.window }}</td>
     <td class="nowrap">{{ r.last|naturaltime }}</td>
-    <td class="right nowrap">{% if r.blocked %}<form class="inline" method="post" action="{% url 'console:ip_unblock_address' %}">{% csrf_token %}<input type="hidden" name="ip" value="{{ r.ip }}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn small">Unblock</button></form>
-      {% else %}<form class="inline" method="post" action="{% url 'console:ip_quick_block' %}" data-confirm="Block downloads from {{ r.ip }}?">{% csrf_token %}<input type="hidden" name="ip" value="{{ r.ip }}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn small danger">Block</button></form>
-      <a class="btn small" href="{% url 'console:ip_blocks' %}?ip={{ r.ip }}">Custom…</a>{% endif %}</td>
+    <td class="right nowrap">{% if r.blocked %}<form class="inline" method="post" action="{% url 'console:ip_unblock_address' %}">{% csrf_token %}<input type="hidden" name="ip" value="{{ r.ip }}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn small">{% translate "Unblock" %}</button></form>
+      {% else %}<form class="inline" method="post" action="{% url 'console:ip_quick_block' %}" data-confirm="{% blocktranslate trimmed with ip=r.ip %}Block downloads from {{ ip }}?{% endblocktranslate %}">{% csrf_token %}<input type="hidden" name="ip" value="{{ r.ip }}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn small danger">{% translate "Block" %}</button></form>
+      <a class="btn small" href="{% url 'console:ip_blocks' %}?ip={{ r.ip }}">{% translate "Custom…" %}</a>{% endif %}</td>
   </tr>
-  {% empty %}<tr><td colspan="8" class="empty">No downloads in this period.</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="8" class="empty">{% translate "No downloads in this period." %}</td></tr>{% endfor %}
 </table></div></div>
 
-<div class="card flush"><h3>Latest downloads</h3><div class="table-wrap"><table>
-  <tr><th>When</th><th>IP</th><th>User</th><th>Package</th><th>File</th></tr>
+<div class="card flush"><h3>{% translate "Latest downloads" %}</h3><div class="table-wrap"><table>
+  <tr><th>{% translate "When" %}</th><th>IP</th><th>{% translate "User" %}</th><th>{% translate "Package" %}</th><th>{% translate "File" %}</th></tr>
   {% for e in recent_downloads %}<tr><td class="nowrap">{{ e.created_at|date:"H:i:s" }}</td><td class="mono">{{ e.ip }}</td><td>{{ e.actor_name|default:"—" }}</td><td>{{ e.package_name }} {{ e.version }}</td><td class="mono"><small>{{ e.filename }}</small></td></tr>
-  {% empty %}<tr><td colspan="5" class="empty">None.</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="5" class="empty">{% translate "None." %}</td></tr>{% endfor %}
 </table></div></div>
 {% endblock %}
