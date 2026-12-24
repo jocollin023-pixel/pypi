@@ -55,7 +55,7 @@ def daily_series(qs, days=30):
 
 def package_list(request, ecosystem=None):
     repos = visible_repositories(request)
-    qs = Package.objects.filter(repository__in=repos).select_related("repository")
+    qs = Package.objects.filter(repository__in=repos).public().select_related("repository")
     eco = ecosystem or request.GET.get("eco", "")
     if eco in (PYTHON, NODE):
         qs = qs.filter(repository__ecosystem=eco)
@@ -101,15 +101,18 @@ def _dependency_rows(version):
 
 def package_detail(request, repo, name, version=None):
     package = _get_package(request, repo, name)
-    versions = package.sorted_versions()
+    show_pending = package.can_see_pending(request.user)
+    versions = package.sorted_versions(include_pending=show_pending)
+    if not versions and not show_pending:
+        raise Http404
     if version:
         current = next((v for v in versions if v.version == version), None)
         if current is None:
             raise Http404("No such version")
     else:
-        current = package.latest_version()
+        current = package.latest_version() or (versions[0] if versions else None)
     files = list(current.files.all()) if current else []
-    dependents = (Package.objects.filter(versions__dependencies__normalized_name=package.normalized_name,
+    dependents = (Package.objects.public().filter(versions__dependencies__normalized_name=package.normalized_name,
                                          repository__ecosystem=package.ecosystem)
                   .exclude(pk=package.pk).distinct()[:30])
     downloads = AuditEvent.objects.filter(package=package, action=AuditEvent.DOWNLOAD)
@@ -148,7 +151,7 @@ def package_manage(request, repo, name):
         messages.error(request, "Only package owners can manage this package.")
         return redirect(package.get_absolute_url())
     return render(request, "registry/package_manage.html", {
-        "package": package, "versions": package.sorted_versions(),
+        "package": package, "versions": package.sorted_versions(include_pending=True),
         "maintainers": package.maintainers.select_related("user"),
     })
 
@@ -260,7 +263,7 @@ def upload_page(request):
                 else:
                     pf = import_npm_tarball(repo, f, identity, request=request, filename=f.name)
                 note = rename_note(pf)
-                messages.success(request, f"Uploaded {pf.filename}." + (f" Automatically fixed: {note}." if note else ""))
+                messages.success(request, f"Uploaded {pf.filename}" + (f" ({note})." if note else "."))
                 return redirect(pf.version.get_absolute_url())
             except PublishError as exc:
                 log_event(AuditEvent.UPLOAD_REJECTED, request=request, success=False, repository=repo,

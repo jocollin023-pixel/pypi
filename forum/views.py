@@ -3,25 +3,38 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import F, Q
-from django.http import HttpResponseForbidden
+from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from core.markdown import render_markdown
 from registry.models import Package
 
 from .models import Category, Post, Topic
 
 
+MARKDOWN_HELP = "Markdown supported: **bold**, *italic*, `code`, ```code blocks```, [links](https://...), lists, > quotes, tables."
+
+
+@login_required
+@require_POST
+def preview(request):
+    """Render Markdown for the editor's Preview tab."""
+    return HttpResponse(render_markdown(request.POST.get("body", "")[:20000], hard_breaks=True))
+
+
 class TopicForm(forms.Form):
     title = forms.CharField(max_length=200)
-    body = forms.CharField(widget=forms.Textarea(attrs={"rows": 10}), max_length=20000)
+    body = forms.CharField(widget=forms.Textarea(attrs={"rows": 10, "data-markdown": "1"}), max_length=20000,
+                           help_text=MARKDOWN_HELP)
     package = forms.CharField(required=False, max_length=214,
                               help_text="Optional: name of a package this topic is about.")
 
 
 class ReplyForm(forms.Form):
-    body = forms.CharField(widget=forms.Textarea(attrs={"rows": 6}), max_length=20000, label="Your reply")
+    body = forms.CharField(widget=forms.Textarea(attrs={"rows": 6, "data-markdown": "1"}), max_length=20000,
+                           label="Your reply", help_text=MARKDOWN_HELP)
 
 
 def index(request):

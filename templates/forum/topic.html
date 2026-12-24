@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load humanize %}
+{% extends "base.html" %}{% load hub_markdown humanize %}
 {% block title %}{{ topic.title }} · Forum{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -17,7 +17,7 @@
     <div class="author"><div class="avatar">{{ p.author.username|default:"?"|first }}</div><br>
       {% if p.author %}<a href="{% url 'accounts:public_profile' p.author.username %}"><strong>{{ p.author.username }}</strong></a>{% if p.author.is_staff %}<br><span class="badge info">staff</span>{% endif %}{% else %}<em>deleted</em>{% endif %}</div>
     <div>
-      <div class="body">{% if p.is_removed %}<em class="muted">This post was removed.</em>{% else %}{{ p.body|urlize }}{% endif %}</div>
+      <div class="body">{% if p.is_removed %}<em class="muted">This post was removed.</em>{% else %}<div class="markdown">{{ p.body|markdown }}</div>{% endif %}</div>
       <div class="foot"><span>{{ p.created_at|date:"Y-m-d H:i" }}</span>{% if p.edited_at %}<span>edited {{ p.edited_at|naturaltime }}</span>{% endif %}
         {% if not p.is_removed and user.is_authenticated %}{% if p.author == user or user.is_staff %}
         <a href="{% url 'forum:edit_post' p.pk %}">Edit</a>

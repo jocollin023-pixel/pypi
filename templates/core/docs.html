@@ -17,6 +17,8 @@
 <div class="callout" id="api-key"><strong>No API key is needed to install packages.</strong> Point pip or npm at the URLs below. An API key token is only needed to publish{% if some_need_key %} and to install from repositories marked <span class="badge warn">private</span>{% endif %}.</div>
 {% endif %}
 
+{% if site.package_manager_only %}<div class="callout"><strong>Install with a package manager.</strong> Package files can only be downloaded by pip or npm installs (not from a browser, curl or scripts).</div>
+{% endif %}
 <div class="grid two">
 <div class="card">
   <h2><span class="badge py">Python</span> pip &amp; twine</h2>

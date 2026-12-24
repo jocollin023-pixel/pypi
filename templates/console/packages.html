@@ -1,7 +1,7 @@
 {% extends "console/base_console.html" %}{% load humanize %}
 {% block title %}Packages & downloads{% endblock %}
 {% block console %}
-<div class="page-head"><div><h1>Packages &amp; downloads</h1><p>Block downloads for single packages, a selection, every package matching a filter, or everything.</p></div></div>
+<div class="page-head"><div><h1>Packages &amp; downloads</h1><p>Control every package, including those uploaded by users: block downloads, delete, or open a package to manage its versions, maintainers and name. Uploads waiting for approval are on the <a href="{% url 'console:approvals' %}">Approvals</a> page.</p></div></div>
 
 <div class="card" style="{% if site.global_download_block %}border-color:var(--danger);background:var(--danger-soft){% endif %}">
   <div class="card-head"><div><h3>Global download switch</h3><p style="margin:0" class="muted">Currently: {% if site.global_download_block %}<strong style="color:var(--danger)">ALL DOWNLOADS BLOCKED</strong>{% else %}<strong style="color:var(--ok)">downloads allowed</strong>{% endif %} · {{ blocked_count }} package{{ blocked_count|pluralize }} individually blocked</p></div>
@@ -14,12 +14,14 @@
 <form method="get" class="filters">
   <div style="flex:1"><label>Search</label><input type="search" name="q" value="{{ q }}"></div>
   <div><label>Repository</label><select name="repo"><option value="">All</option>{% for r in repositories %}<option value="{{ r.slug }}" {% if r.slug == repo %}selected{% endif %}>{{ r.slug }}</option>{% endfor %}</select></div>
+  <div><label>Owner / uploader</label><input type="text" name="owner" value="{{ owner }}" placeholder="username" style="width:150px"></div>
+  <div><label>Approval</label><select name="pending"><option value="">Any</option><option value="1" {% if pending == "1" %}selected{% endif %}>Has pending uploads</option></select></div>
   <div><label>Downloads</label><select name="blocked"><option value="">Any</option><option value="1" {% if blocked == "1" %}selected{% endif %}>Blocked</option><option value="0" {% if blocked == "0" %}selected{% endif %}>Allowed</option></select></div>
   <div style="min-width:0"><button class="btn primary">Filter</button></div>
 </form>
 
 <form method="post">{% csrf_token %}
-  <input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="repo" value="{{ repo }}"><input type="hidden" name="blocked" value="{{ blocked }}">
+  <input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="repo" value="{{ repo }}"><input type="hidden" name="blocked" value="{{ blocked }}"><input type="hidden" name="owner" value="{{ owner }}"><input type="hidden" name="pending" value="{{ pending }}">
   <div class="card" style="padding:12px 14px">
     <div class="row">
       <select name="scope" style="width:auto"><option value="selected">Selected packages</option><option value="filtered">All {{ total }} matching the filter</option></select>
@@ -31,13 +33,16 @@
     </div>
   </div>
   <div class="card flush"><div class="table-wrap"><table>
-    <tr><th><input type="checkbox" data-select-all="ids"></th><th>Package</th><th>Repository</th><th class="num">Versions</th><th class="num">Size</th><th class="num">Downloads</th><th>Status</th></tr>
+    <tr><th><input type="checkbox" data-select-all="ids"></th><th>Package</th><th>Repository</th><th>Owners</th><th class="num">Versions</th><th class="num">Size</th><th class="num">Downloads</th><th>Status</th></tr>
     {% for p in page %}
     <tr><td><input type="checkbox" name="ids" value="{{ p.pk }}"></td><td><a href="{{ p.get_absolute_url }}"><strong>{{ p.name }}</strong></a><br><small>{{ p.summary|truncatechars:70 }}</small></td>
-      <td>{% include "includes/eco_badge.html" with eco=p.repository.ecosystem %} {{ p.repository.slug }}</td><td class="num">{{ p.version_count }}</td><td class="num nowrap">{{ p.size|default:0|filesizeformat }}</td><td class="num">{{ p.download_count|intcomma }}</td>
-      <td>{% if p.download_blocked %}<span class="badge danger" title="{{ p.blocked_reason }}">blocked</span>{% else %}<span class="badge ok">allowed</span>{% endif %}</td></tr>
-    {% empty %}<tr><td colspan="7" class="empty">No packages.</td></tr>{% endfor %}
+      <td>{% include "includes/eco_badge.html" with eco=p.repository.ecosystem %} {{ p.repository.slug }}</td>
+      <td>{% for m in p.maintainers.all %}{% if m.role == "owner" %}<a href="{% url 'console:user_detail' m.user.pk %}">{{ m.user.username }}</a>{% if m.user.is_staff %} <small class="muted">(admin)</small>{% endif %}<br>{% endif %}{% empty %}<span class="muted">—</span>{% endfor %}</td>
+      <td class="num">{{ p.version_count }}</td><td class="num nowrap">{{ p.size|default:0|filesizeformat }}</td><td class="num">{{ p.download_count|intcomma }}</td>
+      <td class="nowrap">{% if p.download_blocked %}<span class="badge danger" title="{{ p.blocked_reason }}">blocked</span>{% else %}<span class="badge ok">allowed</span>{% endif %}
+        <a class="btn small" href="{% url 'registry:package_manage' p.repository.slug p.name %}">Manage</a></td></tr>
+    {% empty %}<tr><td colspan="8" class="empty">No packages.</td></tr>{% endfor %}
   </table></div></div>
 </form>
-{% with querystring="q="|add:q|add:"&repo="|add:repo|add:"&blocked="|add:blocked %}{% include "includes/pagination.html" %}{% endwith %}
+{% with querystring="q="|add:q|add:"&repo="|add:repo|add:"&blocked="|add:blocked|add:"&owner="|add:owner|add:"&pending="|add:pending %}{% include "includes/pagination.html" %}{% endwith %}
 {% endblock %}

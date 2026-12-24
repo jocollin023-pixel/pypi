@@ -31,6 +31,8 @@ def publish_denial(identity, repository, package=None):
         return "Authentication required: use an API token with the 'publish' scope."
     if not user.can_act:
         return "Account is suspended or inactive."
+    if getattr(user, "upload_blocked", False):
+        return "Uploads have been disabled for your account by an administrator."
     if identity.token is not None:
         if not identity.token.can_publish:
             return "This API token only has the 'read' scope."

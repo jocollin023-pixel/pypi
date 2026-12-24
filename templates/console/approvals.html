@@ -1,0 +1,26 @@
+{% extends "console/base_console.html" %}
+{% block title %}Approvals{% endblock %}
+{% block console %}
+<div class="page-head"><div><h1>Upload approvals</h1>
+  <p>Uploads by users that wait for an administrator. Until approved they are hidden from pip, npm and the package pages; their uploader and administrators can still see them.
+  Current policy: <strong>{{ site.get_upload_approval_display }}</strong> (<a href="{% url 'console:settings' %}">change</a>).</p></div></div>
+<form method="post">{% csrf_token %}
+  <div class="card" style="padding:12px 14px"><div class="row">
+    <button class="btn ok" name="action" value="approve">Approve selected</button>
+    <span class="spacer"></span>
+    <input type="text" name="reason" placeholder="Reason for rejecting (audit log)" style="width:280px">
+    <button class="btn danger" name="action" value="reject" onclick="return confirm('Reject and delete the selected uploads?')">Reject selected</button>
+  </div></div>
+  <div class="card flush"><div class="table-wrap"><table>
+    <tr><th><input type="checkbox" data-select-all="ids"></th><th>Package</th><th>Version</th><th>Files</th><th>Uploaded by</th><th>When</th></tr>
+    {% for v in pending %}<tr>
+      <td><input type="checkbox" name="ids" value="{{ v.pk }}"></td>
+      <td>{% include "includes/eco_badge.html" with eco=v.package.repository.ecosystem %} <a href="{% url 'registry:version_detail' v.package.repository.slug v.package.name v.version %}"><strong>{{ v.package.name }}</strong></a><br><small class="muted">{{ v.package.repository.slug }}{% if v.summary %} · {{ v.summary|truncatechars:60 }}{% endif %}</small></td>
+      <td>{{ v.version }}</td>
+      <td>{% for f in v.files.all %}<a class="mono" href="{% url 'registry:download' f.pk %}"><small>{{ f.filename }}</small></a> <small class="muted">{{ f.size|filesizeformat }}</small><br>{% endfor %}</td>
+      <td>{% if v.uploaded_by %}<a href="{% url 'console:user_detail' v.uploaded_by.pk %}">{{ v.uploaded_by.username }}</a>{% else %}—{% endif %}</td>
+      <td class="nowrap">{{ v.created_at|date:"Y-m-d H:i" }}</td>
+    </tr>{% empty %}<tr><td colspan="6" class="empty">Nothing waiting for approval.</td></tr>{% endfor %}
+  </table></div></div>
+</form>
+{% endblock %}

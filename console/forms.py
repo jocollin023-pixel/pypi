@@ -1,15 +1,30 @@
 from django import forms
 
 from core.models import BlockedIP, SiteSettings
+from registry.clients import CLIENT_CHOICES, parse_allowed
 from registry.models import Repository, RepositoryMember
 from tokens.models import APIToken
 from tokens.views import EXPIRY_CHOICES
 
 
 class SiteSettingsForm(forms.ModelForm):
+    allowed_clients = forms.MultipleChoiceField(
+        choices=CLIENT_CHOICES, widget=forms.CheckboxSelectMultiple, required=False,
+        label="Allowed install clients",
+        help_text="Package managers that may download when \"downloads only through package managers\" is on. "
+                  "pip and uv download Python packages; npm, Yarn, pnpm and Bun download npm packages.")
+
     class Meta:
         model = SiteSettings
         fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and not self.is_bound:
+            self.initial["allowed_clients"] = parse_allowed(self.instance.allowed_clients)
+
+    def clean_allowed_clients(self):
+        return ",".join(self.cleaned_data["allowed_clients"])
 
 
 class RepositoryForm(forms.ModelForm):

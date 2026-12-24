@@ -879,6 +879,202 @@ class ApiKeySettingTests(HubTestCase):
         self.assertContains(r, "pip install --index-url http://testserver/pypi/pypi/simple/ PACKAGE")
 
 
+PIP_UA = ('pip/25.0.1 {"ci":null,"cpu":"AMD64","implementation":{"name":"CPython","version":"3.12.0"},'
+          '"installer":{"name":"pip","version":"25.0.1"},"python":"3.12.0","system":{"name":"Windows","release":"10"}}')
+NPM_UA = "npm/11.0.0 node/v22.11.0 win32 x64 workspaces/false"
+
+
+class ClientOnlyDownloadTests(HubTestCase):
+    def setUp(self):
+        super().setUp()
+        fn, data = make_wheel("scrape_me", "1.0.0", ())
+        self.twine_upload(self.alice_publish, fn, data)
+        manifest, tgz = make_npm_tgz("scrape-npm", "1.0.0", deps={})
+        self.npm_publish(self.alice_publish, manifest, tgz)
+        self.wheel = "/pypi/pypi/packages/scrape-me/scrape_me-1.0.0-py3-none-any.whl"
+        self.tgz = "/npm/npm/scrape-npm/-/scrape-npm-1.0.0.tgz"
+        SiteSettings.objects.filter(pk=SiteSettings.get().pk).update(package_manager_only=True)
+        cache.clear()
+
+    def test_identify(self):
+        from django.test import RequestFactory
+        from registry import clients
+        rf = RequestFactory()
+        cases = {PIP_UA: "pip", NPM_UA: "npm",
+                 'uv/0.5.0 {"installer":{"name":"uv","version":"0.5.0"},"python":"3.12.1"}': "uv",
+                 "yarn/1.22.22 npm/? node/v20.11.0 linux x64": "yarn",
+                 "pnpm/9.12.0 npm/? node/v20.11.0 darwin arm64": "pnpm",
+                 "curl/8.4.0": None, "Wget/1.21": None, "python-requests/2.32.3": None,
+                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0": None,
+                 "pip/25.0": None, 'pip/25.0 {"installer":{"name":"curl"},"python":"3.12"}': None,
+                 "Scrapy/2.11 (+https://scrapy.org)": None, "npm/11.0.0": None}
+        for ua, expected in cases.items():
+            self.assertEqual(clients.identify(rf.get("/", HTTP_USER_AGENT=ua)), expected, ua)
+
+    def test_only_pip_and_npm_can_download(self):
+        for ua in ("", "curl/8.4.0", "python-requests/2.32.3", "Mozilla/5.0 Chrome/131.0", NPM_UA):
+            r = self.client.get(self.wheel, HTTP_USER_AGENT=ua)
+            self.assertEqual(r.status_code, 403, ua)
+        self.assertIn(b"only available through pip", self.client.get(self.wheel).content)
+        self.assertEqual(self.client.get(self.wheel, HTTP_USER_AGENT=PIP_UA).status_code, 200)
+        self.assertEqual(self.client.get(self.tgz, HTTP_USER_AGENT=PIP_UA).status_code, 403)
+        self.assertEqual(self.client.get(self.tgz, HTTP_USER_AGENT=NPM_UA).status_code, 200)
+        # indexes stay readable, so pip / npm can resolve
+        self.assertEqual(self.client.get("/pypi/pypi/simple/scrape-me/").status_code, 200)
+        self.assertTrue(AuditEvent.objects.filter(action="download_denied", message__contains="only available").exists())
+
+    def test_allowed_clients_setting(self):
+        SiteSettings.objects.filter(pk=SiteSettings.get().pk).update(allowed_clients="uv,npm")
+        cache.clear()
+        self.assertEqual(self.client.get(self.wheel, HTTP_USER_AGENT=PIP_UA).status_code, 403)
+        uv = 'uv/0.5.0 {"installer":{"name":"uv","version":"0.5.0"},"python":"3.12.1"}'
+        self.assertEqual(self.client.get(self.wheel, HTTP_USER_AGENT=uv).status_code, 200)
+
+    def test_web_download_hidden_and_refused_except_for_admins(self):
+        pf = PackageFile.objects.get(filename="scrape_me-1.0.0-py3-none-any.whl")
+        self.client.force_login(self.bob)
+        r = self.client.get("/p/pypi/scrape-me/")
+        self.assertNotContains(r, reverse("registry:download", args=[pf.pk]))
+        self.assertContains(r, "pip/npm only")
+        r = self.client.get(reverse("registry:download", args=[pf.pk]))
+        self.assertEqual(r.status_code, 302)
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get("/p/pypi/scrape-me/"), reverse("registry:download", args=[pf.pk]))
+        self.assertEqual(self.client.get(reverse("registry:download", args=[pf.pk])).status_code, 200)
+
+    def test_settings_form_saves_clients(self):
+        self.client.force_login(self.admin)
+        from console.forms import SiteSettingsForm
+        form = SiteSettingsForm(instance=SiteSettings.get())
+        data = {k: v for k, v in form.initial.items() if v is not None and not isinstance(v, bool)}
+        data.update({k: "on" for k, v in form.initial.items() if v is True})
+        data["allowed_clients"] = ["pip", "pnpm"]
+        r = self.client.post(reverse("console:settings"), data)
+        self.assertEqual(r.status_code, 302, getattr(r, "context", None) and r.context["form"].errors)
+        cache.clear()
+        self.assertEqual(SiteSettings.get().allowed_clients, "pip,pnpm")
+
+
+class UploadControlTests(HubTestCase):
+    def set_approval(self, mode):
+        SiteSettings.objects.filter(pk=SiteSettings.get().pk).update(upload_approval=mode)
+        cache.clear()
+
+    def test_new_package_waits_for_approval(self):
+        self.set_approval("new")
+        fn, data = make_wheel("held_pkg", "1.0.0", ())
+        self.assertEqual(self.twine_upload(self.alice_publish, fn, data).status_code, 200)
+        v = Package.objects.get(normalized_name="held-pkg").versions.get()
+        self.assertFalse(v.approved)
+        url = "/pypi/pypi/packages/held-pkg/" + fn
+        # hidden from pip, npm-style lookups, listings and anonymous visitors
+        self.assertEqual(self.client.get("/pypi/pypi/simple/held-pkg/").status_code, 404)
+        self.assertNotContains(self.client.get("/pypi/pypi/simple/"), "held-pkg")
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertNotContains(self.client.get("/packages/"), "held_pkg")
+        self.assertEqual(self.client.get("/p/pypi/held-pkg/").status_code, 404)
+        # the uploader sees it with a notice
+        self.client.force_login(self.alice)
+        self.assertContains(self.client.get("/p/pypi/held-pkg/"), "Waiting for approval")
+        # admin approves
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse("console:approvals")), "held_pkg")
+        self.client.post(reverse("console:approvals"), {"action": "approve", "ids": [v.pk]})
+        v.refresh_from_db()
+        self.assertTrue(v.approved)
+        self.client.logout()
+        self.assertEqual(self.client.get("/pypi/pypi/simple/held-pkg/").status_code, 200)
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertTrue(AuditEvent.objects.filter(action="version_approved").exists())
+        # "new" mode: further versions of an approved package go straight through
+        fn2, data2 = make_wheel("held_pkg", "1.1.0", ())
+        self.twine_upload(self.alice_publish, fn2, data2)
+        self.assertTrue(Package.objects.get(normalized_name="held-pkg").versions.get(version="1.1.0").approved)
+
+    def test_all_mode_and_reject(self):
+        self.set_approval("all")
+        manifest, tgz = make_npm_tgz("held-npm", "1.0.0", deps={})
+        self.npm_publish(self.alice_publish, manifest, tgz)
+        self.assertEqual(self.client.get("/npm/npm/held-npm").status_code, 404)
+        self.set_approval("off")
+        Package.objects.get(name="held-npm").versions.update(approved=True)
+        self.set_approval("all")
+        manifest, tgz = make_npm_tgz("held-npm", "2.0.0", deps={})
+        self.npm_publish(self.alice_publish, manifest, tgz)
+        doc = self.client.get("/npm/npm/held-npm").json()
+        self.assertEqual(list(doc["versions"]), ["1.0.0"])
+        self.assertEqual(doc["dist-tags"]["latest"], "1.0.0")
+        pending = Package.objects.get(name="held-npm").versions.get(version="2.0.0")
+        self.client.force_login(self.admin)
+        self.client.post(reverse("console:approvals"), {"action": "reject", "ids": [pending.pk], "reason": "spam"})
+        self.assertFalse(Package.objects.get(name="held-npm").versions.filter(version="2.0.0").exists())
+        self.assertTrue(AuditEvent.objects.filter(action="version_rejected", message="spam").exists())
+
+    def test_admin_uploads_and_imports_skip_approval(self):
+        self.set_approval("all")
+        _, admin_token = APIToken.issue(self.admin, "pub", scope=APIToken.SCOPE_PUBLISH)
+        fn, data = make_wheel("admin_pkg", "1.0.0", ())
+        self.twine_upload(admin_token, fn, data)
+        self.assertTrue(Package.objects.get(normalized_name="admin-pkg").versions.get().approved)
+
+    def test_block_user_uploads(self):
+        self.client.force_login(self.admin)
+        self.client.post(reverse("console:user_action", args=[self.alice.pk]), {"action": "toggle_upload_block"})
+        self.alice.refresh_from_db()
+        self.assertTrue(self.alice.upload_blocked)
+        fn, data = make_wheel("blocked_upl", "1.0.0", ())
+        r = self.twine_upload(self.alice_publish, fn, data)
+        self.assertEqual(r.status_code, 403)
+        self.assertIn(b"Uploads have been disabled", r.content)
+
+    def test_console_packages_owner_filter(self):
+        fn, data = make_wheel("alices_pkg", "1.0.0", ())
+        self.twine_upload(self.alice_publish, fn, data)
+        fn, data = make_wheel("bobs_pkg", "1.0.0", ())
+        self.twine_upload(self.bob_publish, fn, data)
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse("console:packages") + "?owner=alice")
+        self.assertContains(r, "alices_pkg")
+        self.assertNotContains(r, "bobs_pkg")
+        # admins manage any user's package
+        self.assertEqual(self.client.get(reverse("registry:package_manage", args=["pypi", "bobs_pkg"])).status_code, 200)
+
+
+class MarkdownTests(HubTestCase):
+    def test_package_description_rendered_safely(self):
+        fn, data = make_wheel("md_pkg", "1.0.0", ())
+        self.twine_upload(self.alice_publish, fn, data)
+        Package.objects.filter(normalized_name="md-pkg").update(
+            description="# Title\n\nSome **bold** and `code`.\n\n<script>alert(1)</script>\n\n| a | b |\n|---|---|\n| 1 | 2 |",
+            description_content_type="text/markdown")
+        r = self.client.get("/p/pypi/md-pkg/")
+        self.assertContains(r, "<h1>Title</h1>", html=False)
+        self.assertContains(r, "<strong>bold</strong>")
+        self.assertContains(r, "<td>1</td>")
+        self.assertNotContains(r, "<script>alert(1)")
+        Package.objects.filter(normalized_name="md-pkg").update(description="Plain *text*", description_content_type="text/x-rst")
+        cache.clear()
+        self.assertContains(self.client.get("/p/pypi/md-pkg/"), '<pre class="readme-plain">Plain *text*</pre>')
+
+    def test_forum_posts_markdown_and_preview(self):
+        self.client.force_login(self.alice)
+        cat = Category.objects.get(slug="general")
+        r = self.client.post(reverse("forum:new_topic", args=[cat.slug]),
+                             {"title": "MD", "body": "Hello **world**\nnext line\n\n```\ncode <b>\n```\n\n"
+                                                    "[x](javascript:alert(1)) https://example.com"})
+        topic = Topic.objects.get(title="MD")
+        r = self.client.get(topic.get_absolute_url())
+        self.assertContains(r, "<strong>world</strong><br>")
+        self.assertContains(r, "code &lt;b&gt;")
+        self.assertContains(r, '<a href="https://example.com" rel="nofollow noopener noreferrer">')
+        self.assertNotContains(r, "javascript:")
+        self.assertContains(r, "Markdown supported")
+        r = self.client.post(reverse("forum:preview"), {"body": "*hi*"})
+        self.assertEqual(r.content.decode().strip(), "<p><em>hi</em></p>")
+        self.client.logout()
+        self.assertEqual(self.client.post(reverse("forum:preview"), {"body": "x"}).status_code, 302)
+
+
 class VersioningTests(TestCase):
     def test_sorting(self):
         from registry.versioning import latest, sort_versions

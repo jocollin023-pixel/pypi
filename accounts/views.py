@@ -102,7 +102,7 @@ def my_packages(request):
 
 def public_profile(request, username):
     profile_user = get_object_or_404(User, username=username)
-    packages = (Package.objects.filter(maintainers__user=profile_user, repository__is_private=False)
+    packages = (Package.objects.public().filter(maintainers__user=profile_user, repository__is_private=False)
                 .select_related("repository").order_by("-download_count"))
     return render(request, "accounts/public_profile.html", {
         "profile_user": profile_user,

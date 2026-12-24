@@ -13,15 +13,15 @@ from tokens.auth import authenticate_request
 
 def home(request):
     repos = visible_repositories(request)
-    pkgs = Package.objects.filter(repository__in=repos).select_related("repository")
+    pkgs = Package.objects.filter(repository__in=repos).public().select_related("repository")
     return render(request, "core/home.html", {
         "stats": {
             "python": pkgs.filter(repository__ecosystem=PYTHON).count(),
             "node": pkgs.filter(repository__ecosystem=NODE).count(),
-            "versions": PackageVersion.objects.filter(package__repository__in=repos).count(),
+            "versions": PackageVersion.objects.filter(package__repository__in=repos, approved=True).count(),
             "downloads": pkgs.aggregate(s=Sum("download_count"))["s"] or 0,
         },
-        "recent": PackageVersion.objects.filter(package__repository__in=repos)
+        "recent": PackageVersion.objects.filter(package__repository__in=repos, approved=True)
                   .select_related("package__repository").order_by("-created_at")[:8],
         "popular": pkgs.order_by("-download_count")[:8],
         "topics": Topic.objects.select_related("category", "author").order_by("-updated_at")[:5],

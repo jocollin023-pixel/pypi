@@ -349,6 +349,12 @@ def user_action(request, pk):
         u.save(update_fields=["is_staff"])
         log_event(AuditEvent.USER_UPDATED, request=request, target_user=u,
                   message=f"Administrator: {u.is_staff}")
+    elif action == "toggle_upload_block":
+        u.upload_blocked = not u.upload_blocked
+        u.save(update_fields=["upload_blocked"])
+        log_event(AuditEvent.USER_UPDATED, request=request, target_user=u,
+                  message=f"Uploads {'blocked' if u.upload_blocked else 'allowed'} for {u.username}")
+        messages.success(request, f"Uploads {'blocked' if u.upload_blocked else 'allowed'} for {u.username}.")
     elif action == "toggle_download_block":
         u.download_blocked = not u.download_blocked
         u.save(update_fields=["download_blocked"])
@@ -466,7 +472,8 @@ def packages(request):
     return render(request, "console/packages.html", {
         "page": page, "site": site, "repositories": Repository.objects.all(),
         "q": request.GET.get("q", ""), "repo": request.GET.get("repo", ""),
-        "blocked": request.GET.get("blocked", ""), "total": qs.count(),
+        "blocked": request.GET.get("blocked", ""), "owner": request.GET.get("owner", ""),
+        "pending": request.GET.get("pending", ""), "total": qs.count(),
         "blocked_count": Package.objects.filter(download_blocked=True).count(),
     })
 
@@ -483,7 +490,14 @@ def _filtered_packages(params):
         qs = qs.filter(download_blocked=True)
     elif params.get("blocked") == "0":
         qs = qs.filter(download_blocked=False)
-    return qs.order_by("normalized_name")
+    owner = params.get("owner", "").strip()
+    if owner:
+        # subqueries, not joins: joins would multiply the size / version sums
+        qs = qs.filter(pk__in=Package.objects.filter(Q(maintainers__user__username__iexact=owner)
+                                                     | Q(versions__uploaded_by__username__iexact=owner)).values("pk"))
+    if params.get("pending") == "1":
+        qs = qs.filter(pk__in=PackageVersion.objects.filter(approved=False).values("package_id"))
+    return qs.prefetch_related("maintainers__user").order_by("normalized_name")
 
 
 # --------------------------------------------------------------------------- repositories / storage
@@ -693,6 +707,55 @@ def _report(request, job):
 @staff_required
 def import_job(request, pk):
     return render(request, "console/import_job.html", {"job": get_object_or_404(ImportJob, pk=pk)})
+
+
+# --------------------------------------------------------------------------- approvals
+
+
+@staff_required
+def approvals(request):
+    """Uploads by users that wait for administrator approval (Settings -> Upload approval)."""
+    if request.method == "POST":
+        action = request.POST.get("action")
+        ids = request.POST.getlist("ids")
+        pending = PackageVersion.objects.filter(approved=False, pk__in=ids).select_related("package")
+        reason = request.POST.get("reason", "").strip()[:255]
+        n = 0
+        for v in pending:
+            n += 1
+            if action == "approve":
+                v.approved = True
+                v.save(update_fields=["approved"])
+                _refresh_package_fields(v)
+                log_event(AuditEvent.VERSION_APPROVED, request=request, package=v.package, version=v.version,
+                          target_user=v.uploaded_by)
+            elif action == "reject":
+                log_event(AuditEvent.VERSION_REJECTED, request=request, package=v.package, version=v.version,
+                          target_user=v.uploaded_by, message=reason)
+                package = v.package
+                for f in v.files.all():
+                    f.delete()
+                v.delete()
+                if not package.versions.exists():
+                    package.delete()
+        if n:
+            messages.success(request, f"{n} upload(s) {'approved' if action == 'approve' else 'rejected'}.")
+        else:
+            messages.error(request, "Select at least one upload.")
+        return redirect("console:approvals")
+    pending = (PackageVersion.objects.filter(approved=False)
+               .select_related("package__repository", "uploaded_by").prefetch_related("files")
+               .order_by("created_at"))
+    return render(request, "console/approvals.html", {"pending": pending, "site": SiteSettings.get()})
+
+
+def _refresh_package_fields(version):
+    """After approval, let the package page show the newest approved release's summary."""
+    package = version.package
+    latest = package.latest_version()
+    if latest is not None and latest.pk == version.pk and version.summary:
+        package.summary = version.summary
+        package.save(update_fields=["summary", "updated_at"])
 
 
 # --------------------------------------------------------------------------- settings

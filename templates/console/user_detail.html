@@ -2,7 +2,7 @@
 {% block title %}{{ u.username }} · Users{% endblock %}
 {% block console %}
 <div class="page-head"><div><p style="margin:0"><a href="{% url 'console:users' %}">Users</a> /</p><h1>{{ u.username }}
-  {% if u.is_suspended %}<span class="badge danger">suspended</span>{% endif %}{% if u.download_blocked %}<span class="badge warn">downloads blocked</span>{% endif %}{% if u.is_staff %}<span class="badge info">admin</span>{% endif %}</h1>
+  {% if u.is_suspended %}<span class="badge danger">suspended</span>{% endif %}{% if u.download_blocked %}<span class="badge warn">downloads blocked</span>{% endif %}{% if u.upload_blocked %}<span class="badge warn">uploads blocked</span>{% endif %}{% if u.is_staff %}<span class="badge info">admin</span>{% endif %}</h1>
   <p>{{ u.email }} · joined {{ u.date_joined|date:"Y-m-d" }} · last login {{ u.last_login|naturaltime|default:"never" }} · {{ downloads_30d|intcomma }} downloads in 30 days</p></div>
   <a class="btn" href="{% url 'accounts:public_profile' u.username %}">Public profile ↗</a></div>
 
@@ -25,6 +25,7 @@
     {% endif %}
     <hr>
     <div class="row">
+      <form method="post" action="{% url 'console:user_action' u.pk %}">{% csrf_token %}<input type="hidden" name="action" value="toggle_upload_block"><button class="btn {% if not u.upload_blocked %}warn{% endif %}">{% if u.upload_blocked %}Allow uploads{% else %}Block uploads{% endif %}</button></form>
       <form method="post" action="{% url 'console:user_action' u.pk %}">{% csrf_token %}<input type="hidden" name="action" value="toggle_download_block"><button class="btn {% if not u.download_blocked %}warn{% endif %}">{% if u.download_blocked %}Allow downloads{% else %}Block downloads{% endif %}</button></form>
       <form method="post" action="{% url 'console:user_action' u.pk %}" data-confirm="Change administrator rights?">{% csrf_token %}<input type="hidden" name="action" value="toggle_staff"><button class="btn">{% if u.is_staff %}Remove admin rights{% else %}Make administrator{% endif %}</button></form>
     </div>
@@ -55,7 +56,7 @@
 </div>
 
 <div class="grid two">
-  <div class="card"><h3>Packages</h3><ul class="side-list">{% for p in packages %}<li><a href="{{ p.get_absolute_url }}">{{ p.name }}</a><span>{% include "includes/eco_badge.html" with eco=p.repository.ecosystem %}</span></li>{% empty %}<li class="muted">None</li>{% endfor %}</ul>
+  <div class="card"><h3>Packages <a class="btn small" style="float:right" href="{% url 'console:packages' %}?owner={{ u.username|urlencode }}">Manage</a></h3><ul class="side-list">{% for p in packages %}<li><a href="{{ p.get_absolute_url }}">{{ p.name }}</a><span>{% include "includes/eco_badge.html" with eco=p.repository.ecosystem %}</span></li>{% empty %}<li class="muted">None</li>{% endfor %}</ul>
     {% if memberships %}<h3 style="margin-top:16px">Repository roles</h3><ul class="side-list">{% for m in memberships %}<li><a href="{% url 'console:repository_edit' m.repository.pk %}">{{ m.repository.slug }}</a><span class="badge">{{ m.role }}</span></li>{% endfor %}</ul>{% endif %}</div>
   <div class="card"><h3>IP addresses (30 days)</h3><ul class="side-list">{% for i in ips %}<li><a class="mono" href="{% url 'console:audit' %}?ip={{ i.ip }}">{{ i.ip }}</a><span class="muted">{{ i.n }} events · {{ i.last|naturaltime }}</span></li>{% empty %}<li class="muted">None</li>{% endfor %}</ul></div>
 </div>

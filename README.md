@@ -63,6 +63,21 @@ Tested against real clients: twine 7, pip 25, npm 11 (publish, install, scoped p
   for private repositories. The Getting started page and each package's install box follow this: they
   show commands with `<TOKEN>` and steps to create a token when a key is needed, and plain commands
   without any key otherwise.
+* **Downloads only through package managers** (Admin → Settings): package files can then only be
+  downloaded by pip / npm installs. The allowed clients are configurable (pip, uv, npm, Yarn, pnpm, Bun),
+  and each is recognised by the exact format of its User-Agent. Browsers, curl, wget, python-requests,
+  Scrapy and other scripts get 403, and the attempt is logged as `download_denied`. Package pages hide
+  their Download buttons (admins keep them). A scraper can fake a User-Agent, so keep traffic monitoring
+  and auto-block on as well.
+* **Admin control of user uploads**: optional upload approval (Admin → Settings → *Upload approval*: off,
+  new packages only, or every upload). Pending uploads are hidden from pip, npm and the site until an
+  admin approves or rejects them on **Admin → Approvals**. Admins can also block uploads per user (user
+  page → *Block uploads*), filter **Packages** by owner / uploader or pending status, and open any user's
+  package to yank, delete, rename or change maintainers.
+* **Markdown** in package descriptions (READMEs) and forum posts: tables, fenced code, task lists and
+  bare links. Output is sanitised with nh3, so scripts, event handlers and `javascript:` links are
+  removed. The forum editor has a Preview tab. reStructuredText and plain-text descriptions are shown as
+  preformatted text.
 * Registration (can be closed), login, logout, password change, and password reset by email.
 * Account suspension with a reason. A suspended user's sessions are ended and their tokens stop working.
   Logins are refused after too many failures from one IP.

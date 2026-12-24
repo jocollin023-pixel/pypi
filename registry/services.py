@@ -18,6 +18,7 @@ from audit.models import AuditEvent
 from audit.utils import log_event
 from core.models import BlockedIP, SiteSettings, TrafficAlert
 
+from . import clients
 from . import filetypes as ft
 from . import metadata as md
 from .models import (NODE, PYTHON, Dependency, Package, PackageFile, PackageMaintainer, PackageVersion,
@@ -97,6 +98,7 @@ def _store(repository, identity, request, *, name, version, filename, fileobj, p
         raise PublishError(f"You cannot publish over the previously published version {version}.", 403)
 
     _check_limits(repository, hashes.size)
+    pending = needs_approval(user, package, source)
 
     with transaction.atomic():
         created_package = False
@@ -109,7 +111,7 @@ def _store(repository, identity, request, *, name, version, filename, fileobj, p
 
         pv, created_version = PackageVersion.objects.get_or_create(
             package=package, version=version,
-            defaults={**version_fields, "uploaded_by": user},
+            defaults={**version_fields, "uploaded_by": user, "approved": not pending},
         )
         if created_version:
             _apply_dependencies(pv, deps)
@@ -129,7 +131,8 @@ def _store(repository, identity, request, *, name, version, filename, fileobj, p
         all_versions = [v.version for v in package.versions.all()]
         newest = sort_versions(all_versions, eco, reverse=True)
         stable = [v for v in newest if not is_prerelease(v, eco)]
-        if created_package or (stable and stable[0] == version) or (not stable and newest[0] == version):
+        is_newest = (stable and stable[0] == version) or (not stable and newest[0] == version)
+        if created_package or (is_newest and pv.approved):  # pending uploads don't change the public page
             for key, value in package_fields.items():
                 if value:
                     setattr(package, key, value)
@@ -144,7 +147,21 @@ def _store(repository, identity, request, *, name, version, filename, fileobj, p
                   filename=filename, via_token=identity.via_token,
                   message=f"Invalid name {renamed_from!r} stored as {name!r}", renamed_from=renamed_from)
     pf.renamed_from = renamed_from
+    pf.pending = not pv.approved
     return pf
+
+
+def needs_approval(user, package, source):
+    """Whether a new upload must wait for administrator approval (Admin -> Settings -> Upload approval)."""
+    site = SiteSettings.get()
+    if site.upload_approval == SiteSettings.APPROVAL_OFF or source == "import":
+        return False
+    if user is None or user.is_staff:
+        return False
+    if site.upload_approval == SiteSettings.APPROVAL_ALL:
+        return True
+    # "new packages": also covers further versions of a package that has not been approved yet
+    return package is None or not package.versions.filter(approved=True).exists()
 
 
 # --------------------------------------------------------------------------- Python
@@ -282,6 +299,8 @@ def rename_note(pf):
         notes.append(f"file {pf.original_filename!r} renamed to {pf.filename!r}")
     if getattr(pf, "renamed_from", ""):
         notes.append(f"invalid name {pf.renamed_from!r} stored as {pf.version.package.name!r}")
+    if getattr(pf, "pending", False):
+        notes.append("waiting for administrator approval before it becomes available")
     return "; ".join(notes)
 
 
@@ -505,6 +524,10 @@ def check_download(request, identity, package=None, repository=None, install=Fal
         return Decision(False, 401, "Authentication is required to download packages.")
     if identity.user is not None and identity.user.download_blocked:
         return Decision(False, 403, "Downloads have been disabled for your account.")
+    if site.package_manager_only:
+        decision = check_client(request, identity, repository, install)
+        if not decision.allowed:
+            return decision
     decision = check_read(identity, repository, install=install)
     if not decision.allowed:
         return decision
@@ -516,9 +539,28 @@ def check_download(request, identity, package=None, repository=None, install=Fal
     return Decision(True)
 
 
+def check_client(request, identity, repository, install):
+    """Downloads only through package managers: pip / npm (as configured) for installs, nothing from a browser
+    except for administrators."""
+    if not install:
+        if identity.user is not None and identity.user.is_staff:
+            return Decision(True)
+        return Decision(False, 403, "Downloads are only available through package managers. Install the package "
+                                    "with pip or npm (see Getting started).")
+    allowed = [c for c in clients.parse_allowed(SiteSettings.get().allowed_clients)
+               if c in (clients.PYTHON_CLIENTS if repository.ecosystem == PYTHON else clients.NODE_CLIENTS)]
+    client = clients.identify(request)
+    if client not in allowed:
+        return Decision(False, 403, f"Downloads are only available through {clients.describe(allowed)}. "
+                                    f"Scripted downloads are not allowed.")
+    return Decision(True)
+
+
 def serve_package_file(request, identity, pf, install=False):
     """Run access checks, record the download and stream the file. Returns (response|None, Decision)."""
     package = pf.version.package
+    if not pf.version.approved and not package.can_see_pending(identity.user):
+        return None, Decision(False, 404, "Not found.")
     decision = check_download(request, identity, package, install=install)
     if not decision.allowed:
         log_event(AuditEvent.DOWNLOAD_DENIED, request=request, user=identity.user, success=False,

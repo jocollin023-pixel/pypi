@@ -63,6 +63,31 @@ class SiteSettings(models.Model):
     )
     max_upload_mb = models.PositiveIntegerField(default=200)
 
+    # Downloads only through package managers (anti-scraping)
+    package_manager_only = models.BooleanField(
+        "downloads only through package managers", default=False,
+        help_text="Package files can only be downloaded by pip / npm installs. Browsers, curl, wget and scraping "
+                  "scripts are refused, and the download buttons on package pages are hidden (administrators "
+                  "keep them). Combine with traffic monitoring below to catch scrapers that fake a client.")
+    allowed_clients = models.CharField(
+        "allowed install clients", max_length=100, default="pip,npm",
+        help_text="Package managers allowed to download when the setting above is on.")
+
+    # Upload moderation
+    APPROVAL_OFF = "off"
+    APPROVAL_NEW = "new"
+    APPROVAL_ALL = "all"
+    APPROVAL_CHOICES = [
+        (APPROVAL_OFF, "No approval: uploads are available immediately"),
+        (APPROVAL_NEW, "New packages from users need administrator approval"),
+        (APPROVAL_ALL, "Every upload from users (new packages and new versions) needs approval"),
+    ]
+    upload_approval = models.CharField(
+        max_length=8, choices=APPROVAL_CHOICES, default=APPROVAL_OFF,
+        help_text="Uploads waiting for approval are hidden from pip, npm and the package pages until an "
+                  "administrator approves them (Admin -> Approvals). Uploads by administrators and admin imports "
+                  "never need approval.")
+
     # Packages
     rename_invalid_names = models.BooleanField(
         default=True,

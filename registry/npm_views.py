@@ -41,13 +41,16 @@ def _iso(dt):
 
 
 def _get_package(repository, name):
-    return Package.lookup(repository, name)  # also finds packages renamed from an invalid/old name
+    package = Package.lookup(repository, name)  # also finds packages renamed from an invalid/old name
+    if package is not None and not package.versions.filter(approved=True).exists():
+        return None  # nothing approved yet: invisible to npm
+    return package
 
 
 def build_packument(request, repository, package):
     base = _base_url(request)
     versions, times = {}, {"created": _iso(package.created_at), "modified": _iso(package.updated_at)}
-    pkg_versions = list(package.versions.prefetch_related("files"))
+    pkg_versions = list(package.versions.filter(approved=True).prefetch_related("files"))
     for v in sort_versions(pkg_versions, NODE):
         f = next((x for x in v.files.all() if x.packagetype == PackageFile.TYPE_NPM), None)
         if f is None:
@@ -140,7 +143,7 @@ def search(request, repo):
         offset = max(0, int(request.GET.get("from", 0)))
     except ValueError:
         size, offset = 20, 0
-    qs = Package.objects.filter(repository=repository)
+    qs = Package.objects.filter(repository=repository).public()
     for term in text.split():
         qs = qs.filter(Q(name__icontains=term) | Q(summary__icontains=term) | Q(keywords__icontains=term))
     total = qs.count()

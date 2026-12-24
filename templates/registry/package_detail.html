@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load humanize %}
+{% extends "base.html" %}{% load humanize hub_markdown %}
 {% block title %}{{ package.name }}{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -19,6 +19,7 @@
     {% if user.is_staff %}<a class="btn" href="{% url 'console:packages' %}?q={{ package.name|urlencode }}">Admin</a>{% endif %}
   </div>
 </div>
+{% if current and not current.approved %}<div class="callout warn"><strong>Waiting for approval.</strong> Version {{ current.version }} is only visible to you and the administrators until an administrator approves it.</div>{% endif %}
 {% if package.download_blocked %}<div class="callout danger">Downloads of this package are blocked by the administrators{% if package.blocked_reason %}: {{ package.blocked_reason }}{% endif %}.</div>{% endif %}
 {% if current.yanked and current.yanked_reason %}<div class="callout warn">This version was {% if repository.ecosystem == 'python' %}yanked{% else %}deprecated{% endif %}: {{ current.yanked_reason }}</div>{% endif %}
 
@@ -53,7 +54,7 @@
         {% for f in files %}
         <tr><td class="mono">{{ f.filename }}</td><td>{{ f.get_packagetype_display }}{% if f.python_version and f.python_version != "source" %} <small>({{ f.python_version }})</small>{% endif %}</td>
         <td class="num nowrap">{{ f.size|filesizeformat }}</td><td class="mono" title="{{ f.sha256 }}"><small>{{ f.sha256|truncatechars:17 }}</small></td>
-        <td class="right"><a class="btn small" href="{% url 'registry:download' f.pk %}">Download</a></td></tr>
+        <td class="right">{% if not site.package_manager_only or user.is_staff %}<a class="btn small" href="{% url 'registry:download' f.pk %}">Download</a>{% else %}<small class="muted" title="Downloads are only available through pip / npm">pip/npm only</small>{% endif %}</td></tr>
         {% empty %}<tr><td colspan="5" class="empty">No files.</td></tr>{% endfor %}
       </table></div>
     </div>
@@ -73,7 +74,7 @@
     </div>
 
     {% if package.description %}
-    <div class="card"><h3>Description</h3><div class="readme">{{ package.description }}</div></div>
+    <div class="card"><h3>Description</h3><div class="readme">{{ package.description|readme:package.description_content_type }}</div></div>
     {% endif %}
   </div>
 
@@ -100,7 +101,7 @@
       <h3>Versions ({{ versions|length }})</h3>
       <ul class="side-list" style="max-height:320px;overflow:auto">
         {% for v in versions %}<li><a href="{{ v.get_absolute_url }}" {% if v == current %}style="font-weight:700"{% endif %}>{{ v.version }}</a>
-        <span class="muted nowrap">{% if v.yanked %}<span class="badge danger">yanked</span> {% endif %}{{ v.created_at|date:"Y-m-d" }}</span></li>{% endfor %}
+        <span class="muted nowrap">{% if not v.approved %}<span class="badge warn">pending approval</span> {% endif %}{% if v.yanked %}<span class="badge danger">yanked</span> {% endif %}{{ v.created_at|date:"Y-m-d" }}</span></li>{% endfor %}
       </ul>
     </div>
     <div class="card">

@@ -55,3 +55,35 @@ document.addEventListener("change", function (e) {
   refresh();
   setInterval(refresh, 5000);
 })();
+
+// Markdown editor: Write / Preview tabs for <textarea data-markdown>
+document.querySelectorAll("textarea[data-markdown]").forEach(function (area) {
+  const form = area.closest("form");
+  const tabs = document.createElement("div");
+  tabs.className = "md-tabs";
+  tabs.innerHTML = '<button type="button" class="active" data-tab="write">Write</button>' +
+                   '<button type="button" data-tab="preview">Preview</button>';
+  const preview = document.createElement("div");
+  preview.className = "md-preview markdown";
+  preview.hidden = true;
+  area.parentNode.insertBefore(tabs, area);
+  area.parentNode.insertBefore(preview, area.nextSibling);
+  tabs.addEventListener("click", function (e) {
+    const btn = e.target.closest("button[data-tab]");
+    if (!btn) return;
+    tabs.querySelectorAll("button").forEach(function (b) { b.classList.toggle("active", b === btn); });
+    const showPreview = btn.getAttribute("data-tab") === "preview";
+    area.hidden = showPreview;
+    preview.hidden = !showPreview;
+    if (!showPreview) return;
+    preview.innerHTML = '<span class="muted">Loading preview…</span>';
+    const body = new FormData();
+    body.append("body", area.value);
+    const csrf = form && form.querySelector("input[name=csrfmiddlewaretoken]");
+    fetch("/forum/preview/", {method: "POST", body: body, credentials: "same-origin",
+                              headers: {"X-CSRFToken": csrf ? csrf.value : ""}})
+      .then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); })
+      .then(function (html) { preview.innerHTML = html || '<span class="muted">Nothing to preview.</span>'; })
+      .catch(function () { preview.innerHTML = '<span class="muted">Preview unavailable.</span>'; });
+  });
+});

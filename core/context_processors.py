@@ -9,4 +9,6 @@ def site(request):
     user = getattr(request, "user", None)
     if user is not None and user.is_authenticated and user.is_staff:
         ctx["open_alert_count"] = TrafficAlert.objects.filter(acknowledged=False).count()
+        from registry.models import PackageVersion
+        ctx["pending_upload_count"] = PackageVersion.objects.filter(approved=False).count()
     return ctx

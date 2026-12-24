@@ -15,6 +15,9 @@ class User(AbstractUser):
     download_blocked = models.BooleanField(
         default=False, help_text="When set, this user cannot download any package."
     )
+    upload_blocked = models.BooleanField(
+        default=False, help_text="When set, this user cannot upload or publish packages."
+    )
 
     REQUIRED_FIELDS = ["email"]
 

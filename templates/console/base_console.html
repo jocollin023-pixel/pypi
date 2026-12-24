@@ -12,6 +12,7 @@
     <a href="{% url 'console:tokens' %}" class="{% if n == 'tokens' %}active{% endif %}">API tokens</a>
     <a href="{% url 'console:ip_blocks' %}" class="{% if n == 'ip_blocks' %}active{% endif %}">IP blocks</a>
     <a href="{% url 'console:packages' %}" class="{% if n == 'packages' %}active{% endif %}">Packages &amp; downloads</a>
+    <a href="{% url 'console:approvals' %}" class="{% if n == 'approvals' %}active{% endif %}">Approvals{% if pending_upload_count %}<span class="alert-dot">{{ pending_upload_count }}</span>{% endif %}</a>
     <a href="{% url 'console:repositories' %}" class="{% if n == 'repositories' or n == 'repository_edit' or n == 'repository_new' %}active{% endif %}">Repositories</a>
     <a href="{% url 'console:storage' %}" class="{% if n == 'storage' %}active{% endif %}">Storage</a>
     <a href="{% url 'console:import' %}" class="{% if n == 'import' or n == 'import_job' %}active{% endif %}">Import packages</a>

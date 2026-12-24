@@ -76,7 +76,15 @@ class RepositoryMember(models.Model):
         return f"{self.user} @ {self.repository.slug}: {self.role}"
 
 
+class PackageQuerySet(models.QuerySet):
+    def public(self):
+        """Packages with at least one approved version (what pip, npm and visitors may see)."""
+        return self.filter(models.Exists(PackageVersion.objects.filter(package=models.OuterRef("pk"), approved=True)))
+
+
 class Package(models.Model):
+    objects = PackageQuerySet.as_manager()
+
     repository = models.ForeignKey(Repository, on_delete=models.CASCADE, related_name="packages")
     name = models.CharField(max_length=214)
     normalized_name = models.CharField(max_length=214, db_index=True)
@@ -127,21 +135,26 @@ class Package(models.Model):
     def get_absolute_url(self):
         return reverse("registry:package_detail", args=[self.repository.slug, self.name])
 
-    def latest_version(self):
+    def latest_version(self, include_pending=False):
         from .versioning import latest
 
         tag = (self.dist_tags or {}).get("latest")
-        versions = list(self.versions.all())
+        versions = [v for v in self.versions.all() if include_pending or v.approved]
         if tag:
             for v in versions:
                 if v.version == tag:
                     return v
         return latest(versions, ecosystem=self.ecosystem)
 
-    def sorted_versions(self):
+    def sorted_versions(self, include_pending=False):
         from .versioning import sort_versions
 
-        return sort_versions(list(self.versions.all()), ecosystem=self.ecosystem, reverse=True)
+        versions = [v for v in self.versions.all() if include_pending or v.approved]
+        return sort_versions(versions, ecosystem=self.ecosystem, reverse=True)
+
+    def can_see_pending(self, user):
+        """Administrators and the package's maintainers can see versions waiting for approval."""
+        return bool(user and user.is_authenticated and (user.is_staff or self.is_maintainer(user)))
 
     def is_maintainer(self, user):
         if not user or not user.is_authenticated:
@@ -180,6 +193,9 @@ class PackageVersion(models.Model):
     metadata = models.JSONField(default=dict, blank=True)
     yanked = models.BooleanField(default=False)
     yanked_reason = models.CharField(max_length=255, blank=True)
+    approved = models.BooleanField(
+        default=True, db_index=True,
+        help_text="False while an upload waits for administrator approval (hidden from pip / npm and the site).")
     uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
     created_at = models.DateTimeField(auto_now_add=True)
     download_count = models.PositiveBigIntegerField(default=0)

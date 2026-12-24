@@ -11,4 +11,5 @@ urlpatterns = [
     path("t/<int:pk>/", views.topic, name="topic"),
     path("t/<int:pk>/moderate/", views.moderate, name="moderate"),
     path("post/<int:pk>/edit/", views.edit_post, name="edit_post"),
+    path("preview/", views.preview, name="preview"),
 ]

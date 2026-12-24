@@ -40,7 +40,7 @@ def simple_index(request, repo):
     decision = check_read(authenticate_request(request), repository, install=True)
     if not decision.allowed:
         return _denied(decision)
-    names = Package.objects.filter(repository=repository).values_list("name", "normalized_name")
+    names = Package.objects.filter(repository=repository).public().values_list("name", "normalized_name")
     links = "".join(
         f'<a href="{reverse("pypi:simple_project", args=[repo, norm])}">{escape(name)}</a><br/>\n'
         for name, norm in names
@@ -60,7 +60,9 @@ def simple_project(request, repo, name):
     if package is None:
         raise Http404("No such project")
     rows = []
-    versions = sort_versions(list(package.versions.prefetch_related("files")), PYTHON)
+    versions = sort_versions(list(package.versions.filter(approved=True).prefetch_related("files")), PYTHON)
+    if not versions:
+        raise Http404("No such project")
     for v in versions:
         for f in v.files.all():
             url = reverse("pypi:download", args=[repo, normalized, f.filename])
