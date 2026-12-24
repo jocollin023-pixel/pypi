@@ -53,6 +53,26 @@ def make_npm_tgz(name="left-pad-demo", version="1.0.0", deps=None):
     return manifest, buf.getvalue()
 
 
+def make_sdist_format(name, version, fmt, extra=None):
+    """Python sdist in another archive format: 'zip', 'bz2', 'xz' or 'tgz'."""
+    pkginfo = f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\nSummary: {fmt} sdist\n".encode()
+    members = {f"{name}-{version}/PKG-INFO": pkginfo, **(extra or {})}
+    buf = io.BytesIO()
+    if fmt == "zip":
+        with zipfile.ZipFile(buf, "w") as zf:
+            for n, d in members.items():
+                zf.writestr(n, d)
+        return f"{name}-{version}.zip", buf.getvalue()
+    mode = {"bz2": "w:bz2", "xz": "w:xz", "tgz": "w:gz"}[fmt]
+    with tarfile.open(fileobj=buf, mode=mode) as tf:
+        for n, d in members.items():
+            info = tarfile.TarInfo(n)
+            info.size = len(d)
+            tf.addfile(info, io.BytesIO(d))
+    ext = {"bz2": ".tar.bz2", "xz": ".tar.xz", "tgz": ".tgz"}[fmt]
+    return f"{name}-{version}{ext}", buf.getvalue()
+
+
 def npm_publish_body(manifest, tgz):
     name, version = manifest["name"], manifest["version"]
     return {
@@ -440,6 +460,180 @@ class WebAndConsoleTests(HubTestCase):
         self.assertEqual(r.status_code, 302)
         self.assertTrue(Package.objects.filter(normalized_name="imported-pkg").exists())
         self.assertTrue(AuditEvent.objects.filter(action="import").exists())
+
+
+class LocalFolderImportTests(HubTestCase):
+    def setUp(self):
+        super().setUp()
+        import os
+        self.root = tempfile.mkdtemp(prefix="hub-import-")
+        os.makedirs(os.path.join(self.root, "python"))
+        os.makedirs(os.path.join(self.root, "npm", "deep"))
+        for fn, data in (make_wheel("folder_pkg", "1.0.0", ()), make_sdist("folder-pkg", "1.0.0")):
+            path = os.path.join(self.root, "python", fn)
+            with open(path, "wb") as fh:
+                fh.write(data)
+        _, tgz = make_npm_tgz("folder-npm", "2.0.0", deps={})
+        with open(os.path.join(self.root, "npm", "deep", "folder-npm-2.0.0.tgz"), "wb") as fh:
+            fh.write(tgz)
+        with open(os.path.join(self.root, "notes.txt"), "w") as fh:
+            fh.write("ignored")
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def _exists(self, *parts):
+        import os
+        return os.path.exists(os.path.join(self.root, *parts))
+
+    def test_scan_lists_package_files(self):
+        from registry import importers
+        files, truncated = importers.scan_import_dir(self.root, self.pypi, self.npm)
+        self.assertFalse(truncated)
+        self.assertEqual(sorted(f.relpath for f in files),
+                         ["npm/deep/folder-npm-2.0.0.tgz", "python/folder-pkg-1.0.0.tar.gz",
+                          "python/folder_pkg-1.0.0-py3-none-any.whl"])
+        npm_file = next(f for f in files if f.ecosystem == "node")
+        self.assertEqual((npm_file.name, npm_file.version, npm_file.present), ("folder-npm", "2.0.0", False))
+
+    def test_import_routes_by_type_and_moves(self):
+        from registry import importers
+        rels = [f.relpath for f in importers.scan_import_dir(self.root)[0]]
+        jobs, unrouted = importers.import_folder(rels, self.pypi, self.npm, self.admin, after="move", root=self.root)
+        self.assertEqual(unrouted, [])
+        self.assertEqual(sorted((j.repository.slug, j.imported, j.failed) for j in jobs),
+                         [("npm", 1, 0), ("pypi", 2, 0)])
+        self.assertEqual(PackageFile.objects.filter(version__package__normalized_name="folder-pkg").count(), 2)
+        self.assertTrue(Package.objects.filter(repository=self.npm, name="folder-npm").exists())
+        self.assertFalse(self._exists("python", "folder-pkg-1.0.0.tar.gz"))
+        self.assertTrue(self._exists("_imported"))
+        # moved files are not listed again
+        self.assertEqual(importers.scan_import_dir(self.root)[0], [])
+
+    def test_existing_files_are_skipped_and_marked_present(self):
+        from registry import importers
+        rels = [f.relpath for f in importers.scan_import_dir(self.root)[0]]
+        importers.import_folder(rels, self.pypi, self.npm, self.admin, after="keep", root=self.root)
+        files, _ = importers.scan_import_dir(self.root, self.pypi, self.npm)
+        self.assertTrue(all(f.present for f in files))
+        jobs, _ = importers.import_folder(rels, self.pypi, self.npm, self.admin, after="delete", root=self.root)
+        self.assertEqual(sum(j.skipped for j in jobs), 3)
+        self.assertEqual(importers.scan_import_dir(self.root)[0], [])  # skipped files were deleted too
+
+    def test_path_traversal_rejected(self):
+        import os
+        from registry import importers
+        from registry.models import ImportJob
+        outside = os.path.join(os.path.dirname(self.root), "outside-pkg-1.0.0.tar.gz")
+        job = ImportJob.objects.create(source=ImportJob.SOURCE_FOLDER, repository=self.pypi)
+        importers.run_local_import(job, ["../" + os.path.basename(outside), "python/../../x.whl"], self.admin,
+                                   root=self.root)
+        self.assertEqual((job.imported, job.failed), (0, 2))
+        self.assertIn("not found in the import folder", job.log)
+
+    def test_console_page_and_import(self):
+        self.client.force_login(self.admin)
+        with self.settings(HUB_IMPORT_DIR=self.root):
+            r = self.client.get(reverse("console:import_folder"))
+            self.assertContains(r, "folder_pkg-1.0.0-py3-none-any.whl")
+            self.assertContains(r, "3 new")
+            r = self.client.post(reverse("console:import_folder"), {
+                "python_repository": self.pypi.pk, "node_repository": self.npm.pk, "after": "keep",
+                "files": ["python/folder_pkg-1.0.0-py3-none-any.whl"]})
+            self.assertEqual(r.status_code, 302)
+            self.assertTrue(Package.objects.filter(normalized_name="folder-pkg").exists())
+            self.assertTrue(self._exists("python", "folder_pkg-1.0.0-py3-none-any.whl"))
+            r = self.client.post(reverse("console:import_folder"), {
+                "python_repository": self.pypi.pk, "node_repository": "", "after": "keep", "all": "1"})
+            self.assertFalse(Package.objects.filter(name="folder-npm").exists())  # no npm repo chosen
+        self.client.force_login(self.alice)
+        self.assertEqual(self.client.get(reverse("console:import_folder")).status_code, 403)
+
+    def test_management_command(self):
+        from django.core.management import call_command
+        out = io.StringIO()
+        call_command("import_packages", dir=self.root, list=True, stdout=out)
+        self.assertIn("3 files, 3 new", out.getvalue())
+        call_command("import_packages", dir=self.root, after="move", stdout=out)
+        self.assertEqual(Package.objects.filter(name__in=["folder_pkg", "folder-pkg", "folder-npm"]).count(), 2)
+        self.assertFalse(self._exists("npm", "deep", "folder-npm-2.0.0.tgz"))
+
+
+class FileTypeTests(HubTestCase):
+    def test_detect_by_extension_and_content(self):
+        from registry import filetypes as ft
+        _, sdist = make_sdist("x", "1.0")
+        _, npm_tgz = make_npm_tgz("x", "1.0.0")
+        self.assertEqual(ft.detect("x-1.0-py3-none-any.whl").kind, ft.WHEEL)
+        self.assertEqual(ft.detect("x-1.0.zip").ecosystem, ft.PYTHON)
+        self.assertEqual(ft.detect("x-1.0.tar.bz2").kind, ft.SDIST)
+        self.assertEqual(ft.detect("x-1.0.tar.gz", io.BytesIO(sdist)).ecosystem, ft.PYTHON)
+        self.assertEqual(ft.detect("x-1.0.0.tar.gz", io.BytesIO(npm_tgz)).ecosystem, ft.NODE)
+        self.assertEqual(ft.detect("x-1.0.tgz", io.BytesIO(sdist)).ecosystem, ft.PYTHON)
+        self.assertEqual(ft.detect("x-1.0.0.tgz", io.BytesIO(npm_tgz)).kind, ft.NPM)
+        self.assertEqual(ft.detect("x-1.0.0.tgz").ecosystem, ft.NODE)      # unreadable: extension decides
+        self.assertEqual(ft.detect("x-1.0.0.tar.gz").ecosystem, ft.PYTHON)
+        self.assertIsNone(ft.detect("x-1.0.exe"))
+        # a Python sdist that also ships a package.json is still Python
+        _, both = make_sdist_format("y", "1.0", "tgz", {"y-1.0/package.json": b"{}"})
+        self.assertEqual(ft.detect("y-1.0.tar.gz", io.BytesIO(both)).ecosystem, ft.PYTHON)
+
+    def test_twine_upload_other_sdist_formats(self):
+        for fmt in ("zip", "bz2", "xz"):
+            fn, data = make_sdist_format("fmt-demo", "1.0." + str(len(fmt)), fmt)
+            r = self.twine_upload(self.alice_publish, fn, data)
+            self.assertEqual(r.status_code, 200, (fmt, r.content))
+        files = PackageFile.objects.filter(version__package__normalized_name="fmt-demo")
+        self.assertEqual(sorted(f.packagetype for f in files), ["sdist"] * 3)
+        self.assertContains(self.client.get("/pypi/pypi/simple/fmt-demo/"), "fmt-demo-1.0.3.zip")
+        r = self.client.get(f"/pypi/pypi/packages/fmt-demo/fmt-demo-1.0.3.zip")
+        self.assertEqual(r["Content-Type"], "application/zip")
+
+    def test_npm_tarball_rejected_by_python_repo(self):
+        manifest, tgz = make_npm_tgz("wrong-place", "1.0.0")
+        r = self.twine_upload(self.alice_publish, "wrong-place-1.0.0.tar.gz", tgz)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn(b"npm package", r.content)
+
+    def test_web_upload_routes_and_checks_types(self):
+        self.client.force_login(self.alice)
+        manifest, tgz = make_npm_tgz("targz-npm", "1.0.0", deps={})
+        r = self.client.post("/upload/", {"repository": self.npm.pk,
+                                          "file": SimpleUploadedFile("targz-npm-1.0.0.tar.gz", tgz)})
+        self.assertEqual(r.status_code, 302)
+        pf = PackageFile.objects.get(version__package__name="targz-npm")
+        self.assertEqual(pf.filename, "targz-npm-1.0.0.tgz")  # npm clients always get a .tgz
+        fn, data = make_sdist("py-in-npm", "1.0")
+        r = self.client.post("/upload/", {"repository": self.npm.pk, "file": SimpleUploadedFile(fn, data)},
+                             follow=True)
+        self.assertContains(r, "is a Python package")
+        self.assertFalse(Package.objects.filter(name="py-in-npm").exists())
+
+    def test_folder_import_routes_ambiguous_tarballs(self):
+        import os
+        import shutil
+        from registry import importers
+        root = tempfile.mkdtemp(prefix="hub-types-")
+        try:
+            _, npm_tgz = make_npm_tgz("amb-npm", "1.0.0", deps={})
+            fn_zip, zip_data = make_sdist_format("amb-py", "1.0", "zip")
+            _, sdist = make_sdist("amb-py", "2.0")
+            for name, data in (("amb-npm-1.0.0.tar.gz", npm_tgz), (fn_zip, zip_data),
+                               ("amb-py-2.0.tar.gz", sdist), ("readme.txt", b"x")):
+                with open(os.path.join(root, name), "wb") as fh:
+                    fh.write(data)
+            files, _ = importers.scan_import_dir(root, self.pypi, self.npm)
+            self.assertEqual({f.relpath: (f.ecosystem, f.kind) for f in files},
+                             {"amb-npm-1.0.0.tar.gz": ("node", "npm"), "amb-py-1.0.zip": ("python", "sdist"),
+                              "amb-py-2.0.tar.gz": ("python", "sdist")})
+            jobs, unrouted = importers.import_folder([f.relpath for f in files] + ["readme.txt"], self.pypi,
+                                                     self.npm, self.admin, root=root)
+            self.assertEqual(unrouted, ["readme.txt"])
+            self.assertEqual(sorted((j.repository.slug, j.imported, j.failed) for j in jobs),
+                             [("npm", 1, 0), ("pypi", 2, 0)])
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
 
 
 class VersioningTests(TestCase):

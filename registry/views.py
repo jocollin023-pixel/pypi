@@ -243,9 +243,7 @@ def upload_page(request):
                 if repo.is_python:
                     pf = publish_python_file(repo, f, f.name, identity, request=request)
                 else:
-                    if not f.name.endswith(".tgz"):
-                        raise PublishError("npm repositories accept .tgz tarballs (npm pack).")
-                    pf = import_npm_tarball(repo, f, identity, request=request)
+                    pf = import_npm_tarball(repo, f, identity, request=request, filename=f.name)
                 messages.success(request, f"Uploaded {pf.filename}.")
                 return redirect(pf.version.get_absolute_url())
             except PublishError as exc:

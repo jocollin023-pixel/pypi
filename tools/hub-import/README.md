@@ -25,7 +25,9 @@ python hub_import.py fetch pypi numpy --deps \
 python hub_import.py fetch pypi django --all-versions 5 --no-sdist -o bundle   # newest 5 releases
 python hub_import.py fetch npm express react@18.2.0 "@types/node@^20" --deps -o bundle
 
-# Upload a folder (.whl/.tar.gz -> Python repo, .tgz -> npm repo). Files already on the hub are skipped.
+# Upload a folder. Python files (.whl, .tar.gz, .zip, .tar.bz2, .tar.xz) go to the Python repo, npm
+# tarballs (.tgz, .tar.gz) to the npm repo; .tar.gz/.tgz are opened to tell them apart. Files already on
+# the hub are skipped.
 python hub_import.py push bundle --hub https://hub.example.com --token phub_xxx --pypi-repo pypi --npm-repo npm
 
 # Fetch + push in one go

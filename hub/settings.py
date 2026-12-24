@@ -126,6 +126,10 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_ROOT = Path(env("STORAGE_DIR", str(BASE_DIR / "media")))
 MEDIA_URL = "/media-not-served/"  # never served directly: downloads go through access checks
 
+# Drop folder for server-side imports: copy package files (e.g. a hub-import bundle) here and import them
+# from Admin -> Import packages or `manage.py import_packages` without uploading.
+HUB_IMPORT_DIR = Path(env("IMPORT_DIR", str(BASE_DIR / "import")))
+
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 # npm publish sends the tarball base64-encoded in a JSON body.

@@ -51,3 +51,20 @@ class CreateUserForm(forms.Form):
 
 class ImportUploadForm(forms.Form):
     repository = forms.ModelChoiceField(queryset=Repository.objects.all())
+
+
+class ImportFolderForm(forms.Form):
+    AFTER_CHOICES = [("move", "Move to the _imported folder"), ("keep", "Leave in place"), ("delete", "Delete")]
+    python_repository = forms.ModelChoiceField(queryset=Repository.objects.filter(ecosystem="python"),
+                                               required=False, label="Python files go to")
+    node_repository = forms.ModelChoiceField(queryset=Repository.objects.filter(ecosystem="node"),
+                                             required=False, label="npm files go to")
+    after = forms.ChoiceField(choices=AFTER_CHOICES, initial="move", widget=forms.RadioSelect,
+                              label="After a file is imported (or already present)",
+                              help_text="Files that fail are always left in place.")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field, slug in (("python_repository", "pypi"), ("node_repository", "npm")):
+            qs = self.fields[field].queryset
+            self.fields[field].initial = (qs.filter(slug=slug).first() or qs.first())

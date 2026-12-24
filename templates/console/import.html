@@ -1,12 +1,13 @@
 {% extends "console/base_console.html" %}
 {% block title %}Import packages{% endblock %}
 {% block console %}
-<div class="page-head"><div><h1>Import packages</h1><p>This hub is offline: it never downloads from pypi.org or npmjs.com. Packages are imported as files.</p></div></div>
+<div class="page-head"><div><h1>Import packages</h1><p>This hub is offline: it never downloads from pypi.org or npmjs.com. Packages are imported as files.</p></div>
+  <div><a class="btn primary" href="{% url 'console:import_folder' %}">Import from server folder</a></div></div>
 <div class="grid two">
   <div class="card">
     <h3>Upload files</h3>
     <form method="post" enctype="multipart/form-data" class="form">{% csrf_token %}{{ upload_form.as_div }}
-      <div><label>Files</label><input type="file" name="files" multiple accept=".whl,.tar.gz,.tgz,.gz"><span class="helptext">.whl / .tar.gz for Python repositories, .tgz for npm repositories. Multiple files allowed. Files already present are skipped.</span></div>
+      <div><label>Files</label><input type="file" name="files" multiple accept="{{ file_types.accept }}"><span class="helptext">Python repositories: {{ file_types.python }}. npm repositories: {{ file_types.node }}. A .tar.gz is checked to see whether it is a Python sdist or an npm tarball. Multiple files allowed. Files already present are skipped.</span></div>
       <button class="btn primary">Upload &amp; import</button></form>
   </div>
   <div class="card">
@@ -18,7 +19,7 @@ python hub_import.py fetch npm express react@18.2.0 --deps -o bundle/
 
 # inside, next to the hub
 python hub_import.py push bundle/ --hub {{ request.scheme }}://{{ request.get_host }} --token &lt;ADMIN TOKEN&gt;</pre>
-    <p class="muted">Or on the server itself: <code>python manage.py import_packages --repo pypi --dir D:\bundle\python</code></p>
+    <p class="muted">Or copy the bundle onto the server and import it from disk, without uploading: <a href="{% url 'console:import_folder' %}">Import folder</a>, or <code>python manage.py import_packages --dir D:\bundle</code></p>
   </div>
 </div>
 <div class="card flush"><h3>Recent import jobs</h3><div class="table-wrap"><table>

@@ -1,0 +1,41 @@
+{% extends "console/base_console.html" %}
+{% block title %}Import folder{% endblock %}
+{% block console %}
+<div class="page-head"><div><h1>Import folder</h1>
+  <p>Import package files that are already on this server, straight from disk, with no upload. Copy files (for example a <code>hub_import.py fetch</code> bundle) into the folder below, then import them here.</p></div>
+  <div><a class="btn" href="{% url 'console:import' %}">← Import packages</a> <a class="btn" href="{% url 'console:import_folder' %}">Rescan</a></div></div>
+
+<div class="card"><h3>Folder</h3>
+  <p><code>{{ root }}</code></p>
+  {% if not exists %}<p class="muted">This folder does not exist yet. Create it and copy package files into it, or set <code>HUB_IMPORT_DIR</code> to another folder and restart the hub.</p>{% endif %}
+  <p class="muted">Sub-folders are scanned. Python files ({{ file_types.python }}) go to the Python repository, npm tarballs ({{ file_types.node }}) to the npm repository. <code>.tar.gz</code> and <code>.tgz</code> archives are opened to tell a Python sdist (PKG-INFO / setup.py / pyproject.toml) from an npm tarball (package.json). The <code>_imported</code> sub-folder (where imported files are moved) is ignored.</p>
+</div>
+
+<form method="post" class="card flush">{% csrf_token %}
+  <div class="form" style="padding:1rem 1.25rem 0">{{ form.as_div }}</div>
+  <h3 style="padding:0 1.25rem">{{ files|length }} file{{ files|length|pluralize }} waiting{% if files %} · {{ new_count }} new{% endif %}{% if truncated %} <small class="muted">(list truncated; "Import all" still imports everything)</small>{% endif %}</h3>
+  <div class="table-wrap"><table>
+    <tr><th><input type="checkbox" data-select-all="files"></th><th>File</th><th>Type</th><th>Package</th><th>Version</th><th class="num">Size</th><th>Status</th></tr>
+    {% for f in files %}<tr>
+      <td><input type="checkbox" name="files" value="{{ f.relpath }}"{% if not f.present %} checked{% endif %}></td>
+      <td class="mono"><small>{{ f.relpath }}</small></td>
+      <td class="nowrap">{% include "includes/eco_badge.html" with eco=f.ecosystem %} <small class="muted">{% if f.kind == "bdist_wheel" %}wheel{% elif f.kind == "sdist" %}sdist{% else %}tarball{% endif %}</small></td>
+      <td>{{ f.name|default:"?" }}</td><td>{{ f.version|default:"?" }}</td>
+      <td class="num nowrap">{{ f.size|filesizeformat }}</td>
+      <td>{% if f.present %}<span class="badge">already present</span>{% elif not f.name %}<span class="badge warn">unreadable</span>{% else %}<span class="badge ok">new</span>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="7" class="empty">No package files in the import folder.</td></tr>{% endfor %}
+  </table></div>
+  {% if files %}<div style="padding:1rem 1.25rem" class="actions">
+    <button class="btn primary">Import selected</button>
+    <button class="btn" name="all" value="1">Import all</button>
+  </div>{% endif %}
+</form>
+
+<div class="card flush"><h3>Recent folder imports</h3><div class="table-wrap"><table>
+  <tr><th>Started</th><th>Repository</th><th class="num">Imported</th><th class="num">Skipped</th><th class="num">Failed</th><th>Status</th></tr>
+  {% for j in jobs %}<tr><td class="nowrap"><a href="{% url 'console:import_job' j.pk %}">{{ j.created_at|date:"Y-m-d H:i" }}</a></td><td>{{ j.repository.slug }}</td>
+    <td class="num">{{ j.imported }}</td><td class="num">{{ j.skipped }}</td><td class="num">{{ j.failed }}</td>
+    <td><span class="badge {% if j.status == 'done' %}ok{% elif j.status == 'failed' %}danger{% elif j.status == 'partial' %}warn{% endif %}">{{ j.status }}</span></td></tr>
+  {% empty %}<tr><td colspan="6" class="empty">No folder imports yet.</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

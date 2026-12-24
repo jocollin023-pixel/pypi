@@ -1,4 +1,5 @@
 import csv
+import os
 from datetime import datetime, time, timedelta
 from functools import wraps
 
@@ -23,7 +24,7 @@ from registry.models import (NODE, PYTHON, ImportJob, Package, PackageFile, Pack
 from registry.views import daily_series
 from tokens.models import APIToken
 
-from .forms import (BlockIPForm, CreateUserForm, ImportUploadForm, IssueTokenForm, MemberForm, RepositoryForm,
+from .forms import (BlockIPForm, CreateUserForm, ImportFolderForm, ImportUploadForm, IssueTokenForm, MemberForm, RepositoryForm,
                     SiteSettingsForm)
 
 
@@ -645,6 +646,42 @@ def import_packages(request):
         messages.error(request, "Choose a repository and at least one file.")
     jobs = ImportJob.objects.select_related("repository", "created_by")[:30]
     return render(request, "console/import.html", {"upload_form": upload_form, "jobs": jobs})
+
+
+@staff_required
+def import_folder(request):
+    """Import package files that were copied into the server's import folder, straight from disk."""
+    root = importers.import_root()
+    form = ImportFolderForm(request.POST or None)
+    if request.method == "POST":
+        if form.is_valid():
+            selected = request.POST.getlist("files")
+            if request.POST.get("all"):
+                selected = [f.relpath for f in importers.scan_import_dir(root)[0]]
+            if not selected:
+                messages.error(request, "Select at least one file.")
+            else:
+                jobs, unrouted = importers.import_folder(
+                    selected, form.cleaned_data["python_repository"], form.cleaned_data["node_repository"],
+                    request.user, after=form.cleaned_data["after"], request=request)
+                if unrouted:
+                    messages.warning(request, f"{len(unrouted)} file(s) not imported: choose a target repository "
+                                              f"for their type.")
+                for job in jobs:
+                    _report(request, job)
+                if len(jobs) == 1:
+                    return redirect("console:import_job", pk=jobs[0].pk)
+                return redirect("console:import_folder")
+    py_repo = form.cleaned_data.get("python_repository") if form.is_bound and form.is_valid() else \
+        form.fields["python_repository"].initial
+    npm_repo = form.cleaned_data.get("node_repository") if form.is_bound and form.is_valid() else \
+        form.fields["node_repository"].initial
+    files, truncated = importers.scan_import_dir(root, py_repo, npm_repo)
+    return render(request, "console/import_folder.html", {
+        "form": form, "files": files, "truncated": truncated, "root": root,
+        "exists": os.path.isdir(root), "new_count": sum(1 for f in files if not f.present),
+        "jobs": ImportJob.objects.filter(source=ImportJob.SOURCE_FOLDER).select_related("repository")[:10],
+    })
 
 
 def _report(request, job):

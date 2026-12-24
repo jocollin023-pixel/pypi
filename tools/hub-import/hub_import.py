@@ -4,7 +4,11 @@
 Runs outside the hub, needs only the Python 3.8+ standard library.
 
   fetch   download packages from pypi.org / registry.npmjs.org into a bundle folder
-  push    upload a bundle folder (or any folder of .whl/.tar.gz/.tgz) to the hub
+  push    upload a bundle folder (or any folder of package files) to the hub
+
+File types: Python .whl and sdists (.tar.gz, .zip, .tar.bz2, .tar.xz); npm .tgz / .tar.gz tarballs.
+.tar.gz/.tgz archives are opened to tell a Python sdist (PKG-INFO, setup.py, pyproject.toml) from an
+npm tarball (package.json).
   mirror  fetch + push in one step
   check   verify the hub URL and token
 
@@ -261,7 +265,7 @@ def fetch_pypi(specs, out_dir, deps=False, all_versions=0, no_sdist=False, no_wh
         rc = subprocess.call(cmd)
         if rc != 0:
             failed.append(f"pip download exited with {rc}")
-        got = [f for f in os.listdir(target) if f.endswith((".whl", ".tar.gz"))]
+        got = [f for f in os.listdir(target) if f.lower().endswith(PYTHON_EXT)]
         return got, failed
 
     for spec in specs:
@@ -292,7 +296,7 @@ def fetch_pypi(specs, out_dir, deps=False, all_versions=0, no_sdist=False, no_wh
                         continue
                     if platform and platform not in fn and not fn.endswith("-none-any.whl"):
                         continue
-                elif fn.endswith(".tar.gz"):
+                elif fn.lower().endswith(PYTHON_SDIST_EXT):
                     if no_sdist:
                         continue
                 else:
@@ -402,11 +406,46 @@ def multipart(fields, files):
     return buf.getvalue(), f"multipart/form-data; boundary={boundary}"
 
 
+PYTHON_SDIST_EXT = (".tar.gz", ".zip", ".tar.bz2", ".tar.xz", ".tgz")
+PYTHON_EXT = (".whl",) + PYTHON_SDIST_EXT
+NODE_EXT = (".tgz", ".tar.gz")
+PYTHON_MARKERS = {"PKG-INFO", "setup.py", "setup.cfg", "pyproject.toml"}
+
+
+def package_ext(fn):
+    low = fn.lower()
+    for ext in sorted(set(PYTHON_EXT + NODE_EXT), key=len, reverse=True):
+        if low.endswith(ext):
+            return ext
+    return ""
+
+
+def detect_ecosystem(path):
+    """'python', 'node' or None. Ambiguous .tar.gz/.tgz archives are opened and inspected."""
+    ext = package_ext(os.path.basename(path))
+    if not ext:
+        return None
+    if ext not in (".tar.gz", ".tgz"):
+        return "python"
+    try:
+        with tarfile.open(path, mode="r:*") as tf:
+            names = {m.name.lstrip("./").split("/", 1)[-1] for m in tf
+                     if m.isfile() and m.name.lstrip("./").count("/") == 1}
+        if names & PYTHON_MARKERS:
+            return "python"
+        if "package.json" in names:
+            return "node"
+    except (tarfile.TarError, OSError, EOFError):
+        pass
+    return "node" if ext == ".tgz" else "python"
+
+
 def parse_python_filename(fn):
-    if fn.endswith(".whl"):
+    ext = package_ext(fn)
+    if ext == ".whl":
         parts = fn[:-4].split("-")
         return parts[0], parts[1], "bdist_wheel", parts[-3]
-    stem = fn[:-7]
+    stem = fn[: -len(ext)]
     name, ver = stem.rsplit("-", 1)
     return name, ver, "sdist", "source"
 
@@ -473,11 +512,12 @@ def push_dir(directory, hub, token, pypi_repo, npm_repo):
             files.append(os.path.join(root, n))
     for path in files:
         fn = os.path.basename(path)
-        if fn.endswith((".whl", ".tar.gz")):
+        eco = detect_ecosystem(path)
+        if eco == "python":
             if not pypi_repo:
                 continue
             status, text = push_python(path, hub, token, pypi_repo)
-        elif fn.endswith(".tgz"):
+        elif eco == "node":
             if not npm_repo:
                 continue
             try:

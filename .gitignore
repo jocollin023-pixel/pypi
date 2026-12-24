@@ -23,9 +23,11 @@ staticfiles/
 *.pem
 .pypirc
 .npmrc
+password.md
 
-# Import tool output
+# Import tool output and the server import folder (HUB_IMPORT_DIR)
 bundle/
+/import/
 tools/hub-import/bundle/
 
 # Node (test projects, npm pack output)

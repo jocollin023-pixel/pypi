@@ -251,8 +251,10 @@ class ImportJob(models.Model):
     SOURCE_PYPI = "pypi"
     SOURCE_NPM = "npm"
     SOURCE_TOOL = "tool"
-    SOURCE_CHOICES = [(SOURCE_UPLOAD, "File upload"), (SOURCE_PYPI, "PyPI (upstream)"),
-                      (SOURCE_NPM, "npm registry (upstream)"), (SOURCE_TOOL, "Import tool / CLI")]
+    SOURCE_FOLDER = "folder"
+    SOURCE_CHOICES = [(SOURCE_UPLOAD, "File upload"), (SOURCE_FOLDER, "Import folder"),
+                      (SOURCE_TOOL, "Import tool / CLI"),
+                      (SOURCE_PYPI, "PyPI (upstream)"), (SOURCE_NPM, "npm registry (upstream)")]
     STATUS_RUNNING = "running"
     STATUS_DONE = "done"
     STATUS_PARTIAL = "partial"

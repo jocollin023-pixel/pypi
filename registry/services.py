@@ -4,6 +4,7 @@ import hashlib
 import io
 import ipaddress
 import logging
+import os
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -17,6 +18,7 @@ from audit.models import AuditEvent
 from audit.utils import log_event
 from core.models import BlockedIP, SiteSettings, TrafficAlert
 
+from . import filetypes as ft
 from . import metadata as md
 from .models import (NODE, PYTHON, Dependency, Package, PackageFile, PackageMaintainer, PackageVersion,
                      normalize_name)
@@ -145,9 +147,13 @@ def publish_python_file(repository, fileobj, filename, identity, request=None, f
     """Store a wheel or sdist. `form` is the twine upload form (QueryDict) when available."""
     form = form or {}
     filename = filename.replace("\\", "/").split("/")[-1]
-    kind = md.python_file_kind(filename)
-    if kind is None:
-        raise PublishError("Only .whl and .tar.gz files are accepted for Python repositories.")
+    detected = ft.detect(filename, fileobj=fileobj)
+    if detected is None:
+        raise PublishError(f"Python repositories accept {ft.PYTHON_EXT_TEXT} files.")
+    if detected.ecosystem != PYTHON:
+        raise PublishError(f"{filename} is an npm package (it contains package.json and no Python packaging "
+                           f"files). Upload it to an npm repository.")
+    kind = detected.kind
     try:
         fn_name, fn_version, py_tag = md.parse_python_filename(filename)
     except md.MetadataError as exc:
@@ -309,7 +315,17 @@ def publish_npm(repository, url_name, body, identity, request=None):
     return published
 
 
-def import_npm_tarball(repository, fileobj, identity, request=None):
+def import_npm_tarball(repository, fileobj, identity, request=None, filename=""):
+    """Store an npm tarball (.tgz or .tar.gz). The stored file is always named <name>-<version>.tgz."""
+    filename = filename or getattr(fileobj, "name", "") or ""
+    filename = os.path.basename(filename.replace("\\", "/"))
+    if filename:
+        detected = ft.detect(filename, fileobj=fileobj)
+        if detected is None:
+            raise PublishError(f"npm repositories accept {ft.NODE_EXT_TEXT} tarballs.")
+        if detected.ecosystem != NODE:
+            raise PublishError(f"{filename} is a Python package ({detected.label}). "
+                               f"Upload it to a Python repository.")
     manifest = md.read_npm_tarball(fileobj)
     fileobj.seek(0)
     pf = store_npm_version(repository, manifest, fileobj.read(), identity, request, source="import")
@@ -391,12 +407,7 @@ def serve_package_file(request, identity, pf):
               version=pf.version.version, filename=pf.filename, via_token=identity.via_token)
     check_traffic(getattr(request, "client_ip", None), identity.user)
 
-    content_type = "application/octet-stream"
-    if pf.filename.endswith((".tgz", ".tar.gz")):
-        content_type = "application/gzip"
-    elif pf.filename.endswith(".whl"):
-        content_type = "application/zip"
-    resp = FileResponse(handle, as_attachment=True, filename=pf.filename, content_type=content_type)
+    resp = FileResponse(handle, as_attachment=True, filename=pf.filename, content_type=ft.content_type(pf.filename))
     resp["X-Checksum-Sha256"] = pf.sha256
     return resp, decision
 

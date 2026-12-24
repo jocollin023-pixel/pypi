@@ -27,6 +27,7 @@ urlpatterns = [
     path("audit/", views.audit, name="audit"),
     path("audit/export.csv", views.audit_export, name="audit_export"),
     path("import/", views.import_packages, name="import"),
+    path("import/folder/", views.import_folder, name="import_folder"),
     path("import/<int:pk>/", views.import_job, name="import_job"),
     path("settings/", views.site_settings, name="settings"),
     path("health/", views.health, name="health"),

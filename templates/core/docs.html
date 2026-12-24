@@ -60,6 +60,18 @@ npm whoami --registry {{ base }}/npm/{{ r.slug }}/</pre>
   <pre>python hub_import.py fetch pypi requests flask==3.0.0 --deps -o bundle/
 python hub_import.py fetch npm lodash @types/node@20.11.0 -o bundle/
 python hub_import.py push bundle/ --hub {{ base }} --token &lt;TOKEN&gt; --pypi-repo pypi --npm-repo npm</pre>
+  <p>Administrators can instead copy the bundle onto the server and import it from local storage, without uploading: <em>Admin → Import packages → Import from server folder</em>, or <code>python manage.py import_packages --dir &lt;folder&gt;</code>.</p>
+</div>
+
+<div class="card" id="file-types">
+  <h2>Package file types</h2>
+  <table>
+    <tr><th>Ecosystem</th><th>Type</th><th>Extensions</th></tr>
+    <tr><td>Python</td><td>wheel</td><td><code>.whl</code></td></tr>
+    <tr><td>Python</td><td>source distribution</td><td><code>.tar.gz</code>, <code>.zip</code>, <code>.tar.bz2</code>, <code>.tar.xz</code></td></tr>
+    <tr><td>Node</td><td>npm tarball</td><td><code>.tgz</code>, <code>.tar.gz</code></td></tr>
+  </table>
+  <p class="muted"><code>.tar.gz</code> and <code>.tgz</code> archives are opened to tell a Python sdist (top-level <code>PKG-INFO</code>, <code>setup.py</code> or <code>pyproject.toml</code>) from an npm tarball (top-level <code>package.json</code>). Uploading a file to the wrong kind of repository is refused.</p>
 </div>
 
 <div class="card">

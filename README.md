@@ -111,11 +111,52 @@ editing, removal, and pin/lock by staff.
 1. On a machine with internet access, `fetch` packages from PyPI or npm into a bundle folder,
    optionally with the full dependency tree.
 2. Carry the folder into the hub's network.
-3. `push` it to the hub with an API token, or import it on the server with
-   `python manage.py import_packages --repo pypi --dir D:\bundle\python` (and `--repo npm --dir ...\npm`).
+3. `push` it to the hub over HTTP with an API token, **or** copy it onto the server and import it
+   from local storage (below).
 
 Admins can also upload files on **Admin → Import packages**. See
 [tools/hub-import/README.md](tools/hub-import/README.md).
+
+## Package file types
+
+| Ecosystem | Type | Extensions |
+|---|---|---|
+| Python | wheel | `.whl` |
+| Python | source distribution (sdist) | `.tar.gz`, `.zip`, `.tar.bz2`, `.tar.xz` (and `.tgz`) |
+| Node | npm tarball | `.tgz`, `.tar.gz` |
+
+`.tar.gz` and `.tgz` are used by both ecosystems, so the hub opens these archives to decide: a top-level
+`PKG-INFO`, `setup.py`, `setup.cfg` or `pyproject.toml` means a Python sdist, and a top-level
+`package.json` means an npm tarball. The Python markers win, because many Python projects also include a
+`package.json` for front-end code. A file uploaded to the wrong kind of repository is rejected with a
+message saying where it belongs. npm tarballs are always served to npm as `<name>-<version>.tgz`,
+whatever their original file name. The same rules apply to uploads, twine, admin imports, the import
+folder and `tools/hub-import`.
+
+## Importing from local storage (no upload)
+
+Package files already on the server are imported straight from disk; nothing goes through HTTP.
+
+1. Copy files (any folder layout, e.g. a `fetch` bundle) into the import folder, `./import` by default
+   (`HUB_IMPORT_DIR`). Python files go to a Python repository and npm tarballs to an npm repository
+   (see *Package file types*).
+2. Open **Admin → Import packages → Import from server folder**. It lists every file with its package
+   name, version and whether it is already in the hub. Choose the target repositories, what to do with
+   each processed file (move to `import/_imported/<date-time>/`, leave in place, or delete), then
+   **Import selected** or **Import all**. Failed files always stay where they are.
+
+Or from the command line, with any folder:
+
+```
+python manage.py import_packages --list                    # preview HUB_IMPORT_DIR
+python manage.py import_packages --after move              # import everything in HUB_IMPORT_DIR
+python manage.py import_packages --dir D:\bundle           # any folder; pypi / npm repositories
+python manage.py import_packages --dir D:\bundle --pypi-repo internal-py --npm-repo internal-npm
+python manage.py import_packages --dir D:\bundle\python --repo pypi   # one repository only
+```
+
+Files already in the repository are skipped, so re-running an import is safe. Every import is logged
+as a job (Admin → Import packages) and in the audit log.
 
 ## Configuration
 
@@ -130,6 +171,7 @@ Settings come from environment variables:
 | `HUB_PUBLIC_BASE_URL` | request host | Absolute base for npm tarball URLs behind a proxy |
 | `HUB_TRUST_X_FORWARDED_FOR` | `false` | Use the client IP from the proxy header (needed for IP blocking behind nginx and similar) |
 | `HUB_STORAGE_DIR` | `./media` | Where package files are stored |
+| `HUB_IMPORT_DIR` | `./import` | Server folder for local imports (Admin → Import packages → Import from server folder) |
 | `HUB_DB_NAME` / `HUB_DB_USER` | `pynodehub` | MySQL database and user |
 | `HUB_DB_PASSWORD` | – | MySQL password |
 | `HUB_DB_HOST` / `HUB_DB_PORT` | `127.0.0.1` / `3306` | MySQL server |

@@ -6,7 +6,7 @@
   <div class="card">
     <form method="post" enctype="multipart/form-data" class="form">{% csrf_token %}
       <div><label>Repository</label><select name="repository" required>{% for r in repositories %}<option value="{{ r.pk }}">{{ r.name }} ({{ r.slug }}, {{ r.get_ecosystem_display }})</option>{% endfor %}</select></div>
-      <div><label>File</label><input type="file" name="file" accept=".whl,.tar.gz,.tgz,.gz" required><span class="helptext">Python: <code>.whl</code> or <code>.tar.gz</code> · Node: <code>.tgz</code> created by <code>npm pack</code></span></div>
+      <div><label>File</label><input type="file" name="file" accept="{{ file_types.accept }}" required><span class="helptext">Python: <code>{{ file_types.python }}</code> · Node: <code>{{ file_types.node }}</code> (e.g. from <code>npm pack</code>). The file is checked to be the right kind for the repository.</span></div>
       <button class="btn primary">Upload</button>
     </form>
   </div>
