@@ -45,6 +45,8 @@ class RegisterForm(UserCreationForm):
         super().__init__(*args, **kwargs)
         self.fields["username"].widget.attrs.update({"autocapitalize": "none", "pattern": "[A-Za-z0-9]+",
                                                      "title": "English letters and numbers only"})
+        for field in self.fields.values():   # a plain form: rules show up as errors only when broken
+            field.help_text = ""
 
 
 class LoginForm(AuthenticationForm):
