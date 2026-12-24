@@ -135,6 +135,31 @@ npm whoami --registry {{ base }}/node/{{ r.slug }}/</pre>
 </div>
 </div>
 
+<div class="card" id="browser-upload">
+  <h2>Upload from the browser</h2>
+  <p>No command line needed: {% if user.is_authenticated %}open <a href="{% url 'registry:upload' %}">Upload</a>{% else %}<a href="{% url 'accounts:login' %}">log in</a> and open <em>Upload</em>{% endif %}. It uses your login, not an API key.</p>
+  <h3>Package files</h3>
+  <ol>
+    <li>Choose the repository.</li>
+    <li>Under <em>Files</em>, choose one or more package files: <code>.whl</code> or a source archive for Python, <code>.tgz</code> for Node (from <code>npm pack</code>).</li>
+    <li>Click <em>Upload</em>. Each file gets its own row: <span class="badge ok">uploaded</span>, <span class="badge warn">waiting for approval</span>, <span class="badge">already on the hub</span> or <span class="badge danger">failed</span> with the reason. One bad file doesn't stop the others.</li>
+  </ol>
+  <h3 id="installed-node">Installed Node packages (a <code>node_modules</code> folder)</h3>
+  <p>Already installed the packages you need on another computer? Upload the installed folder as it is: no tarballs needed.</p>
+  <ol>
+    <li>Choose an <strong>npm</strong> repository.</li>
+    <li>Under <em>Or installed npm packages</em>, choose the project's <code>node_modules</code> folder (or any folder of unpacked package folders). The browser may ask you to confirm uploading the folder.</li>
+    <li>Click <em>Upload</em>. Your browser finds every package in the folder, including nested (<code>node_modules/a/node_modules/b</code>), scoped (<code>@scope/name</code>) and pnpm (<code>node_modules/.pnpm</code>) ones, packs each one like <code>npm pack</code>, and uploads the tarballs one by one.</li>
+  </ol>
+  <ul class="muted">
+    <li>A package is a folder whose <code>package.json</code> has a name and a version and isn't marked <code>private</code>. Your own project folder, at the top of the folder you choose, isn't uploaded.</li>
+    <li>Packages that are already on the hub show as <em>already on the hub</em>: uploading the same folder again is harmless.</li>
+    <li>The usual rules apply: new package names make you their owner; to add a version to someone else's package you must be its maintainer; uploads may wait for an administrator's approval.</li>
+    <li>npm only installs dependencies for the platform it ran on. A folder from a Windows x64 computer carries the Windows x64 builds of packages like <code>esbuild</code> or <code>sharp</code>; upload a folder from each platform your users need.</li>
+    <li>The folder option needs a current browser (Edge, Chrome or Firefox). If it isn't shown, run <code>npm pack</code> in each package folder and upload the <code>.tgz</code> files instead.</li>
+  </ul>
+</div>
+
 <div class="card" id="import-tool">
   <h2>Import tool</h2>
   <p>The standalone <code>tools/hub-import/hub_import.py</code> script (Python standard library only) runs outside the site: it downloads packages from PyPI / npmjs into a folder (on a machine with internet access) and pushes folders of packages into the hub using an API key. Useful for seeding or for air-gapped networks.</p>

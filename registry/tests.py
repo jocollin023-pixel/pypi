@@ -1822,3 +1822,57 @@ class MultiFileUploadPageTests(HubTestCase):
         [res] = self.client.post("/upload/", {"repository": self.pypi.pk, "file": f}, HTTP_X_UPLOAD_BATCH="1").json()["results"]
         self.assertFalse(res["ok"])
         self.assertEqual(self.client.post("/upload/", {"repository": self.pypi.pk}, HTTP_X_UPLOAD_BATCH="1").status_code, 400)
+
+    def batched(self, repo, name, data):
+        r = self.client.post("/upload/", {"repository": repo.pk, "file": SimpleUploadedFile(name, data)},
+                             HTTP_X_UPLOAD_BATCH="1")
+        return r.json()["results"][0]
+
+    def test_page_offers_installed_npm_folder(self):
+        self.client.force_login(self.alice)
+        r = self.client.get("/upload/")
+        self.assertContains(r, "data-npm-folder")
+        self.assertContains(r, "webkitdirectory")
+        self.assertContains(r, "js/npm-pack.js")
+
+    def test_already_on_the_hub_is_not_a_failure(self):
+        # alice uploads a package; bob uploads the same installed version from his node_modules
+        _, tgz = make_npm_tgz("shared-dep", "2.0.0")
+        self.client.force_login(self.alice)
+        self.assertTrue(self.batched(self.npm, "shared-dep-2.0.0.tgz", tgz)["ok"])
+        self.client.force_login(self.bob)
+        res = self.batched(self.npm, "shared-dep-2.0.0.tgz", tgz)
+        self.assertFalse(res["ok"])
+        self.assertTrue(res["duplicate"], res)            # not "you are not a maintainer"
+        # a new version of alice's package is still refused for bob, as a real failure
+        res = self.batched(self.npm, "shared-dep-2.1.0.tgz", make_npm_tgz("shared-dep", "2.1.0")[1])
+        self.assertFalse(res["ok"])
+        self.assertFalse(res["duplicate"])
+        self.assertIn("not a maintainer", res["message"])
+        # without the script: counted apart from failures
+        r = self.client.post("/upload/", {"repository": self.npm.pk, "file": [
+            SimpleUploadedFile("shared-dep-2.0.0.tgz", tgz), SimpleUploadedFile("bob-own-1.0.0.tgz", make_npm_tgz("bob-own")[1])]})
+        self.assertEqual((r.context["uploaded"], r.context["already"], r.context["failed"]), (1, 1, 0))
+        self.assertContains(r, "1 uploaded, 1 already on the hub")
+
+    def test_private_repository_contents_stay_private(self):
+        repo = Repository.objects.create(name="Secret npm", slug="secret-npm", ecosystem="node", is_private=True,
+                                         open_publishing=False)
+        RepositoryMember.objects.create(repository=repo, user=self.alice, role="write")
+        _, tgz = make_npm_tgz("hidden-pkg", "1.0.0")
+        self.client.force_login(self.alice)
+        self.assertTrue(self.batched(repo, "hidden-pkg-1.0.0.tgz", tgz)["ok"])
+        # bob can't see the repository: he is told he may not publish, not that the version exists
+        from registry.services import PublishError, import_npm_tarball
+        from tokens.auth import Identity
+        with self.assertRaises(PublishError) as ctx:
+            import_npm_tarball(repo, io.BytesIO(tgz), Identity(user=self.bob), filename="hidden-pkg-1.0.0.tgz")
+        self.assertFalse(ctx.exception.duplicate)
+        self.assertNotIn("previously published", ctx.exception.message)
+
+    def test_docs_and_faq_explain_installed_npm_upload(self):
+        from core.faq_defaults import DEFAULT_FAQ
+        r = self.client.get("/docs/")
+        self.assertContains(r, 'id="installed-node"')
+        self.assertContains(r, "Or installed npm packages")
+        self.assertTrue(any("node_modules" in q for _, q, _ in DEFAULT_FAQ))

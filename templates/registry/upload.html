@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Upload{% endblock %}
+{% block scripts %}<script src="{% static 'js/npm-pack.js' %}"></script>{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>Upload packages</h1><p>Prefer the command line? See <a href="{% url 'core:docs' %}">Getting started</a> for twine and npm publish.</p></div></div>
 <div class="grid two">
@@ -7,6 +9,9 @@
     <form method="post" enctype="multipart/form-data" class="form" data-file-upload>{% csrf_token %}
       <div><label>Repository</label><select name="repository" required>{% for r in repositories %}<option value="{{ r.pk }}">{{ r.name }} ({{ r.slug }}, {{ r.get_ecosystem_display }})</option>{% endfor %}</select></div>
       <div><label>Files</label><input type="file" name="file" multiple accept="{{ file_types.accept }}" required><span class="helptext">Choose one or more files. Python: <code>{{ file_types.python }}</code> · Node: <code>{{ file_types.node }}</code> (e.g. from <code>npm pack</code>). Each file is checked to be the right kind for the repository.</span></div>
+      <div class="folder-pick" hidden><label>Or installed npm packages</label>
+        <input type="file" data-npm-folder webkitdirectory directory multiple>
+        <span class="helptext">Choose a <code>node_modules</code> folder (or a folder of unpacked package folders). Your browser packs each package in it, including nested and scoped ones, like <code>npm pack</code> and uploads the tarballs. Choose an npm repository above. Packages that are already on the hub are listed as such and skipped.</span></div>
       <button class="btn primary">Upload</button>
     </form>
   </div>
@@ -22,13 +27,13 @@
 </div>
 
 <div class="card flush upload-results"{% if not results %} hidden{% endif %}>
-  <div class="card-head" style="padding:0 1.25rem"><h3 data-r="headline">{% if results %}{{ uploaded }} uploaded{% if failed %}, {{ failed }} failed{% endif %}{% endif %}</h3><span class="muted" data-r="count"></span></div>
+  <div class="card-head" style="padding:0 1.25rem"><h3 data-r="headline">{% if results %}{{ uploaded }} uploaded{% if already %}, {{ already }} already on the hub{% endif %}{% if failed %}, {{ failed }} failed{% endif %}{% endif %}</h3><span class="muted" data-r="count"></span></div>
   <div style="padding:0 1.25rem"><div class="meter" data-r="meter" hidden><div data-r="bar" style="width:0%"></div></div></div>
   <div class="table-wrap"><table>
     <thead><tr><th>File</th><th>Result</th></tr></thead>
     <tbody data-r="rows">{% for r in results %}<tr>
       <td class="mono"><small>{{ r.file }}</small></td>
-      <td>{% if r.ok %}<span class="badge {% if r.pending %}warn{% else %}ok{% endif %}">{% if r.pending %}waiting for approval{% else %}uploaded{% endif %}</span> <a href="{{ r.url }}">{{ r.package }}</a>{% else %}<span class="badge danger">failed</span> {{ r.message }}{% endif %}</td>
+      <td>{% if r.ok %}<span class="badge {% if r.pending %}warn{% else %}ok{% endif %}">{% if r.pending %}waiting for approval{% else %}uploaded{% endif %}</span> <a href="{{ r.url }}">{{ r.package }}</a>{% elif r.duplicate %}<span class="badge">already on the hub</span> {{ r.message }}{% else %}<span class="badge danger">failed</span> {{ r.message }}{% endif %}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
 </div>

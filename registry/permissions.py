@@ -24,8 +24,9 @@ def can_read_repository(identity, repository):
     return member_role(user, repository) is not None
 
 
-def publish_denial(identity, repository, package=None):
-    """Return a reason string if `identity` may NOT publish, else None."""
+def account_denial(identity, repository):
+    """The part of publish_denial that does not depend on the package: who is publishing, with which key,
+    into which repository. Returns a reason string, or None."""
     user = identity.user
     if user is None:
         return "Authentication required: use an API key with the 'publish' scope."
@@ -40,6 +41,15 @@ def publish_denial(identity, repository, package=None):
             return "This API key is restricted to another repository."
     if not repository.allow_uploads:
         return f"Uploads to repository '{repository.slug}' are disabled."
+    return None
+
+
+def publish_denial(identity, repository, package=None):
+    """Return a reason string if `identity` may NOT publish, else None."""
+    denial = account_denial(identity, repository)
+    if denial:
+        return denial
+    user = identity.user
     if user.is_staff:
         return None
     role = member_role(user, repository)

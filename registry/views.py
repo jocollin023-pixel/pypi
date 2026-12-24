@@ -256,7 +256,8 @@ def _upload_one(request, repo, identity, f):
     except PublishError as exc:
         log_event(AuditEvent.UPLOAD_REJECTED, request=request, success=False, repository=repo,
                   filename=f.name, message=exc.message)
-        return {"file": f.name, "ok": False, "message": exc.message}
+        message = "Uploaded before: nothing to do." if exc.duplicate else exc.message
+        return {"file": f.name, "ok": False, "duplicate": exc.duplicate, "message": message}
     note = rename_note(pf)
     pending = not pf.version.approved
     message = f"Uploaded {pf.filename}" + (f" ({note})" if note else "") + \
@@ -294,5 +295,7 @@ def upload_page(request):
                 results = []
     return render(request, "registry/upload.html", {
         "repositories": repos, "results": results,
-        "uploaded": sum(1 for r in results if r["ok"]), "failed": sum(1 for r in results if not r["ok"]),
+        "uploaded": sum(1 for r in results if r["ok"]),
+        "already": sum(1 for r in results if r.get("duplicate")),
+        "failed": sum(1 for r in results if not r["ok"] and not r.get("duplicate")),
     })

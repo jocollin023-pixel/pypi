@@ -122,6 +122,15 @@ Or log in with your hub password, which creates a publish API key for you:
 npm login --auth-type=legacy --registry {HUB}/node/npm/
 ```
 """),
+    ("publish", "How do I upload Node packages I already installed (node_modules)?", """
+Open **Upload**, choose an **npm** repository, and under *Or installed npm packages* choose the `node_modules`
+folder. Your browser packs every package in it (nested and scoped ones too) like `npm pack` and uploads them
+one by one. No command line or API key is needed.
+
+Packages that are already on the hub are shown as *already on the hub*, so uploading the same folder again is
+harmless. npm only installs the builds for its own platform: a folder from a Windows x64 computer has the
+Windows x64 builds of packages like `esbuild`, so upload a folder from each platform your users need.
+"""),
     ("publish", "Why is my upload \"waiting for approval\"?", """
 The administrators can require approval for uploads, for new packages only or for every new version. A waiting
 upload is visible to you on its package page, but pip, npm and other users can't see it until an administrator

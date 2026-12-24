@@ -221,10 +221,13 @@ python manage.py import_packages --dir D:\bundle\python --repo pypi   # one repo
 python manage.py import_packages --dir C:\project\node_modules         # installed npm packages
 ```
 
-**Uploading installed npm packages.** Admin → Import packages → *Or installed npm packages* takes a whole
-folder from your computer (for example a project's `node_modules`). The browser finds the packages with the
-same rules as below, packs each one like `npm pack` and uploads the tarballs in batches, so the server never
-receives loose files. Choose an npm repository.
+**Uploading installed npm packages.** Any signed-in user can do this on **Upload** → *Or installed npm
+packages*, and admins can also do it on Admin → Import packages. Either way, choose a whole folder from your
+computer (for example a project's `node_modules`). The browser finds the packages with the same rules as below,
+packs each one like `npm pack` and uploads the tarballs, so the server never receives loose files. Choose an
+npm repository. On the Upload page the usual owner / maintainer / approval rules apply, each package gets its
+own result row, and packages that are already on the hub are listed as *already on the hub* instead of failing
+(Getting started → *Upload from the browser* explains it for users).
 
 **Installed npm packages.** Besides `.tgz` files, the import takes installed (unpacked) npm packages: point
 it at a `node_modules` folder, a project folder, or a folder of unpacked package folders. Every folder with

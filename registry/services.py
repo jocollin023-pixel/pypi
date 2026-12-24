@@ -23,17 +23,27 @@ from . import filetypes as ft
 from . import metadata as md
 from .models import (NODE, PYTHON, Dependency, Package, PackageFile, PackageMaintainer, PackageVersion,
                      normalize_name)
-from .permissions import can_read_repository, publish_denial
+from .permissions import account_denial, can_read_repository, publish_denial
 from .versioning import is_prerelease, sort_versions
 
 logger = logging.getLogger("hub.registry")
 
 
 class PublishError(Exception):
-    def __init__(self, message, status=400):
+    def __init__(self, message, status=400, duplicate=False):
         super().__init__(message)
         self.message = message
         self.status = status
+        self.duplicate = duplicate   # the file or version is already in the repository
+
+
+def _refuse_duplicate(repository, package, filename, version):
+    if repository.is_python and PackageFile.objects.filter(repository=repository, filename=filename).exists():
+        raise PublishError("File already exists. See the package page to manage existing files.", 400,
+                           duplicate=True)
+    if package is not None and not repository.is_python and package.versions.filter(version=version).exists():
+        raise PublishError(f"You cannot publish over the previously published version {version}.", 403,
+                           duplicate=True)
 
 
 @dataclass
@@ -88,14 +98,20 @@ def _store(repository, identity, request, *, name, version, filename, fileobj, p
     user = identity.user
     package = Package.objects.filter(repository=repository, normalized_name=normalized).first()
 
+    # Account and repository rights first. Then duplicates, before the package's maintainer check, so a file or
+    # version that is already here is reported as such (e.g. when uploading a whole node_modules folder).
+    denial = account_denial(identity, repository)
+    if denial:
+        raise PublishError(denial, 403)
+    readable = can_read_repository(identity, repository)   # a private repository's contents stay private
+    if readable:
+        _refuse_duplicate(repository, package, filename, version)
+
     denial = publish_denial(identity, repository, package)
     if denial:
         raise PublishError(denial, 403)
-
-    if eco == PYTHON and PackageFile.objects.filter(repository=repository, filename=filename).exists():
-        raise PublishError("File already exists. See the package page to manage existing files.", 400)
-    if package is not None and eco == NODE and package.versions.filter(version=version).exists():
-        raise PublishError(f"You cannot publish over the previously published version {version}.", 403)
+    if not readable:
+        _refuse_duplicate(repository, package, filename, version)
 
     _check_limits(repository, hashes.size)
     pending = needs_approval(user, package, source)
@@ -125,7 +141,7 @@ def _store(repository, identity, request, *, name, version, filename, fileobj, p
             pf.save()
         except IntegrityError:
             pf.file.storage.delete(pf.file.name)
-            raise PublishError("File already exists.", 400)
+            raise PublishError("File already exists.", 400, duplicate=True)
 
         # Refresh package-level fields when this upload is (or becomes) the newest stable release.
         all_versions = [v.version for v in package.versions.all()]
