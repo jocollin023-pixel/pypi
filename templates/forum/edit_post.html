@@ -1,6 +1,6 @@
-{% extends "base.html" %}
+{% extends "forum/base_forum.html" %}
 {% block title %}Edit post{% endblock %}
-{% block content %}
+{% block forum_content %}
 <div class="page-head"><div><p style="margin:0"><a href="{{ post.topic.get_absolute_url }}">← {{ post.topic.title }}</a></p><h1>Edit post</h1></div></div>
 <div class="card" style="max-width:820px"><form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">Save</button></form></div>
 {% endblock %}

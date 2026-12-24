@@ -1,6 +1,6 @@
-{% extends "base.html" %}
-{% block title %}New topic{% endblock %}
-{% block content %}
-<div class="page-head"><div><p style="margin:0"><a href="{% url 'forum:index' %}">Forum</a> / <a href="{{ category.get_absolute_url }}">{{ category.name }}</a> /</p><h1>New topic</h1></div></div>
-<div class="card" style="max-width:820px"><form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">Create topic</button></form></div>
+{% extends "forum/base_forum.html" %}
+{% block title %}New discussion{% endblock %}
+{% block forum_content %}
+<div class="page-head"><div><h1>New discussion</h1><p>Pick a category, give it a clear title and describe your question or idea.</p></div></div>
+<div class="card"><form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">Create topic</button></form></div>
 {% endblock %}

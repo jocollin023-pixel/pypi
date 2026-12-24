@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load humanize hub_avatar %}
+{% block content %}
+<div class="grid sidebar-left forum-layout">
+  <aside class="forum-sidebar">
+    {% if user.is_authenticated %}
+    <a class="btn primary forum-new" href="{% url 'forum:new_discussion' %}{% if active_category %}?category={{ active_category }}{% endif %}">New discussion</a>
+    {% else %}
+    <a class="btn forum-new" href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Log in to post</a>
+    {% endif %}
+    <form method="get" action="{% url 'forum:index' %}" class="forum-search" role="search">
+      <input type="search" name="q" value="{{ q|default:'' }}" placeholder="Search the forum…" aria-label="Search the forum">
+    </form>
+    <nav class="card flush forum-cats" aria-label="Forum categories">
+      <a href="{% url 'forum:index' %}" class="{% if not active_category %}active{% endif %}">All discussions</a>
+      <div class="forum-cats-head">Categories</div>
+      {% for c in sidebar_categories %}
+      <a href="{{ c.get_absolute_url }}" class="{% if c.slug == active_category %}active{% endif %}" title="{{ c.description }}">
+        <span class="cat-name">{{ c.name }}{% if c.staff_only_posting %} <span class="badge info" title="Only administrators post here">admin</span>{% endif %}</span>
+        <span class="count">{{ c.topic_count|intcomma }}</span>
+      </a>
+      {% endfor %}
+    </nav>
+  </aside>
+  <div class="forum-main">{% block forum_content %}{% endblock %}</div>
+</div>
+{% endblock %}

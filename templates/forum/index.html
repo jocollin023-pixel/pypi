@@ -1,18 +1,47 @@
-{% extends "base.html" %}{% load humanize %}
+{% extends "forum/base_forum.html" %}{% load humanize hub_avatar hub_markdown %}
 {% block title %}Forum{% endblock %}
-{% block content %}
+{% block forum_content %}
+{% if q %}
+<div class="page-head"><div><h1>Search results</h1><p>Topics matching “{{ q }}” · <a href="{% url 'forum:index' %}">clear search</a></p></div></div>
+<div class="card flush"><ul class="topic-list">
+  {% for t in page %}{% include "forum/_topic_row.html" with show_category=True %}
+  {% empty %}<li class="empty">No topics match your search.</li>{% endfor %}
+</ul></div>
+{% with querystring=request.GET.urlencode %}{% include "includes/pagination.html" %}{% endwith %}
+{% else %}
 <div class="page-head"><div><h1>Discussion forum</h1><p>Ask questions, share packages, report problems.</p></div></div>
-<div class="grid sidebar">
-  <div class="card flush"><div class="table-wrap"><table>
-    <tr><th>Category</th><th class="num">Topics</th><th>Latest</th></tr>
-    {% for c in categories %}
-    <tr><td><a href="{{ c.category.get_absolute_url }}"><strong>{{ c.category.name }}</strong></a><br><small>{{ c.category.description }}</small></td>
-      <td class="num">{{ c.topic_count }}</td>
-      <td>{% if c.last %}<a href="{{ c.last.get_absolute_url }}">{{ c.last.title|truncatechars:40 }}</a><br><small>{{ c.last.updated_at|naturaltime }}</small>{% else %}<span class="muted">—</span>{% endif %}</td></tr>
-    {% endfor %}
-  </table></div></div>
-  <div class="card"><h3>Recent activity</h3>
-    <ul class="side-list">{% for t in recent %}<li><span><a href="{{ t.get_absolute_url }}">{{ t.title|truncatechars:38 }}</a><br><small class="muted">{{ t.category.name }} · {{ t.author.username|default:"deleted" }}</small></span><span class="muted nowrap">{{ t.updated_at|naturaltime }}</span></li>{% empty %}<li class="muted">No topics yet.</li>{% endfor %}</ul>
+
+{% if announcements %}
+<section class="card flush announcements">
+  <div class="section-head"><h3>Announcements</h3>{% if announcement_category %}<a href="{{ announcement_category.get_absolute_url }}">All announcements →</a>{% endif %}</div>
+  {% for t in announcements %}
+  <article class="announcement-item">
+    {% avatar t.author %}
+    <div class="announcement-body">
+      <a class="topic-title" href="{{ t.get_absolute_url }}">{{ t.title }}</a>
+      {% if t.pinned %}<span class="badge info">pinned</span>{% endif %}
+      {% if t.created_at >= new_since %}<span class="badge ok">new</span>{% endif %}
+      {% if t.first_body %}<p class="excerpt">{{ t.first_body|markdown|striptags|truncatewords:40 }}</p>{% endif %}
+      <div class="topic-meta muted"><span>{{ t.author.username|default:"deleted user" }} · {{ t.created_at|date:"M j, Y" }}</span><span>{{ t.reply_count|intcomma }} repl{{ t.reply_count|pluralize:"y,ies" }}</span></div>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="card flush">
+  <div class="section-head">
+    <h3>{% if sort == "active" %}Recently active discussions{% else %}New discussions{% endif %}</h3>
+    <div class="tabs-inline" role="tablist">
+      <a href="{% url 'forum:index' %}" class="{% if sort == 'new' %}active{% endif %}">Newest</a>
+      <a href="{% url 'forum:index' %}?sort=active" class="{% if sort == 'active' %}active{% endif %}">Recently active</a>
+    </div>
   </div>
-</div>
+  <ul class="topic-list">
+    {% for t in page %}{% include "forum/_topic_row.html" with show_category=True %}
+    {% empty %}<li class="empty">No discussions yet.{% if user.is_authenticated %} <a href="{% url 'forum:new_discussion' %}">Start the first one.</a>{% endif %}</li>{% endfor %}
+  </ul>
+</section>
+{% if sort == "active" %}{% with querystring="sort=active" %}{% include "includes/pagination.html" %}{% endwith %}{% else %}{% include "includes/pagination.html" %}{% endif %}
+{% endif %}
 {% endblock %}

@@ -1208,3 +1208,52 @@ class HomePageSectionsTests(HubTestCase):
         # suspended users and uploads waiting for approval are left out
         self.bob.suspend("x")
         self.assertEqual([c.username for c in self.client.get("/").context["contributors"]], ["alice"])
+
+
+class ForumLayoutTests(HubTestCase):
+    def post_topic(self, user, slug, title, body="Body text"):
+        self.client.force_login(user)
+        return self.client.post(reverse("forum:new_discussion"), {"category": Category.objects.get(slug=slug).pk,
+                                                                  "title": title, "body": body})
+
+    def test_front_page_announcements_and_new_discussions(self):
+        self.post_topic(self.admin, "announcements", "Maintenance on Friday", "The hub will be **down** for an hour.")
+        self.post_topic(self.alice, "python", "Old question")
+        self.post_topic(self.bob, "help", "Newest question")
+        old = Topic.objects.get(title="Old question")
+        self.client.post(old.get_absolute_url(), {"body": "bump"})   # makes it the most recently active
+
+        r = self.client.get(reverse("forum:index"))
+        self.assertContains(r, "Announcements")
+        self.assertContains(r, "Maintenance on Friday")
+        self.assertContains(r, "The hub will be down for an hour.")       # Markdown excerpt, as plain text
+        self.assertContains(r, '<span class="badge ok">new</span>')
+        titles = [t.title for t in r.context["page"]]
+        self.assertEqual(titles, ["Newest question", "Old question"])     # newest first, no announcements
+        self.assertEqual([t.title for t in self.client.get(reverse("forum:index") + "?sort=active").context["page"]],
+                         ["Old question", "Newest question"])
+        # sidebar lists every category with its topic count, current one highlighted
+        r = self.client.get(reverse("forum:category", args=["help"]))
+        cats = {c.slug: c.topic_count for c in r.context["sidebar_categories"]}
+        self.assertEqual((cats["announcements"], cats["help"], cats["general"]), (1, 1, 0))
+        self.assertContains(r, 'class="active" title="Problems installing')
+        self.assertContains(self.client.get(old.get_absolute_url()), "All discussions")
+        # forum-wide search
+        r = self.client.get(reverse("forum:index") + "?q=bump")
+        self.assertEqual([t.title for t in r.context["page"]], ["Old question"])
+
+    def test_new_discussion_categories(self):
+        self.client.force_login(self.alice)
+        r = self.client.get(reverse("forum:new_discussion") + "?category=help")
+        choices = [c.slug for c in r.context["form"].fields["category"].queryset]
+        self.assertNotIn("announcements", choices)                          # admin-only category hidden
+        self.assertEqual(r.context["form"].initial["category"].slug, "help")
+        r = self.post_topic(self.alice, "announcements", "Sneaky")
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(Topic.objects.filter(title="Sneaky").exists())
+        self.post_topic(self.alice, "node", "npm question")
+        self.assertEqual(Topic.objects.get(title="npm question").category.slug, "node")
+        # the old per-category link fixes the category from the URL
+        self.client.post(reverse("forum:new_topic", args=["general"]), {"title": "Via category", "body": "x",
+                                                                       "category": Category.objects.get(slug="node").pk})
+        self.assertEqual(Topic.objects.get(title="Via category").category.slug, "general")

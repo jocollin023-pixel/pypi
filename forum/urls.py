@@ -6,6 +6,7 @@ app_name = "forum"
 
 urlpatterns = [
     path("", views.index, name="index"),
+    path("new/", views.new_topic, name="new_discussion"),
     path("c/<slug:slug>/", views.category, name="category"),
     path("c/<slug:slug>/new/", views.new_topic, name="new_topic"),
     path("t/<int:pk>/", views.topic, name="topic"),

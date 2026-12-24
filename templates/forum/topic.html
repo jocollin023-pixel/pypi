@@ -1,8 +1,13 @@
-{% extends "base.html" %}{% load hub_avatar %}{% load hub_markdown humanize %}
+{% extends "forum/base_forum.html" %}{% load hub_avatar %}{% load hub_markdown humanize %}
 {% block title %}{{ topic.title }} · Forum{% endblock %}
-{% block content %}
+{% block forum_content %}
 <div class="page-head">
-  <div><p style="margin:0"><a href="{% url 'forum:index' %}">Forum</a> / <a href="{{ topic.category.get_absolute_url }}">{{ topic.category.name }}</a> /</p>
+  <div><p style="margin:0"><a href="{{ topic.category.get_absolute_url }}">← {{ topic.category.name }}</a></p>
+    <div class="topic-author">
+      {% avatar topic.author %}
+      <div>{% if topic.author %}<a href="{% url 'accounts:public_profile' topic.author.username %}"><strong>{{ topic.author.username }}</strong></a>{% if topic.author.is_staff %} <span class="badge info">staff</span>{% endif %}{% else %}<em>deleted user</em>{% endif %}
+        <div class="muted"><small>started {{ topic.created_at|naturaltime }} · {{ topic.views|intcomma }} view{{ topic.views|pluralize }}</small></div></div>
+    </div>
     <h1>{% if topic.locked %}🔒 {% endif %}{{ topic.title }}</h1>
     {% if topic.package %}<p>About <a href="{{ topic.package.get_absolute_url }}">{{ topic.package.name }}</a></p>{% endif %}</div>
   {% if user.is_staff %}<div class="row">
@@ -11,22 +16,15 @@
     <form class="inline" method="post" action="{% url 'forum:moderate' topic.pk %}" data-confirm="Delete this topic and all replies?">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="btn small danger">Delete</button></form>
   </div>{% endif %}
 </div>
-<div class="card flush">
-  {% for p in posts %}
-  <div class="post" id="post-{{ p.pk }}">
-    <div class="author">{% avatar p.author %}<br>
-      {% if p.author %}<a href="{% url 'accounts:public_profile' p.author.username %}"><strong>{{ p.author.username }}</strong></a>{% if p.author.is_staff %}<br><span class="badge info">staff</span>{% endif %}{% else %}<em>deleted</em>{% endif %}</div>
-    <div>
-      <div class="body">{% if p.is_removed %}<em class="muted">This post was removed.</em>{% else %}<div class="markdown">{{ p.body|markdown }}</div>{% endif %}</div>
-      <div class="foot"><span>{{ p.created_at|date:"Y-m-d H:i" }}</span>{% if p.edited_at %}<span>edited {{ p.edited_at|naturaltime }}</span>{% endif %}
-        {% if not p.is_removed and user.is_authenticated %}{% if p.author == user or user.is_staff %}
-        <a href="{% url 'forum:edit_post' p.pk %}">Edit</a>
-        <form class="inline" method="post" action="{% url 'forum:moderate' topic.pk %}" data-confirm="Remove this post?">{% csrf_token %}<input type="hidden" name="action" value="remove_post"><input type="hidden" name="post_id" value="{{ p.pk }}"><button class="linkbtn" style="color:var(--danger);font-size:.8rem">Remove</button></form>
-        {% endif %}{% endif %}</div>
-    </div>
-  </div>
-  {% endfor %}
+{% if opener %}
+<div class="card flush topic-opener">{% include "forum/_post.html" with p=opener is_opener=True %}</div>
+{% endif %}
+{% if replies %}
+<h3 class="replies-head">{{ topic.reply_count|intcomma }} repl{{ topic.reply_count|pluralize:"y,ies" }}</h3>
+<div class="card flush replies">
+  {% for p in replies %}{% include "forum/_post.html" %}{% endfor %}
 </div>
+{% endif %}
 {% with page=posts %}{% include "includes/pagination.html" %}{% endwith %}
 <div id="bottom"></div>
 {% if user.is_authenticated %}
