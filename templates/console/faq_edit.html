@@ -1,0 +1,7 @@
+{% extends "console/base_console.html" %}
+{% block title %}{% if entry %}Edit question{% else %}New question{% endif %}{% endblock %}
+{% block console %}
+<div class="page-head"><div><p style="margin:0"><a href="{% url 'console:faq' %}">← FAQ</a></p><h1>{% if entry %}Edit question{% else %}New question{% endif %}</h1></div>
+  {% if entry %}<form method="post" data-confirm="Delete this question?">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="btn danger small">Delete</button></form>{% endif %}</div>
+<div class="card"><form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">Save</button></form></div>
+{% endblock %}

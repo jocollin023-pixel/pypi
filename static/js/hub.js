@@ -203,3 +203,29 @@ document.querySelectorAll("textarea[data-markdown]").forEach(function (area) {
     }
   });
 })();
+
+// FAQ: filter questions as you type, and open the question named in the URL (#faq-12).
+(function () {
+  const input = document.getElementById("faq-search");
+  if (!input) return;
+  const items = Array.prototype.slice.call(document.querySelectorAll("[data-faq-item]"));
+  const sections = document.querySelectorAll("[data-faq-section]");
+  const none = document.getElementById("faq-none");
+  input.addEventListener("input", function () {
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    items.forEach(function (item) {
+      const text = item.textContent.toLowerCase();
+      const match = words.every(function (w) { return text.indexOf(w) !== -1; });
+      item.hidden = !match;
+      item.open = match && words.length > 0;
+      if (match) shown++;
+    });
+    sections.forEach(function (s) { s.hidden = !s.querySelector("[data-faq-item]:not([hidden])"); });
+    none.hidden = shown > 0;
+  });
+  if (location.hash.indexOf("#faq-") === 0) {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target) { target.open = true; target.scrollIntoView(); }
+  }
+})();

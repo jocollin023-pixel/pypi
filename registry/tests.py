@@ -1257,3 +1257,45 @@ class ForumLayoutTests(HubTestCase):
         self.client.post(reverse("forum:new_topic", args=["general"]), {"title": "Via category", "body": "x",
                                                                        "category": Category.objects.get(slug="node").pk})
         self.assertEqual(Topic.objects.get(title="Via category").category.slug, "general")
+
+
+class FAQTests(HubTestCase):
+    def test_default_questions_on_faq_page(self):
+        from core.faq_defaults import DEFAULT_FAQ
+        from core.models import FAQ
+        self.assertEqual(FAQ.objects.count(), len(DEFAULT_FAQ))
+        r = self.client.get(reverse("core:faq"))
+        for q in ("How do I install a Python package with pip?", "How do I upload a Python package?",
+                  "My account is suspended. What does that mean?"):
+            self.assertContains(r, q)
+        # {HUB} becomes the hub's address, Markdown is rendered
+        self.assertContains(r, "pip install --index-url http://testserver/python/pypi/simple/ PACKAGE")
+        self.assertNotContains(r, "{HUB}")
+        self.assertContains(r, "<strong>Python</strong>")
+        self.assertEqual([s["key"] for s in r.context["sections"]],
+                         ["start", "install", "publish", "account", "access", "forum"])
+        self.assertContains(self.client.get("/"), 'href="/faq/"')        # linked from the top bar
+
+    def test_admin_manages_faq(self):
+        from core.models import FAQ
+        self.client.force_login(self.alice)
+        self.assertEqual(self.client.get(reverse("console:faq")).status_code, 403)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(reverse("console:faq")).status_code, 200)
+        r = self.client.post(reverse("console:faq_new"), {"section": "install", "question": "Can I use conda?",
+                                                          "answer": "No, use pip.", "order": 5, "is_published": "on"})
+        self.assertEqual(r.status_code, 302)
+        entry = FAQ.objects.get(question="Can I use conda?")
+        self.assertEqual(self.client.get(reverse("core:faq")).context["sections"][1]["entries"][0], entry)
+        # hide it
+        self.client.post(reverse("console:faq_edit", args=[entry.pk]), {"section": "install", "question": entry.question,
+                                                                        "answer": entry.answer, "order": 5})
+        self.assertNotContains(self.client.get(reverse("core:faq")), "Can I use conda?")
+        # delete a default question, then restore the defaults
+        default = FAQ.objects.get(question="I forgot my password")
+        self.client.post(reverse("console:faq_edit", args=[default.pk]), {"action": "delete"})
+        self.assertFalse(FAQ.objects.filter(question="I forgot my password").exists())
+        self.client.post(reverse("console:faq"), {"action": "restore_defaults"})
+        self.assertTrue(FAQ.objects.filter(question="I forgot my password").exists())
+        self.assertTrue(FAQ.objects.filter(question="Can I use conda?").exists())   # own questions are kept
+        self.assertTrue(AuditEvent.objects.filter(action="settings_changed", message__startswith="FAQ").exists())

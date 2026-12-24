@@ -9,7 +9,8 @@ from django.utils import timezone
 
 from accounts.models import User
 
-from core.models import SiteSettings
+from core.markdown import render_markdown
+from core.models import FAQ, SiteSettings
 from forum.models import Topic
 from registry.models import NODE, PYTHON, Package, PackageVersion, Repository
 from registry.permissions import can_read_repository
@@ -160,3 +161,21 @@ def error_403(request, exception=None):
 
 def error_404(request, exception=None):
     return render(request, "core/error.html", {"code": 404, "message": "Page not found."}, status=404)
+
+
+def faq_sections(entries):
+    """Group FAQ entries by section, in the sections' fixed order."""
+    groups = {}
+    for e in entries:
+        groups.setdefault(e.section, []).append(e)
+    labels = dict(FAQ.SECTIONS)
+    return [{"key": k, "label": labels.get(k, k), "entries": groups[k]}
+            for k in sorted(groups, key=FAQ.section_rank)]
+
+
+def faq(request):
+    base = base_url(request)
+    entries = list(FAQ.objects.filter(is_published=True))
+    for e in entries:
+        e.answer_html = render_markdown(e.answer.replace("{HUB}", base))
+    return render(request, "core/faq.html", {"sections": faq_sections(entries)})

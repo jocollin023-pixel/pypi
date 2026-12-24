@@ -3,6 +3,7 @@ import os
 from datetime import datetime, time, timedelta
 from functools import wraps
 
+from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
@@ -17,7 +18,7 @@ from django.views.decorators.http import require_POST
 from accounts.models import User
 from audit.models import AuditEvent
 from audit.utils import log_event
-from core.models import BlockedIP, SiteSettings, TrafficAlert
+from core.models import FAQ, BlockedIP, SiteSettings, TrafficAlert
 from registry import importers
 from registry.models import (NODE, PYTHON, ImportJob, Package, PackageFile, PackageVersion, Repository,
                              RepositoryMember)
@@ -781,3 +782,48 @@ def site_settings(request):
 
 def health(request):
     return HttpResponse("ok", content_type="text/plain")
+
+
+class FAQForm(forms.ModelForm):
+    class Meta:
+        model = FAQ
+        fields = ("section", "question", "answer", "order", "is_published")
+        widgets = {"answer": forms.Textarea(attrs={"rows": 12, "data-markdown": "1"})}
+
+
+@staff_required
+def faq_list(request):
+    if request.method == "POST" and request.POST.get("action") == "restore_defaults":
+        from core.faq_defaults import DEFAULT_FAQ
+        existing = set(FAQ.objects.values_list("question", flat=True))
+        start = (FAQ.objects.aggregate(m=Max("order"))["m"] or 0) + 10
+        added = [FAQ(section=s, question=q, answer=a.strip(), order=start + i * 10)
+                 for i, (s, q, a) in enumerate(x for x in DEFAULT_FAQ if x[1] not in existing)]
+        FAQ.objects.bulk_create(added)
+        log_event(AuditEvent.SETTINGS_CHANGED, request=request, message=f"FAQ: restored {len(added)} default questions")
+        messages.success(request, f"Restored {len(added)} default question{'s' if len(added) != 1 else ''}."
+                         if added else "All default questions are already there.")
+        return redirect("console:faq")
+    from core.views import faq_sections
+    return render(request, "console/faq.html", {"sections": faq_sections(FAQ.objects.all())})
+
+
+@staff_required
+def faq_edit(request, pk=None):
+    entry = get_object_or_404(FAQ, pk=pk) if pk else None
+    if request.method == "POST" and request.POST.get("action") == "delete" and entry:
+        log_event(AuditEvent.SETTINGS_CHANGED, request=request, message=f"FAQ deleted: {entry.question}"[:255])
+        entry.delete()
+        messages.success(request, "Question deleted.")
+        return redirect("console:faq")
+    initial = {}
+    if entry is None:
+        initial["order"] = (FAQ.objects.aggregate(m=Max("order"))["m"] or 0) + 10
+    form = FAQForm(request.POST or None, instance=entry, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        saved = form.save()
+        log_event(AuditEvent.SETTINGS_CHANGED, request=request,
+                  message=f"FAQ {'updated' if entry else 'added'}: {saved.question}"[:255])
+        messages.success(request, "Question saved.")
+        return redirect("console:faq")
+    return render(request, "console/faq_edit.html", {"form": form, "entry": entry})

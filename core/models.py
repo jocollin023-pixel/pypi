@@ -230,3 +230,35 @@ class TrafficAlert(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()} from {self.ip}"
+
+
+class FAQ(models.Model):
+    """A question on the FAQ page. Answers are Markdown; {HUB} is replaced by the hub's address."""
+
+    SECTIONS = [
+        ("start", "Getting started"),
+        ("install", "Installing packages"),
+        ("publish", "Publishing packages"),
+        ("account", "Accounts & API tokens"),
+        ("access", "Blocks & access problems"),
+        ("forum", "Forum & help"),
+    ]
+
+    section = models.CharField(max_length=20, choices=SECTIONS, default="start")
+    question = models.CharField(max_length=255)
+    answer = models.TextField(help_text="Markdown. {HUB} is replaced by this hub's address, e.g. {HUB}/docs/.")
+    order = models.PositiveIntegerField(default=0, help_text="Lower numbers come first within the section.")
+    is_published = models.BooleanField("published", default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+        verbose_name = "FAQ entry"
+        verbose_name_plural = "FAQ entries"
+
+    def __str__(self):
+        return self.question
+
+    @classmethod
+    def section_rank(cls, key):
+        return [k for k, _ in cls.SECTIONS].index(key) if key in dict(cls.SECTIONS) else len(cls.SECTIONS)

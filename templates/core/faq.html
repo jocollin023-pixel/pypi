@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}FAQ{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Frequently asked questions</h1><p>How to install and publish packages, manage your account, and what to do when something is blocked.</p></div>
+  {% if user.is_staff %}<a class="btn" href="{% url 'console:faq' %}">Manage FAQ</a>{% endif %}
+</div>
+{% if sections %}
+<div class="faq-tools">
+  <input type="search" id="faq-search" placeholder="Search questions…" aria-label="Search the FAQ" autocomplete="off">
+  <nav class="faq-jump" aria-label="FAQ sections">{% for s in sections %}<a href="#{{ s.key }}">{{ s.label }}</a>{% endfor %}</nav>
+</div>
+<p id="faq-none" class="card muted" hidden>No questions match your search. Try other words, or ask in the <a href="{% url 'forum:index' %}">forum</a>.</p>
+{% for s in sections %}
+<section class="faq-section" id="{{ s.key }}" data-faq-section>
+  <h2>{{ s.label }}</h2>
+  <div class="card flush">
+    {% for e in s.entries %}
+    <details class="faq-item" id="faq-{{ e.pk }}" data-faq-item>
+      <summary>{{ e.question }}</summary>
+      <div class="markdown faq-answer">{{ e.answer_html }}</div>
+    </details>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+<p class="muted">Didn't find an answer? See the <a href="{% url 'core:docs' %}">Getting started page</a> or ask in the <a href="{% url 'forum:index' %}">forum</a>.</p>
+{% else %}
+<div class="card muted">No questions yet.{% if user.is_staff %} <a href="{% url 'console:faq' %}">Add some.</a>{% endif %}</div>
+{% endif %}
+{% endblock %}
