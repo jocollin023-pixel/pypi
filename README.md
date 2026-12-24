@@ -221,6 +221,11 @@ python manage.py import_packages --dir D:\bundle\python --repo pypi   # one repo
 python manage.py import_packages --dir C:\project\node_modules         # installed npm packages
 ```
 
+**Uploading installed npm packages.** Admin → Import packages → *Or installed npm packages* takes a whole
+folder from your computer (for example a project's `node_modules`). The browser finds the packages with the
+same rules as below, packs each one like `npm pack` and uploads the tarballs in batches, so the server never
+receives loose files. Choose an npm repository.
+
 **Installed npm packages.** Besides `.tgz` files, the import takes installed (unpacked) npm packages: point
 it at a `node_modules` folder, a project folder, or a folder of unpacked package folders. Every folder with
 a `package.json` that has a name and version (and is not `"private": true`) is packed the way `npm pack`
@@ -240,6 +245,23 @@ would from the original tarball. An installed folder can hold files built during
 The command prints one line per item as it goes (`[12/120  10%] OK  path`). Files already in the repository
 are skipped, so re-running an import is safe. Every import is logged
 as a job (Admin → Import packages) and in the audit log.
+
+## Missing dependencies
+
+**Admin → Missing dependencies** shows what hosted packages need but the hub can't provide, so you know what to
+fetch with `tools/hub-import`:
+
+* **Missing packages**: dependencies of the hosted packages (latest version of each, or every version) that are
+  *not hosted*, or hosted but with *no matching version* (npm ranges such as `^1.2.0 || >=3` and Python
+  specifiers are checked). Optional dependencies / extras and npm peer dependencies can be included. Python
+  dependencies that apply only under a condition (`python_version < "3.11"`, `sys_platform == "darwin"`) are
+  marked and listed last. npm dependencies taken from git, files or URLs are left out. Export as CSV, or copy
+  the ready-made `hub_import.py fetch ... --deps` commands.
+* **Platform builds**: npm packages that ship native code as one optional package per platform (esbuild,
+  rollup, sharp, swc, ...) with the Windows / Linux / macOS x64 and arm64 builds that are hosted or missing. npm
+  silently skips a missing build, and the package then fails when it runs on that platform.
+* **Requested but not hosted**: names pip or npm asked this hub for and didn't find (requests from package
+  managers only). A name leaves the list once the package is imported.
 
 ## Configuration
 

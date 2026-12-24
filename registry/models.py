@@ -338,6 +338,29 @@ class ImportJob(models.Model):
             timezone.now() - self.updated_at > self.STALLED_AFTER
 
 
+class MissingRequest(models.Model):
+    """A package that pip or npm asked this hub for and that is not hosted (one row per name and repository).
+
+    npm also asks for every optional dependency of a package, including the builds for other platforms, so this
+    shows what a client needed, not only what it failed to install. Only requests from package managers are
+    recorded, so browsers and scripts can't fill the list."""
+
+    repository = models.ForeignKey(Repository, on_delete=models.CASCADE, related_name="missing_requests")
+    name = models.CharField(max_length=214)
+    normalized_name = models.CharField(max_length=214)
+    count = models.PositiveIntegerField(default=0)
+    first_seen = models.DateTimeField(auto_now_add=True)
+    last_seen = models.DateTimeField(default=timezone.now)
+    last_client = models.CharField(max_length=255, blank=True, help_text="User-Agent of the latest request.")
+
+    class Meta:
+        unique_together = [("repository", "normalized_name")]
+        ordering = ["-last_seen"]
+
+    def __str__(self):
+        return f"{self.repository.slug}/{self.name} ({self.count})"
+
+
 class UserDownloadDay(models.Model):
     """Successful package downloads per user and day.
 

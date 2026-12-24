@@ -413,3 +413,7 @@ img.avatar { object-fit: cover; background: var(--border); }
 .upload-progress .progress-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .upload-progress p { margin: 0; overflow-wrap: anywhere; }
 .upload-progress.failed .meter > div { background: var(--danger); }
+.filters .checks { display: flex; flex-direction: column; gap: 2px; padding-bottom: 4px; }
+.filters .checks label.check { text-transform: none; font-size: .86rem; color: var(--text, inherit); display: flex; gap: 6px; align-items: center; }
+.platform-grid td { white-space: nowrap; }
+.platform-grid .badge { margin: 1px 0; }

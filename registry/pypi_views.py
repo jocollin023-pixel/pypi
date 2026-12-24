@@ -9,6 +9,7 @@ from audit.models import AuditEvent
 from audit.utils import log_event
 from tokens.auth import authenticate_request
 
+from .missing import record_request
 from .models import PYTHON, Package, PackageFile, Repository, normalize_name
 from .services import PublishError, check_read, publish_python_file, rename_note, serve_package_file
 from .versioning import sort_versions
@@ -58,6 +59,7 @@ def simple_project(request, repo, name):
         return _denied(decision)
     package = Package.objects.filter(repository=repository, normalized_name=normalized).first()
     if package is None:
+        record_request(request, repository, name)
         raise Http404("No such project")
     rows = []
     versions = sort_versions(list(package.versions.filter(approved=True).prefetch_related("files")), PYTHON)

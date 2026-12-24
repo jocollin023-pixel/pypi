@@ -7,7 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.db.models.functions import TruncHour
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -246,27 +246,53 @@ def package_action(request, repo, name):
     return back
 
 
+def _upload_one(request, repo, identity, f):
+    """Publish one uploaded file. Returns a result dict for the page (and its script)."""
+    try:
+        if repo.is_python:
+            pf = publish_python_file(repo, f, f.name, identity, request=request)
+        else:
+            pf = import_npm_tarball(repo, f, identity, request=request, filename=f.name)
+    except PublishError as exc:
+        log_event(AuditEvent.UPLOAD_REJECTED, request=request, success=False, repository=repo,
+                  filename=f.name, message=exc.message)
+        return {"file": f.name, "ok": False, "message": exc.message}
+    note = rename_note(pf)
+    pending = not pf.version.approved
+    message = f"Uploaded {pf.filename}" + (f" ({note})" if note else "") + \
+        (": waiting for an administrator's approval." if pending else ".")
+    return {"file": f.name, "ok": True, "pending": pending, "message": message,
+            "package": f"{pf.version.package.name} {pf.version.version}", "url": pf.version.get_absolute_url()}
+
+
 @login_required
 def upload_page(request):
-    """Upload a package from the browser (alternative to twine / npm publish)."""
+    """Upload packages from the browser (alternative to twine / npm publish).
+
+    Several files can be chosen. The page's script sends them one per request and shows each result as it
+    comes (the request carries X-Upload-Batch and gets JSON back); without the script all files go in one
+    request and the results are listed on the page."""
     repos = [r for r in visible_repositories(request) if r.allow_uploads]
+    results = []
     if request.method == "POST":
+        batched = request.headers.get("X-Upload-Batch") == "1"
         repo = get_object_or_404(Repository, pk=request.POST.get("repository"))
         identity = Identity(user=request.user)
-        f = request.FILES.get("file")
-        if f is None:
-            messages.error(request, "Choose a file to upload.")
+        files = request.FILES.getlist("file")
+        if not files:
+            if batched:
+                return JsonResponse({"results": [], "error": "Choose a file to upload."}, status=400)
+            messages.error(request, "Choose at least one file to upload.")
         else:
-            try:
-                if repo.is_python:
-                    pf = publish_python_file(repo, f, f.name, identity, request=request)
-                else:
-                    pf = import_npm_tarball(repo, f, identity, request=request, filename=f.name)
-                note = rename_note(pf)
-                messages.success(request, f"Uploaded {pf.filename}" + (f" ({note})." if note else "."))
-                return redirect(pf.version.get_absolute_url())
-            except PublishError as exc:
-                log_event(AuditEvent.UPLOAD_REJECTED, request=request, success=False, repository=repo,
-                          filename=f.name, message=exc.message)
-                messages.error(request, exc.message)
-    return render(request, "registry/upload.html", {"repositories": repos})
+            results = [_upload_one(request, repo, identity, f) for f in files]
+            if batched:
+                return JsonResponse({"results": results})
+            if len(results) == 1:
+                (messages.success if results[0]["ok"] else messages.error)(request, results[0]["message"])
+                if results[0]["ok"]:
+                    return redirect(results[0]["url"])
+                results = []
+    return render(request, "registry/upload.html", {
+        "repositories": repos, "results": results,
+        "uploaded": sum(1 for r in results if r["ok"]), "failed": sum(1 for r in results if not r["ok"]),
+    })

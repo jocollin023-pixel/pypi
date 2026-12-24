@@ -16,6 +16,7 @@ from audit.utils import log_event
 from tokens.auth import authenticate_request
 from tokens.models import APIToken
 
+from .missing import record_request
 from .models import NODE, Package, PackageFile, Repository, normalize_name
 from .services import PublishError, check_read, publish_npm, serve_package_file
 from .versioning import latest, sort_versions
@@ -181,6 +182,7 @@ def package_document(request, repo, name):
             return _error(decision.message, decision.status)
         package = _get_package(repository, name)
         if package is None:
+            record_request(request, repository, name)
             return _error("Not found: this hub only serves packages that have been imported into it.", 404)
         return JsonResponse(build_packument(request, repository, package))
 

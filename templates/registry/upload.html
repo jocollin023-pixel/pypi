@@ -1,23 +1,35 @@
 {% extends "base.html" %}
 {% block title %}Upload{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Upload a package</h1><p>Prefer the command line? See <a href="{% url 'core:docs' %}">Getting started</a> for twine and npm publish.</p></div></div>
+<div class="page-head"><div><h1>Upload packages</h1><p>Prefer the command line? See <a href="{% url 'core:docs' %}">Getting started</a> for twine and npm publish.</p></div></div>
 <div class="grid two">
   <div class="card">
-    <form method="post" enctype="multipart/form-data" class="form">{% csrf_token %}
+    <form method="post" enctype="multipart/form-data" class="form" data-file-upload>{% csrf_token %}
       <div><label>Repository</label><select name="repository" required>{% for r in repositories %}<option value="{{ r.pk }}">{{ r.name }} ({{ r.slug }}, {{ r.get_ecosystem_display }})</option>{% endfor %}</select></div>
-      <div><label>File</label><input type="file" name="file" accept="{{ file_types.accept }}" required><span class="helptext">Python: <code>{{ file_types.python }}</code> · Node: <code>{{ file_types.node }}</code> (e.g. from <code>npm pack</code>). The file is checked to be the right kind for the repository.</span></div>
+      <div><label>Files</label><input type="file" name="file" multiple accept="{{ file_types.accept }}" required><span class="helptext">Choose one or more files. Python: <code>{{ file_types.python }}</code> · Node: <code>{{ file_types.node }}</code> (e.g. from <code>npm pack</code>). Each file is checked to be the right kind for the repository.</span></div>
       <button class="btn primary">Upload</button>
     </form>
   </div>
   <div class="card">
     <h3>What happens</h3>
     <ul>
-      <li>Name, version, description and dependencies are read from the file's metadata.</li>
+      <li>Name, version, description and dependencies are read from each file's metadata.</li>
       <li>New package names make you their owner.</li>
       <li>Existing packages require you to be a maintainer.</li>
       <li>A file or version can only be uploaded once.</li>
     </ul>
   </div>
+</div>
+
+<div class="card flush upload-results"{% if not results %} hidden{% endif %}>
+  <div class="card-head" style="padding:0 1.25rem"><h3 data-r="headline">{% if results %}{{ uploaded }} uploaded{% if failed %}, {{ failed }} failed{% endif %}{% endif %}</h3><span class="muted" data-r="count"></span></div>
+  <div style="padding:0 1.25rem"><div class="meter" data-r="meter" hidden><div data-r="bar" style="width:0%"></div></div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>File</th><th>Result</th></tr></thead>
+    <tbody data-r="rows">{% for r in results %}<tr>
+      <td class="mono"><small>{{ r.file }}</small></td>
+      <td>{% if r.ok %}<span class="badge {% if r.pending %}warn{% else %}ok{% endif %}">{% if r.pending %}waiting for approval{% else %}uploaded{% endif %}</span> <a href="{{ r.url }}">{{ r.package }}</a>{% else %}<span class="badge danger">failed</span> {{ r.message }}{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
 </div>
 {% endblock %}

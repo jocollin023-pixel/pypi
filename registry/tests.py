@@ -1635,6 +1635,8 @@ class ManyFilesUploadTests(HubTestCase):
         self.assertEqual(self.client.post(url, {"file-repository": self.pypi.pk}, **hdr).status_code, 400)
         r = self.client.get(url)
         self.assertContains(r, "data-batch-upload")
+        self.assertContains(r, "js/npm-pack.js")
+        self.assertContains(r, "data-npm-folder")
 
     def test_import_folder_selection_as_one_field(self):
         import os
@@ -1650,3 +1652,173 @@ class ManyFilesUploadTests(HubTestCase):
                     "files_list": "\n".join(names)})
             self.assertEqual(r.status_code, 302)
             self.assertTrue(Package.objects.filter(repository=self.pypi, name="listed_pkg").exists())
+
+
+def npm_tgz_from(manifest):
+    data = json.dumps(manifest).encode()
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+        info = tarfile.TarInfo("package/package.json")
+        info.size = len(data)
+        tf.addfile(info, io.BytesIO(data))
+    return buf.getvalue()
+
+
+class SemverTests(TestCase):
+    def test_ranges(self):
+        from registry.semver import satisfies, split_alias
+        cases = [("1.4.2", "^1.2.0", True), ("2.0.0", "^1.2.0", False), ("0.2.5", "^0.2.3", True),
+                 ("0.3.0", "^0.2.3", False), ("0.0.4", "^0.0.3", False), ("1.2.9", "~1.2.3", True),
+                 ("1.3.0", "~1.2.3", False), ("2.0.0", "1.x", False), ("3.1.0", "1.x || >=3", True),
+                 ("2.0.0", ">=1.2.7 <2.0.0", False), ("1.3.0-beta.1", "^1.2.0", False),
+                 ("1.3.0-beta.2", ">=1.3.0-beta.1", True), ("2.3.4", "1.2 - 2.3.4", True),
+                 ("2.9.0", ">= 2.1.2 < 3.0.0", True), ("19.0.0", "^18.0.0 || ^20.0.0 || >=22.0.0", False),
+                 ("1.0.0", "*", True), ("1.0.0", "github:user/repo", None), ("1.0.0", "latest", None)]
+        for version, spec, expected in cases:
+            self.assertEqual(satisfies(version, spec), expected, f"{version} {spec}")
+        self.assertEqual(split_alias("sw", "npm:string-width@^4.2.0"), ("string-width", "^4.2.0"))
+
+
+class MissingDependencyTests(HubTestCase):
+    NPM_UA = "npm/11.6.0 node/v22.11.0 linux x64 workspaces/false"
+
+    def add_npm(self, manifest):
+        from registry import importers
+        from registry.models import ImportJob
+        job = ImportJob.objects.create(source="upload", repository=self.npm, created_by=self.admin)
+        f = SimpleUploadedFile(f"{manifest['name'].replace('/', '-')}-{manifest['version']}.tgz", npm_tgz_from(manifest))
+        importers.run_upload_import(job, [f], self.admin)
+        self.assertEqual(job.imported, 1, job.log)
+
+    def add_py(self, name, version, requires):
+        from registry import importers
+        from registry.models import ImportJob
+        job = ImportJob.objects.create(source="upload", repository=self.pypi, created_by=self.admin)
+        fn, data = make_wheel(name, version, requires)
+        importers.run_upload_import(job, [SimpleUploadedFile(fn, data)], self.admin)
+        self.assertEqual(job.imported, 1, job.log)
+
+    def setUp(self):
+        super().setUp()
+        self.add_npm({"name": "tiny-lib", "version": "1.4.0"})
+        self.add_npm({"name": "esbuild-like", "version": "0.25.1",
+                      "optionalDependencies": {"@eb/win32-x64": "0.25.1", "@eb/linux-x64": "0.25.1",
+                                               "@eb/darwin-arm64": "0.25.1", "@eb/freebsd-x64": "0.25.1"}})
+        self.add_npm({"name": "@eb/win32-x64", "version": "0.25.1"})
+        self.add_npm({"name": "app-lib", "version": "2.0.0",
+                      "dependencies": {"tiny-lib": "^1.2.0", "gone-lib": "^3.0.0", "old-lib": "npm:tiny-lib@^2.0.0",
+                                       "git-lib": "github:user/repo", "esbuild-like": "^0.25.0"},
+                      "peerDependencies": {"react": "^18"}})
+        self.add_py("needs_stuff", "1.0.0", ("demo_hosted>=1.0", "absent-pkg>=2", 'tomli>=1; python_version < "3.11"',
+                                             'coverage[toml]>=7; extra == "test"', "demo-hosted<0.5"))
+        self.add_py("demo_hosted", "1.2.0", ())
+
+    def test_report(self):
+        from registry import missing
+        rows = {(r.repository.slug, r.name): r for r in missing.report([self.pypi, self.npm])}
+        self.assertEqual(set(rows), {("npm", "gone-lib"), ("npm", "tiny-lib"), ("pypi", "absent-pkg"),
+                                     ("pypi", "demo-hosted"), ("pypi", "tomli")})
+        self.assertEqual(rows[("npm", "gone-lib")].status, missing.ABSENT)
+        # the alias asks for tiny-lib ^2, but only 1.4.0 is hosted
+        self.assertEqual(rows[("npm", "tiny-lib")].status, missing.NO_MATCH)
+        self.assertEqual(rows[("npm", "tiny-lib")].hosted_versions, ["1.4.0"])
+        self.assertEqual(rows[("pypi", "demo-hosted")].status, missing.NO_MATCH)       # needs <0.5
+        self.assertTrue(rows[("pypi", "tomli")].conditional)
+        self.assertEqual(rows[("pypi", "tomli")].conditions, ['python_version < "3.11"'])
+        self.assertFalse(rows[("pypi", "absent-pkg")].conditional)
+        self.assertEqual(list(rows)[-1], ("pypi", "tomli"))  # conditional ones come last
+        # optional and peer dependencies only when asked for
+        names = {r.name for r in missing.report([self.pypi, self.npm], kinds=["runtime", "optional", "peer"])}
+        self.assertTrue({"coverage", "react", "@eb/linux-x64", "@eb/darwin-arm64", "@eb/freebsd-x64"} <= names)
+        cov = next(r for r in missing.report([self.pypi], kinds=["optional"]) if r.name == "coverage")
+        self.assertEqual(cov.fetch_spec, "coverage[toml]>=7")
+        self.assertEqual(rows[("npm", "gone-lib")].fetch_spec, "gone-lib@^3.0.0")
+
+    def test_platform_builds(self):
+        from registry import missing
+        self.assertEqual(missing.platform_of("@rollup/rollup-linux-x64-musl"), ("linux-x64", "musl"))
+        self.assertEqual(missing.platform_of("@esbuild/win32-arm64"), ("win32-arm64", ""))
+        self.assertEqual(missing.platform_of("fsevents"), ("darwin-any", ""))
+        self.assertIsNone(missing.platform_of("left-pad"))
+        [row] = missing.platform_builds([self.npm])
+        self.assertEqual((row.package, row.other_hosted, row.other_total), ("esbuild-like", 0, 1))
+        cells = dict(row.cell_list)
+        self.assertEqual(cells["win32-x64"], [("win32-x64", True, "@eb/win32-x64")])
+        self.assertEqual(cells["linux-x64"], [("linux-x64", False, "@eb/linux-x64")])
+        self.assertEqual(cells["linux-arm64"], [])
+
+    def test_requests_are_recorded(self):
+        from registry.models import MissingRequest
+        auth = {"HTTP_AUTHORIZATION": basic(self.alice_read)}
+        for _ in range(2):
+            r = self.client.get("/node/npm/@eb%2flinux-x64", HTTP_USER_AGENT=self.NPM_UA, **auth)
+            self.assertEqual(r.status_code, 404)
+        self.client.get("/node/npm/scraped-thing", HTTP_USER_AGENT="curl/8.0", **auth)    # not a package manager
+        self.client.get("/node/npm/tiny-lib", HTTP_USER_AGENT=self.NPM_UA, **auth)          # hosted
+        pip_ua = 'pip/25.0 {"installer":{"name":"pip","version":"25.0"},"python":"3.12.0"}'
+        self.client.get("/python/pypi/simple/absent-pkg/", HTTP_USER_AGENT=pip_ua, **auth)
+        reqs = {(q.repository.slug, q.name): q.count for q in MissingRequest.objects.all()}
+        self.assertEqual(reqs, {("npm", "@eb/linux-x64"): 2, ("pypi", "absent-pkg"): 1})
+
+        # the console page
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse("console:missing"))
+        self.assertContains(r, "gone-lib")
+        self.assertContains(r, "platform build · linux-x64")
+        self.assertEqual(r.context["requested_total"], 2)
+        self.assertEqual(r.context["absent"], 3)
+        r = self.client.get(reverse("console:missing") + "?repo=npm&optional=1&format=fetch")
+        self.assertTrue(r.content.decode().startswith('python hub_import.py fetch npm '))
+        self.assertIn('"gone-lib@^3.0.0"', r.content.decode())
+        self.assertIn('"@eb/linux-x64@0.25.1"', r.content.decode())
+        r = self.client.get(reverse("console:missing") + "?format=csv")
+        self.assertIn("npm,gone-lib,absent,^3.0.0", r.content.decode())
+        # a request leaves the list once the package is imported
+        self.add_npm({"name": "@eb/linux-x64", "version": "0.25.1"})
+        self.assertEqual(self.client.get(reverse("console:missing")).context["requested_total"], 1)
+        self.client.post(reverse("console:missing"), {"action": "clear_requests"})
+        self.assertFalse(MissingRequest.objects.exists())
+        self.client.force_login(self.alice)
+        self.assertEqual(self.client.get(reverse("console:missing")).status_code, 403)
+
+
+class MultiFileUploadPageTests(HubTestCase):
+    def files(self):
+        out = []
+        for i in range(3):
+            fn, data = make_wheel("multi_pkg", f"1.0.{i}", ())
+            out.append(SimpleUploadedFile(fn, data))
+        return out
+
+    def test_signed_out_is_sent_to_login(self):
+        res = self.client.post("/upload/", {"repository": self.pypi.pk, "file": self.files()},
+                               HTTP_X_UPLOAD_BATCH="1")
+        self.assertEqual(res.status_code, 302)
+        self.assertIn("login", res["Location"])
+
+    def test_page_allows_many_files(self):
+        self.client.force_login(self.alice)
+        r = self.client.get("/upload/")
+        self.assertContains(r, 'name="file" multiple')
+        self.assertContains(r, "data-file-upload")
+
+    def test_many_files_without_script(self):
+        self.client.force_login(self.alice)
+        bad = SimpleUploadedFile("left-pad-1.0.0.tgz", make_npm_tgz()[1])    # an npm file sent to a Python repository
+        r = self.client.post("/upload/", {"repository": self.pypi.pk, "file": self.files() + [bad]})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual((r.context["uploaded"], r.context["failed"]), (3, 1))
+        self.assertContains(r, "3 uploaded, 1 failed")
+        self.assertEqual(Package.objects.get(normalized_name="multi-pkg").versions.count(), 3)
+
+    def test_one_file_per_request_with_script(self):
+        self.client.force_login(self.alice)
+        for f in self.files():
+            r = self.client.post("/upload/", {"repository": self.pypi.pk, "file": f}, HTTP_X_UPLOAD_BATCH="1")
+            [res] = r.json()["results"]
+            self.assertTrue(res["ok"], res)
+            self.assertIn("/v/1.0.", res["url"])
+        f = self.files()[0]   # already uploaded
+        [res] = self.client.post("/upload/", {"repository": self.pypi.pk, "file": f}, HTTP_X_UPLOAD_BATCH="1").json()["results"]
+        self.assertFalse(res["ok"])
+        self.assertEqual(self.client.post("/upload/", {"repository": self.pypi.pk}, HTTP_X_UPLOAD_BATCH="1").status_code, 400)

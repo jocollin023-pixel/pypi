@@ -21,8 +21,9 @@ from audit.models import AuditEvent
 from audit.utils import log_event
 from core.models import FAQ, BlockedIP, SiteSettings, TrafficAlert
 from registry import importers
-from registry.models import (UserDownloadDay, NODE, PYTHON, ImportJob, Package, PackageFile, PackageVersion, Repository,
-                             RepositoryMember)
+from registry import missing as missing_report
+from registry.models import (UserDownloadDay, NODE, PYTHON, Dependency, ImportJob, MissingRequest, Package, PackageFile,
+                             PackageVersion, Repository, RepositoryMember)
 from registry.views import daily_series
 from tokens.models import APIToken
 
@@ -933,4 +934,65 @@ def user_downloads(request):
     return render(request, "console/user_downloads.html", {
         "page": page, "period": period, "periods": DOWNLOAD_PERIODS, "q": q,
         "anonymous": anon.count(), "key_required": SiteSettings.get().require_api_key,
+    })
+
+
+# --------------------------------------------------------------------------- missing dependencies
+
+
+def _fetch_commands(rows):
+    """hub_import.py fetch commands for the missing packages, per ecosystem (at most 40 names a line)."""
+    out = []
+    for eco, tool in ((PYTHON, "pypi"), (NODE, "npm")):
+        specs = [r.fetch_spec for r in rows if r.repository.ecosystem == eco]
+        for i in range(0, len(specs), 40):
+            quoted = " ".join(f'"{s}"' for s in specs[i:i + 40])
+            out.append(f"python hub_import.py fetch {tool} {quoted} --deps -o bundle/")
+    return out
+
+
+@staff_required
+def missing(request):
+    """Dependencies that hosted packages declare but the hub can't provide, platform builds, and packages that
+    pip / npm asked for and didn't find."""
+    if request.method == "POST" and request.POST.get("action") == "clear_requests":
+        n, _ = MissingRequest.objects.all().delete()
+        log_event(AuditEvent.SETTINGS_CHANGED, request=request, message=f"Cleared {n} recorded missing-package requests")
+        messages.success(request, "The list of requested packages was cleared.")
+        return redirect("console:missing")
+    repos = list(Repository.objects.order_by("ecosystem", "slug"))
+    slug = request.GET.get("repo", "")
+    chosen = [r for r in repos if r.slug == slug] or repos
+    kinds = [Dependency.KIND_RUNTIME]
+    if request.GET.get("optional"):
+        kinds.append(Dependency.KIND_OPTIONAL)
+    if request.GET.get("peer"):
+        kinds.append(Dependency.KIND_PEER)
+    all_versions = request.GET.get("scope") == "all"
+    rows = missing_report.report(chosen, kinds=kinds, all_versions=all_versions)
+    fmt = request.GET.get("format")
+    if fmt == "csv":
+        resp = HttpResponse(content_type="text/csv")
+        resp["Content-Disposition"] = f'attachment; filename="missing-dependencies-{timezone.now():%Y%m%d}.csv"'
+        writer = csv.writer(resp)
+        writer.writerow(["repository", "package", "status", "required", "hosted_versions", "kinds", "platform",
+                         "needed_by"])
+        for r in rows:
+            writer.writerow([r.repository.slug, r.name, r.status, " | ".join(r.specifiers),
+                             " ".join(r.hosted_versions), " ".join(sorted(r.kinds)), r.platform,
+                             " ".join(sorted({f"{n.package}@{n.version}" for n in r.needs}))])
+        return resp
+    if fmt == "fetch":
+        return HttpResponse("\n".join(_fetch_commands(rows)) + "\n", content_type="text/plain; charset=utf-8")
+    requested = missing_report.requested_not_hosted(chosen)
+    return render(request, "console/missing.html", {
+        "repos": repos, "repo": slug, "rows": rows, "optional": bool(request.GET.get("optional")),
+        "peer": bool(request.GET.get("peer")), "scope": "all" if all_versions else "latest",
+        "absent": sum(1 for r in rows if r.status == missing_report.ABSENT),
+        "no_match": sum(1 for r in rows if r.status == missing_report.NO_MATCH),
+        "conditional": sum(1 for r in rows if r.conditional),
+        "platforms": missing_report.platform_builds(chosen, all_versions=all_versions),
+        "platform_columns": missing_report.COMMON_PLATFORMS,
+        "requested": requested[:300], "requested_total": len(requested),
+        "fetch_commands": _fetch_commands(rows), "querystring": request.GET.urlencode(),
     })

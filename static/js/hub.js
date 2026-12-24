@@ -357,11 +357,64 @@ document.querySelectorAll("form[data-batch-upload]").forEach(function (form) {
       xhr.send(data);
     });
   }
-  form.addEventListener("submit", function (e) {
+  const folderInput = form.querySelector("input[data-npm-folder]");
+  // npm-pack.js is loaded after this file, so check once every script has run
+  document.addEventListener("DOMContentLoaded", function () {
+    if (folderInput && window.HubNpmPack && window.CompressionStream) folderInput.closest(".folder-pick").hidden = false;
+  });
+  function fail(message) {
+    box.hidden = false;
+    box.classList.add("failed");
+    ui("headline").textContent = "Upload stopped";
+    ui("detail").textContent = message;
+  }
+  // installed npm packages from the chosen folder -> tarball Files
+  async function packFolder(fileList) {
+    const entries = Array.prototype.map.call(fileList, function (f) {
+      return { path: f.webkitRelativePath || f.name, file: f };
+    });
+    ui("headline").textContent = "Finding packages in " + fmt(entries.length) + " files…";
+    const found = await window.HubNpmPack.findPackages(entries);
+    const out = [];
+    for (let i = 0; i < found.packages.length; i++) {
+      const pkg = found.packages[i];
+      ui("headline").textContent = "Packing " + fmt(found.packages.length) + " packages…";
+      ui("count").textContent = fmt(i) + " / " + fmt(found.packages.length) + " packed";
+      ui("detail").textContent = pkg.manifest.name + " " + pkg.manifest.version;
+      ui("bar").style.width = Math.floor((i / found.packages.length) * 100) + "%";
+      out.push(await window.HubNpmPack.pack(pkg));
+    }
+    return { files: out, skipped: found.skipped };
+  }
+  form.addEventListener("submit", async function (e) {
     const input = form.querySelector('input[type=file][name="files"]');
-    const files = Array.prototype.slice.call(input.files || []);
-    if (!files.length || !window.FormData || !window.XMLHttpRequest) return;   // plain form post
+    let files = Array.prototype.slice.call(input.files || []);
+    const folder = folderInput && !folderInput.closest(".folder-pick").hidden ? folderInput.files : null;
+    if (!(folder && folder.length) && (!files.length || !window.FormData || !window.XMLHttpRequest)) return;   // plain form post
     e.preventDefault();
+    box.classList.remove("failed");
+    if (folder && folder.length) {
+      const repo = form.querySelector("select");
+      if (repo && repo.selectedIndex >= 0 && /\(Python\)\s*$/.test(repo.options[repo.selectedIndex].text)) {
+        fail("Installed npm packages go to an npm repository: choose one above.");
+        return;
+      }
+      box.hidden = false;
+      form.querySelector("button").disabled = true;
+      let packed;
+      try { packed = await packFolder(folder); } catch (err) {
+        form.querySelector("button").disabled = false;
+        fail("Could not pack the folder: " + err.message);
+        return;
+      }
+      form.querySelector("button").disabled = false;
+      if (!packed.files.length) {
+        fail("No installed npm packages found in that folder (a package is a folder with a package.json that has " +
+             "a name and a version and is not private). Choose a node_modules folder.");
+        return;
+      }
+      files = files.concat(packed.files);
+    }
     const parts = batches(files);
     const totalBytes = files.reduce(function (s, f) { return s + f.size; }, 0) || 1;
     const button = form.querySelector("button");
@@ -405,5 +458,74 @@ document.querySelectorAll("form[data-batch-upload]").forEach(function (form) {
         button.disabled = false;
       });
     })(0);
+  });
+});
+
+// Upload page: several files, sent one per request with a row per file showing progress and the result.
+document.querySelectorAll("form[data-file-upload]").forEach(function (form) {
+  const box = document.querySelector(".upload-results");
+  if (!box || !window.FormData || !window.XMLHttpRequest) return;
+  const r = function (k) { return box.querySelector('[data-r="' + k + '"]'); };
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
+  function sendOne(file, onProgress) {
+    return new Promise(function (resolve) {
+      const data = new FormData();
+      form.querySelectorAll("input:not([type=file]), select").forEach(function (el) { if (el.name) data.append(el.name, el.value); });
+      data.append("file", file, file.name);
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", form.action || location.href);
+      xhr.setRequestHeader("X-Upload-Batch", "1");
+      xhr.upload.onprogress = function (e) { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+      xhr.onload = function () {
+        let body = null;
+        try { body = JSON.parse(xhr.responseText); } catch (err) { /* not JSON */ }
+        if (body && body.results && body.results.length) resolve(body.results[0]);
+        else resolve({ ok: false, message: (body && body.error) || ("The server answered " + xhr.status + " " + xhr.statusText) });
+      };
+      xhr.onerror = function () { resolve({ ok: false, message: "The connection to the server was lost." }); };
+      xhr.send(data);
+    });
+  }
+  form.addEventListener("submit", async function (e) {
+    const input = form.querySelector('input[type=file][name="file"]');
+    const files = Array.prototype.slice.call(input.files || []);
+    if (!files.length) return;
+    e.preventDefault();
+    const button = form.querySelector("button");
+    button.disabled = true;
+    box.hidden = false;
+    r("meter").hidden = false;
+    r("rows").innerHTML = "";
+    const rows = files.map(function (f) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = '<td class="mono"><small>' + esc(f.name) + '</small></td><td><span class="badge">waiting</span></td>';
+      r("rows").appendChild(tr);
+      return tr.lastChild;
+    });
+    let ok = 0, failed = 0;
+    const total = files.reduce(function (s, f) { return s + f.size; }, 0) || 1;
+    let sent = 0;
+    for (let i = 0; i < files.length; i++) {
+      r("headline").textContent = "Uploading " + (i + 1) + " of " + files.length + "…";
+      rows[i].innerHTML = '<span class="badge info">uploading…</span>';
+      const res = await sendOne(files[i], function (frac) {
+        r("bar").style.width = Math.min(99, Math.floor(((sent + frac * files[i].size) / total) * 100)) + "%";
+        rows[i].innerHTML = '<span class="badge info">uploading ' + Math.floor(frac * 100) + "%</span>";
+      });
+      sent += files[i].size;
+      if (res.ok) {
+        ok++;
+        rows[i].innerHTML = '<span class="badge ' + (res.pending ? "warn" : "ok") + '">' + (res.pending ? "waiting for approval" : "uploaded") +
+          '</span> <a href="' + esc(res.url) + '">' + esc(res.package) + "</a>";
+      } else {
+        failed++;
+        rows[i].innerHTML = '<span class="badge danger">failed</span> ' + esc(res.message);
+      }
+      r("count").textContent = (i + 1) + " / " + files.length + " files";
+    }
+    r("bar").style.width = "100%";
+    r("headline").textContent = ok + " uploaded" + (failed ? ", " + failed + " failed" : "");
+    button.disabled = false;
+    input.value = "";
   });
 });

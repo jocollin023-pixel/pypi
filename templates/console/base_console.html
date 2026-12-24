@@ -17,6 +17,7 @@
     <a href="{% url 'console:repositories' %}" class="{% if n == 'repositories' or n == 'repository_edit' or n == 'repository_new' %}active{% endif %}">Repositories</a>
     <a href="{% url 'console:storage' %}" class="{% if n == 'storage' %}active{% endif %}">Storage</a>
     <a href="{% url 'console:import' %}" class="{% if n == 'import' or n == 'import_job' %}active{% endif %}">Import packages</a>
+    <a href="{% url 'console:missing' %}" class="{% if n == 'missing' %}active{% endif %}">Missing dependencies</a>
     <div class="group">System</div>
     <a href="{% url 'console:faq' %}" class="{% if n == 'faq' or n == 'faq_edit' or n == 'faq_new' %}active{% endif %}">FAQ</a>
     <a href="{% url 'console:settings' %}" class="{% if n == 'settings' %}active{% endif %}">Settings</a>
