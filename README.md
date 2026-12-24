@@ -26,7 +26,7 @@ Then:
 python -m venv .venv
 .venv\Scripts\activate            # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt   # includes mysqlclient (prebuilt wheels on Windows)
-set HUB_DB_PASSWORD=choose-a-password      # Linux/macOS: export HUB_DB_PASSWORD=...
+copy .env.example .env           # Linux/macOS: cp .env.example .env — then set HUB_DB_PASSWORD in .env
 python manage.py migrate          # also creates the "pypi" and "npm" repositories + forum categories
 python manage.py createsuperuser
 python manage.py runserver 0.0.0.0:8000
@@ -221,7 +221,9 @@ as a job (Admin → Import packages) and in the audit log.
 
 ## Configuration
 
-Settings come from environment variables:
+Settings come from a `.env` file in the project folder (copy `.env.example`; it is ignored by git) or
+from environment variables, which win over the same line in `.env`. One `KEY=VALUE` per line; `#` starts a
+comment and values may be quoted. Set `HUB_ENV_FILE` to read a different file.
 
 | Variable | Default | Purpose |
 |---|---|---|

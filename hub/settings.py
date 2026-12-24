@@ -1,11 +1,35 @@
 """Django settings for Python & Node Hub.
 
-Most values can be overridden with environment variables (prefixed HUB_).
+Most values can be overridden with HUB_ settings, read from the environment or from a `.env` file in the
+project folder (see .env.example). A variable set in the environment wins over the same line in `.env`.
 """
 import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def load_env_file(path):
+    """Read KEY=VALUE lines into os.environ (without overriding it). Blank lines and # comments are skipped;
+    values may be wrapped in single or double quotes, and an `export ` prefix is allowed."""
+    try:
+        lines = Path(path).read_text(encoding="utf-8-sig").splitlines()
+    except FileNotFoundError:
+        return
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip().removeprefix("export ").strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+            value = value[1:-1]
+        if key:
+            os.environ.setdefault(key, value)
+
+
+load_env_file(os.environ.get("HUB_ENV_FILE", BASE_DIR / ".env"))
 
 
 def env(name, default=None):
