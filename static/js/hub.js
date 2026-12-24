@@ -87,3 +87,119 @@ document.querySelectorAll("textarea[data-markdown]").forEach(function (area) {
       .catch(function () { preview.innerHTML = '<span class="muted">Preview unavailable.</span>'; });
   });
 });
+
+// Home page: "Packages over time" line chart (cumulative packages per ecosystem), drawn as SVG.
+(function () {
+  const SVG = "http://www.w3.org/2000/svg";
+  const SERIES = [{ key: "python", name: "Python" }, { key: "node", name: "Node" }];
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function el(name, attrs, parent) {
+    const n = document.createElementNS(SVG, name);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function parseDate(s) { const p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function fmtDate(d, withYear) { return MONTHS[d.getMonth()] + " " + d.getDate() + (withYear ? ", " + d.getFullYear() : ""); }
+  function niceStep(max, count) {
+    const raw = Math.max(max, 1) / count, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const n = raw / mag, step = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * mag;
+    return Math.max(1, Math.round(step));
+  }
+
+  function draw(box, data) {
+    box.innerHTML = "";
+    const pts = data.points, W = box.clientWidth, H = box.clientHeight;
+    if (!W || !pts.length) return;
+    const dates = pts.map(function (p) { return parseDate(p.date); });
+    const m = { top: 10, right: 92, bottom: 26, left: 38 };
+    const iw = W - m.left - m.right, ih = H - m.top - m.bottom;
+    const t0 = dates[0].getTime(), t1 = Math.max(dates[dates.length - 1].getTime(), t0 + 864e5);
+    const maxV = Math.max.apply(null, pts.map(function (p) { return Math.max(p.python, p.node); }));
+    const step = niceStep(maxV, 4), yMax = Math.max(step, Math.ceil(maxV / step) * step);
+    const x = function (d) { return m.left + (d.getTime() - t0) / (t1 - t0) * iw; };
+    const y = function (v) { return m.top + ih - v / yMax * ih; };
+    const multiYear = dates[0].getFullYear() !== dates[dates.length - 1].getFullYear();
+
+    const svg = el("svg", { viewBox: "0 0 " + W + " " + H, "aria-hidden": "true" }, box);
+    // recessive grid + y ticks
+    for (let v = 0; v <= yMax; v += step) {
+      el("line", { class: v ? "grid-line" : "axis-line", x1: m.left, x2: m.left + iw, y1: y(v), y2: y(v) }, svg);
+      el("text", { class: "tick", x: m.left - 8, y: y(v) + 4, "text-anchor": "end" }, svg).textContent = v.toLocaleString();
+    }
+    // x ticks: up to ~6, evenly spaced over the points
+    const nx = Math.max(2, Math.min(6, Math.floor(iw / 90)));
+    const seen = {};
+    for (let i = 0; i < nx; i++) {
+      const idx = Math.round(i * (pts.length - 1) / (nx - 1)), d = dates[idx];
+      if (seen[idx]) continue; seen[idx] = 1;
+      const anchor = i === 0 ? "start" : i === nx - 1 ? "end" : "middle";
+      el("text", { class: "tick", x: x(d), y: m.top + ih + 18, "text-anchor": anchor }, svg).textContent =
+        multiYear ? MONTHS[d.getMonth()] + " " + d.getFullYear() : fmtDate(d, false);
+    }
+    // lines
+    SERIES.forEach(function (s) {
+      // a running total changes in steps: flat until the date a package arrives, then up
+      const dpath = pts.map(function (p, i) {
+        const px = x(dates[i]).toFixed(1), py = y(p[s.key]).toFixed(1);
+        return i ? "H" + px + "V" + py : "M" + px + "," + py;
+      }).join("");
+      el("path", { class: "series " + s.key, d: dpath }, svg);
+    });
+    // direct labels at the line ends, nudged apart when they would overlap
+    const last = pts[pts.length - 1], ex = x(dates[dates.length - 1]);
+    const labels = SERIES.map(function (s) { return { s: s, y: y(last[s.key]), ly: y(last[s.key]) }; })
+      .sort(function (a, b) { return a.y - b.y; });
+    if (labels.length === 2 && labels[1].ly - labels[0].ly < 15) {
+      const mid = (labels[0].ly + labels[1].ly) / 2;
+      labels[0].ly = mid - 7.5; labels[1].ly = mid + 7.5;
+    }
+    labels.forEach(function (l) {
+      el("circle", { class: "end-dot " + l.s.key, cx: ex, cy: l.y, r: 3.5 }, svg);
+      el("text", { class: "end-label", x: ex + 8, y: l.ly + 4 }, svg).textContent =
+        l.s.name + " " + last[l.s.key].toLocaleString();
+    });
+
+    // hover layer: crosshair, dots and a tooltip at the nearest point
+    const hover = el("g", { style: "display:none" }, svg);
+    const cross = el("line", { class: "crosshair", y1: m.top, y2: m.top + ih }, hover);
+    const dots = SERIES.map(function (s) { return el("circle", { class: "dot " + s.key, r: 4.5 }, hover); });
+    const tip = document.createElement("div");
+    tip.className = "chart-tip"; tip.style.display = "none"; box.appendChild(tip);
+    const hit = el("rect", { x: m.left - 6, y: 0, width: iw + 12, height: H, fill: "transparent" }, svg);
+    function show(evt) {
+      const r = svg.getBoundingClientRect(), mx = (evt.clientX - r.left) * (W / r.width);
+      const t = t0 + (Math.min(Math.max(mx, m.left), m.left + iw) - m.left) / iw * (t1 - t0);
+      let best = 0;
+      for (let i = 1; i < dates.length; i++) if (Math.abs(dates[i] - t) < Math.abs(dates[best] - t)) best = i;
+      const p = pts[best], px = x(dates[best]);
+      hover.style.display = "";
+      cross.setAttribute("x1", px); cross.setAttribute("x2", px);
+      SERIES.forEach(function (s, i) { dots[i].setAttribute("cx", px); dots[i].setAttribute("cy", y(p[s.key])); });
+      const label = (data.step === "day" ? "" : "Up to ") + fmtDate(dates[best], true);
+      tip.innerHTML = '<div class="d"></div>' + SERIES.map(function (s) {
+        return '<div class="r"><i class="sw ' + (s.key === "python" ? "py" : "node") + '"></i>' + s.name + "<b>" + p[s.key].toLocaleString() + "</b></div>";
+      }).join("") + '<div class="r tot">Total<b>' + (p.python + p.node).toLocaleString() + "</b></div>";
+      tip.firstChild.textContent = label;
+      tip.style.display = "";
+      const tw = tip.offsetWidth, left = px + 12 + tw > W ? px - 12 - tw : px + 12;
+      tip.style.left = Math.max(0, left) + "px"; tip.style.top = m.top + "px";
+    }
+    function hide() { hover.style.display = "none"; tip.style.display = "none"; }
+    hit.addEventListener("pointermove", show);
+    hit.addEventListener("pointerdown", show);
+    hit.addEventListener("pointerleave", hide);
+  }
+
+  document.querySelectorAll("[data-growth-chart]").forEach(function (box) {
+    const src = document.getElementById(box.getAttribute("data-growth-chart"));
+    if (!src) return;
+    const data = JSON.parse(src.textContent);
+    draw(box, data);
+    if (window.ResizeObserver) {
+      let w = box.clientWidth;
+      new ResizeObserver(function () { if (box.clientWidth !== w) { w = box.clientWidth; draw(box, data); } }).observe(box);
+    }
+  });
+})();

@@ -1,9 +1,12 @@
+import logging
+
 from django.contrib import messages
 from django.contrib.auth import login, update_session_auth_hash
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.db.models import Sum
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 
@@ -13,8 +16,10 @@ from core.models import SiteSettings
 from forum.models import Post, Topic
 from registry.models import Package
 
-from .forms import LoginForm, ProfileForm, RegisterForm
+from .forms import AvatarForm, LoginForm, ProfileForm, RegisterForm
 from .models import User
+
+logger = logging.getLogger(__name__)
 
 
 def register(request):
@@ -61,16 +66,43 @@ class PasswordResetConfirmView(auth_views.PasswordResetConfirmView):
         return response
 
 
+def _delete_avatar_file(user):
+    if user.avatar:
+        try:
+            user.avatar.delete(save=False)
+        except OSError:
+            # e.g. on Windows while the old picture is still being sent to a browser; the new picture has a new
+            # name, so leaving the old file behind does no harm.
+            logger.warning("Could not delete old avatar %s", user.avatar.name)
+
+
 @login_required
 def profile(request):
-    form = ProfileForm(request.POST or None, instance=request.user)
-    if request.method == "POST" and form.is_valid():
+    action = request.POST.get("action", "profile") if request.method == "POST" else None
+    form = ProfileForm(request.POST if action == "profile" else None, instance=request.user)
+    avatar_form = AvatarForm(request.POST if action == "avatar" else None,
+                             request.FILES if action == "avatar" else None)
+    if action == "profile" and form.is_valid():
         form.save()
         messages.success(request, "Profile updated.")
+        return redirect("accounts:profile")
+    if action == "avatar" and avatar_form.is_valid():
+        user = request.user
+        _delete_avatar_file(user)
+        user.avatar.save("avatar.webp", avatar_form.cleaned_data["avatar"], save=False)
+        user.save(update_fields=["avatar"])
+        messages.success(request, "Profile picture updated.")
+        return redirect("accounts:profile")
+    if action == "remove_avatar":
+        _delete_avatar_file(request.user)
+        request.user.avatar = ""
+        request.user.save(update_fields=["avatar"])
+        messages.success(request, "Profile picture removed.")
         return redirect("accounts:profile")
     packages = Package.objects.filter(maintainers__user=request.user).select_related("repository")
     return render(request, "accounts/profile.html", {
         "form": form,
+        "avatar_form": avatar_form,
         "packages": packages[:10],
         "package_count": packages.count(),
         "download_total": packages.aggregate(s=Sum("download_count"))["s"] or 0,
@@ -110,3 +142,18 @@ def public_profile(request, username):
         "topics": Topic.objects.filter(author=profile_user).order_by("-created_at")[:10],
         "post_count": Post.objects.filter(author=profile_user, is_removed=False).count(),
     })
+
+
+def avatar(request, username):
+    """Serve a profile picture. Pictures are re-encoded WebP files, so serving them is safe."""
+    user = get_object_or_404(User, username=username)
+    if not user.avatar:
+        raise Http404
+    try:
+        f = user.avatar.open("rb")
+    except FileNotFoundError:
+        raise Http404
+    response = FileResponse(f, content_type="image/webp")
+    response["Cache-Control"] = "private, max-age=86400"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response

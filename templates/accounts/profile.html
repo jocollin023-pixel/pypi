@@ -1,7 +1,7 @@
-{% extends "base.html" %}{% load humanize %}
+{% extends "base.html" %}{% load humanize hub_avatar %}
 {% block title %}Your profile{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>{{ user.username }}</h1><p>Member since {{ user.date_joined|date:"M Y" }}{% if user.is_staff %} · <span class="badge info">administrator</span>{% endif %}</p></div></div>
+<div class="page-head"><div style="display:flex;gap:14px;align-items:center">{% avatar user "big" %}<div><h1>{{ user.username }}</h1><p>Member since {{ user.date_joined|date:"M Y" }}{% if user.is_staff %} · <span class="badge info">administrator</span>{% endif %}</p></div></div></div>
 {% include "includes/account_nav.html" with tab="profile" %}
 <div class="grid four" style="margin-bottom:18px">
   <div class="stat"><div class="label">Packages</div><div class="value">{{ package_count }}</div></div>
@@ -10,9 +10,23 @@
   <div class="stat"><div class="label">Download access</div><div class="value" style="font-size:1.1rem;margin-top:8px">{% if user.download_blocked %}<span class="badge danger">blocked</span>{% else %}<span class="badge ok">allowed</span>{% endif %}</div></div>
 </div>
 <div class="grid sidebar">
+  <div>
+  <div class="card" id="avatar">
+    <h2>Profile picture</h2>
+    <div class="avatar-edit">
+      {% avatar user "big" %}
+      <form method="post" enctype="multipart/form-data" class="form" style="flex:1;min-width:220px">{% csrf_token %}
+        <input type="hidden" name="action" value="avatar">
+        {{ avatar_form.as_div }}
+        <button class="btn primary">Upload picture</button>
+      </form>
+      {% if user.avatar %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_avatar"><button class="btn danger small">Remove picture</button></form>{% endif %}
+    </div>
+  </div>
   <div class="card">
     <h2>Edit profile</h2>
-    <form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">Save</button></form>
+    <form method="post" class="form">{% csrf_token %}<input type="hidden" name="action" value="profile">{{ form.as_div }}<button class="btn primary">Save</button></form>
+  </div>
   </div>
   <div>
     <div class="card">

@@ -291,10 +291,14 @@ def users(request):
     form = CreateUserForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
-        if User.objects.filter(Q(username__iexact=d["username"]) | Q(email__iexact=d["email"])).exists():
+        email = (d["email"] or "").lower() or None
+        clash = Q(username__iexact=d["username"])
+        if email:
+            clash |= Q(email__iexact=email)
+        if User.objects.filter(clash).exists():
             messages.error(request, "A user with that username or email already exists.")
         else:
-            u = User.objects.create_user(d["username"], d["email"], d["password"], is_staff=d["is_staff"])
+            u = User.objects.create_user(d["username"], email, d["password"], is_staff=d["is_staff"])
             log_event(AuditEvent.USER_UPDATED, request=request, target_user=u, message="User created by admin")
             messages.success(request, f"User {u.username} created.")
             return redirect("console:user_detail", pk=u.pk)

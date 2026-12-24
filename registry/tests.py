@@ -115,7 +115,7 @@ class HubTestCase(TestCase):
 
     def twine_upload(self, token, filename, data, repo="pypi", **fields):
         return self.client.post(
-            f"/pypi/{repo}/legacy/",
+            f"/python/{repo}/legacy/",
             {":action": "file_upload", "protocol_version": "1", **fields,
              "content": SimpleUploadedFile(filename, data)},
             HTTP_AUTHORIZATION=basic(token),
@@ -123,7 +123,7 @@ class HubTestCase(TestCase):
 
     def npm_publish(self, token, manifest, tgz, repo="npm"):
         name = manifest["name"].replace("/", "%2f")
-        return self.client.put(f"/npm/{repo}/{name}", data=json.dumps(npm_publish_body(manifest, tgz)),
+        return self.client.put(f"/node/{repo}/{name}", data=json.dumps(npm_publish_body(manifest, tgz)),
                                content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {token}")
 
 
@@ -140,21 +140,26 @@ class PythonRegistryTests(HubTestCase):
         self.assertEqual(deps["pytest"].kind, "optional")
 
         # simple index & name normalisation redirect
-        r = self.client.get("/pypi/pypi/simple/")
+        r = self.client.get("/python/pypi/simple/")
         self.assertContains(r, "demo_pkg")
-        r = self.client.get("/pypi/pypi/simple/Demo_Pkg/")
+        r = self.client.get("/python/pypi/simple/Demo_Pkg/")
         self.assertEqual(r.status_code, 301)
-        r = self.client.get("/pypi/pypi/simple/demo-pkg/")
+        r = self.client.get("/python/pypi/simple/demo-pkg/")
         self.assertContains(r, fn)
         self.assertContains(r, "#sha256=" + hashlib.sha256(data).hexdigest())
         self.assertContains(r, 'data-requires-python="&gt;=3.8"')
 
-        r = self.client.get(f"/pypi/pypi/packages/demo-pkg/{fn}")
+        r = self.client.get(f"/python/pypi/packages/demo-pkg/{fn}")
         self.assertEqual(r.status_code, 200)
         self.assertEqual(b"".join(r.streaming_content), data)
         pkg.refresh_from_db()
         self.assertEqual(pkg.download_count, 1)
         self.assertTrue(AuditEvent.objects.filter(action="download", package=pkg).exists())
+
+        # the old /pypi/ address still works, and its links point to the new /python/ address
+        r = self.client.get("/pypi/pypi/simple/demo-pkg/")
+        self.assertContains(r, f"/python/pypi/packages/demo-pkg/{fn}")
+        self.assertEqual(self.client.get(f"/pypi/pypi/packages/demo-pkg/{fn}").status_code, 200)
 
     def test_sdist_and_duplicate(self):
         fn, data = make_sdist()
@@ -166,7 +171,7 @@ class PythonRegistryTests(HubTestCase):
     def test_permissions(self):
         fn, data = make_wheel()
         # no auth
-        r = self.client.post("/pypi/pypi/legacy/", {"content": SimpleUploadedFile(fn, data)})
+        r = self.client.post("/python/pypi/legacy/", {"content": SimpleUploadedFile(fn, data)})
         self.assertEqual(r.status_code, 401)
         # read-only token
         self.assertEqual(self.twine_upload(self.alice_read, fn, data).status_code, 403)
@@ -194,10 +199,10 @@ class PythonRegistryTests(HubTestCase):
         self.assertEqual(self.twine_upload(self.alice_publish, fn, data, repo="private-py").status_code, 403)
         RepositoryMember.objects.create(repository=repo, user=self.alice, role="write")
         self.assertEqual(self.twine_upload(self.alice_publish, fn, data, repo="private-py").status_code, 200)
-        self.assertEqual(self.client.get("/pypi/private-py/simple/").status_code, 401)
-        r = self.client.get("/pypi/private-py/simple/", HTTP_AUTHORIZATION=basic(self.alice_read))
+        self.assertEqual(self.client.get("/python/private-py/simple/").status_code, 401)
+        r = self.client.get("/python/private-py/simple/", HTTP_AUTHORIZATION=basic(self.alice_read))
         self.assertEqual(r.status_code, 200)
-        r = self.client.get("/pypi/private-py/simple/", HTTP_AUTHORIZATION=basic(self.bob_publish))
+        r = self.client.get("/python/private-py/simple/", HTTP_AUTHORIZATION=basic(self.bob_publish))
         self.assertEqual(r.status_code, 403)
 
 
@@ -206,23 +211,26 @@ class NpmRegistryTests(HubTestCase):
         manifest, tgz = make_npm_tgz()
         r = self.npm_publish(self.alice_publish, manifest, tgz)
         self.assertEqual(r.status_code, 201, r.content)
-        r = self.client.get("/npm/npm/left-pad-demo")
+        r = self.client.get("/node/npm/left-pad-demo")
         doc = r.json()
         self.assertEqual(doc["dist-tags"]["latest"], "1.0.0")
         tarball = doc["versions"]["1.0.0"]["dist"]["tarball"]
-        self.assertTrue(tarball.endswith("/npm/npm/left-pad-demo/-/left-pad-demo-1.0.0.tgz"))
+        self.assertTrue(tarball.endswith("/node/npm/left-pad-demo/-/left-pad-demo-1.0.0.tgz"))
         self.assertEqual(doc["versions"]["1.0.0"]["dist"]["shasum"], hashlib.sha1(tgz).hexdigest())
-        r = self.client.get("/npm/npm/left-pad-demo/-/left-pad-demo-1.0.0.tgz")
+        r = self.client.get("/node/npm/left-pad-demo/-/left-pad-demo-1.0.0.tgz")
         self.assertEqual(b"".join(r.streaming_content), tgz)
         # republish same version is refused
         self.assertEqual(self.npm_publish(self.alice_publish, manifest, tgz).status_code, 403)
         # version document
-        self.assertEqual(self.client.get("/npm/npm/left-pad-demo/latest").json()["version"], "1.0.0")
+        self.assertEqual(self.client.get("/node/npm/left-pad-demo/latest").json()["version"], "1.0.0")
+        # the old /npm/ address still works, and its tarball links use the new /node/ address
+        old = self.client.get("/npm/npm/left-pad-demo").json()
+        self.assertTrue(old["versions"]["1.0.0"]["dist"]["tarball"].endswith("/node/npm/left-pad-demo/-/left-pad-demo-1.0.0.tgz"))
 
     def test_scoped_package(self):
         manifest, tgz = make_npm_tgz(name="@acme/widget", version="2.0.0-beta.1")
         self.assertEqual(self.npm_publish(self.alice_publish, manifest, tgz).status_code, 201)
-        doc = self.client.get("/npm/npm/@acme%2fwidget").json()
+        doc = self.client.get("/node/npm/@acme%2fwidget").json()
         self.assertIn("2.0.0-beta.1", doc["versions"])
         url = doc["versions"]["2.0.0-beta.1"]["dist"]["tarball"]
         path = url.split("testserver", 1)[1]
@@ -232,19 +240,19 @@ class NpmRegistryTests(HubTestCase):
         self.assertEqual(self.npm_publish(self.bob_publish, m2, t2).status_code, 201)
 
     def test_login_whoami_search(self):
-        r = self.client.put("/npm/npm/-/user/org.couchdb.user:alice",
+        r = self.client.put("/node/npm/-/user/org.couchdb.user:alice",
                             data=json.dumps({"name": "alice", "password": "alice-pass-123"}),
                             content_type="application/json")
         self.assertEqual(r.status_code, 201)
         token = r.json()["token"]
-        r = self.client.get("/npm/npm/-/whoami", HTTP_AUTHORIZATION=f"Bearer {token}")
+        r = self.client.get("/node/npm/-/whoami", HTTP_AUTHORIZATION=f"Bearer {token}")
         self.assertEqual(r.json()["username"], "alice")
-        bad = self.client.put("/npm/npm/-/user/org.couchdb.user:alice",
+        bad = self.client.put("/node/npm/-/user/org.couchdb.user:alice",
                               data=json.dumps({"name": "alice", "password": "nope"}), content_type="application/json")
         self.assertEqual(bad.status_code, 401)
         manifest, tgz = make_npm_tgz()
         self.npm_publish(token, manifest, tgz)
-        r = self.client.get("/npm/npm/-/v1/search?text=left")
+        r = self.client.get("/node/npm/-/v1/search?text=left")
         self.assertEqual(r.json()["total"], 1)
 
 
@@ -253,7 +261,7 @@ class DownloadControlTests(HubTestCase):
         super().setUp()
         fn, data = make_wheel()
         self.twine_upload(self.alice_publish, fn, data)
-        self.url = f"/pypi/pypi/packages/demo-pkg/{fn}"
+        self.url = f"/python/pypi/packages/demo-pkg/{fn}"
         self.pkg = Package.objects.get(normalized_name="demo-pkg")
 
     def test_package_block(self):
@@ -289,7 +297,7 @@ class DownloadControlTests(HubTestCase):
         s.save()
         self.assertEqual(self.client.get(self.url).status_code, 401)
         self.assertEqual(self.client.get(self.url, HTTP_AUTHORIZATION=basic(self.alice_read)).status_code, 200)
-        self.assertEqual(self.client.get("/pypi/pypi/simple/demo-pkg/").status_code, 200)  # browsing stays open
+        self.assertEqual(self.client.get("/python/pypi/simple/demo-pkg/").status_code, 200)  # browsing stays open
         self.assertEqual(self.client.get("/p/pypi/demo-pkg/").status_code, 200)
 
     def test_access_mode_private(self):
@@ -304,19 +312,19 @@ class DownloadControlTests(HubTestCase):
         for url in ["/accounts/login/", "/accounts/register/", "/accounts/password-reset/"]:
             self.assertEqual(self.client.get(url).status_code, 200, url)
         # registry + API need a token
-        self.assertEqual(self.client.get("/pypi/pypi/simple/").status_code, 401)
-        self.assertEqual(self.client.get("/npm/npm/anything").status_code, 401)
+        self.assertEqual(self.client.get("/python/pypi/simple/").status_code, 401)
+        self.assertEqual(self.client.get("/node/npm/anything").status_code, 401)
         self.assertEqual(self.client.get("/api/v1/repositories/").status_code, 401)
         self.assertEqual(self.client.get(self.url).status_code, 401)
         auth = {"HTTP_AUTHORIZATION": basic(self.alice_read)}
-        self.assertEqual(self.client.get("/pypi/pypi/simple/demo-pkg/", **auth).status_code, 200)
+        self.assertEqual(self.client.get("/python/pypi/simple/demo-pkg/", **auth).status_code, 200)
         self.assertEqual(self.client.get(self.url, **auth).status_code, 200)
         # logged-in users browse normally
         self.client.login(username="bob", password="bob-pass-123")
         self.assertEqual(self.client.get("/p/pypi/demo-pkg/").status_code, 200)
 
     def test_offline_unknown_npm_package_is_404(self):
-        r = self.client.get("/npm/npm/express")
+        r = self.client.get("/node/npm/express")
         self.assertEqual(r.status_code, 404)
         self.assertIn("imported", r.json()["error"])
 
@@ -384,7 +392,7 @@ class WebAndConsoleTests(HubTestCase):
         self.twine_upload(self.alice_publish, fn, data)
         manifest, tgz = make_npm_tgz()
         self.npm_publish(self.alice_publish, manifest, tgz)
-        self.client.get(f"/pypi/pypi/packages/demo-pkg/{fn}")
+        self.client.get(f"/python/pypi/packages/demo-pkg/{fn}")
 
     def test_public_pages(self):
         for url in ["/", "/packages/", "/packages/python/", "/packages/node/?q=left", "/docs/", "/forum/",
@@ -598,8 +606,8 @@ class FileTypeTests(HubTestCase):
             self.assertEqual(r.status_code, 200, (fmt, r.content))
         files = PackageFile.objects.filter(version__package__normalized_name="fmt-demo")
         self.assertEqual(sorted(f.packagetype for f in files), ["sdist"] * 3)
-        self.assertContains(self.client.get("/pypi/pypi/simple/fmt-demo/"), "fmt-demo-1.0.3.zip")
-        r = self.client.get(f"/pypi/pypi/packages/fmt-demo/fmt-demo-1.0.3.zip")
+        self.assertContains(self.client.get("/python/pypi/simple/fmt-demo/"), "fmt-demo-1.0.3.zip")
+        r = self.client.get(f"/python/pypi/packages/fmt-demo/fmt-demo-1.0.3.zip")
         self.assertEqual(r["Content-Type"], "application/zip")
 
     def test_npm_tarball_rejected_by_python_repo(self):
@@ -673,7 +681,7 @@ class InvalidNameTests(HubTestCase):
         self.assertContains(r, "stored as")
         pkg = Package.objects.get(repository=self.npm, name="jsonstream")
         self.assertEqual(pkg.original_name, "JSONStream")
-        doc = self.client.get("/npm/npm/JSONStream").json()
+        doc = self.client.get("/node/npm/JSONStream").json()
         self.assertEqual(doc["name"], "jsonstream")
         self.assertEqual(doc["versions"]["1.3.5"]["name"], "jsonstream")
         tarball = doc["versions"]["1.3.5"]["dist"]["tarball"]
@@ -713,7 +721,7 @@ class InvalidNameTests(HubTestCase):
         pf = PackageFile.objects.get(version__package__normalized_name="bad-name")
         self.assertEqual(pf.filename, "bad_name-1.0.tar.gz")
         self.assertEqual(pf.version.package.original_name, "bad name!")
-        self.assertContains(self.client.get("/pypi/pypi/simple/bad-name/"), "bad_name-1.0.tar.gz")
+        self.assertContains(self.client.get("/python/pypi/simple/bad-name/"), "bad_name-1.0.tar.gz")
 
     def test_admin_rename(self):
         fn, data = make_wheel("old_pkg", "1.0.0", ())
@@ -733,13 +741,13 @@ class InvalidNameTests(HubTestCase):
         pkg = Package.objects.get(normalized_name="new-pkg")
         self.assertEqual(pkg.original_name, "old_pkg")
         self.assertEqual(PackageFile.objects.get(version__package=pkg).filename, "new_pkg-1.0.0-py3-none-any.whl")
-        self.assertContains(self.client.get("/pypi/pypi/simple/new-pkg/"), "new_pkg-1.0.0-py3-none-any.whl")
+        self.assertContains(self.client.get("/python/pypi/simple/new-pkg/"), "new_pkg-1.0.0-py3-none-any.whl")
 
         url = reverse("registry:package_action", args=["npm", "old-npm"])
         self.client.post(url, {"action": "rename", "new_name": "Bad Name"})  # invalid: refused
         self.assertTrue(Package.objects.filter(repository=self.npm, name="old-npm").exists())
         self.client.post(url, {"action": "rename", "new_name": "@hub/new-npm"})
-        doc = self.client.get("/npm/npm/old-npm").json()  # old name still resolves
+        doc = self.client.get("/node/npm/old-npm").json()  # old name still resolves
         self.assertEqual(doc["name"], "@hub/new-npm")
         self.assertTrue(doc["versions"]["1.0.0"]["dist"]["tarball"].endswith("/new-npm-1.0.0.tgz"))
 
@@ -754,7 +762,7 @@ class WrongFileNameTests(HubTestCase):
         pf = PackageFile.objects.get(version__package__normalized_name="annotated-doc")
         self.assertEqual((pf.filename, pf.packagetype, pf.python_version, pf.version.version),
                          ("annotated_doc-0.0.4-py3-none-any.whl", "bdist_wheel", "py3", "0.0.4"))
-        self.assertContains(self.client.get("/pypi/pypi/simple/annotated-doc/"),
+        self.assertContains(self.client.get("/python/pypi/simple/annotated-doc/"),
                             "annotated_doc-0.0.4-py3-none-any.whl")
         # the same badly named file again is recognised as already present
         r = self.twine_upload(self.alice_publish, "annotated_doc.whl", make_tagged_wheel())
@@ -816,49 +824,59 @@ class ApiKeySettingTests(HubTestCase):
         self.twine_upload(self.alice_publish, fn, data)
         manifest, tgz = make_npm_tgz("keyed-npm", "1.0.0", deps={})
         self.npm_publish(self.alice_publish, manifest, tgz)
-        self.wheel_url = "/pypi/pypi/packages/keyed-pkg/keyed_pkg-1.0.0-py3-none-any.whl"
+        self.wheel_url = "/python/pypi/packages/keyed-pkg/keyed_pkg-1.0.0-py3-none-any.whl"
 
     def set(self, **fields):
         SiteSettings.objects.filter(pk=SiteSettings.get().pk).update(**fields)
         cache.clear()
 
     def test_not_required_by_default(self):
-        self.assertEqual(self.client.get("/pypi/pypi/simple/keyed-pkg/").status_code, 200)
+        self.assertEqual(self.client.get("/python/pypi/simple/keyed-pkg/").status_code, 200)
         self.assertEqual(self.client.get(self.wheel_url).status_code, 200)
-        self.assertEqual(self.client.get("/npm/npm/keyed-npm").status_code, 200)
+        self.assertEqual(self.client.get("/node/npm/keyed-npm").status_code, 200)
         r = self.client.get("/docs/")
         self.assertContains(r, "No API key is needed to install packages")
         self.assertNotContains(r, "__token__:&lt;TOKEN&gt;@")
-        self.assertNotContains(r, "registry=http://testserver/npm/npm/\n//testserver/npm/npm/:_authToken")
-        self.assertContains(r, "pip install --index-url http://testserver/pypi/pypi/simple/ PACKAGE")
+        self.assertNotContains(r, "registry=http://testserver/node/npm/\n//testserver/node/npm/:_authToken")
+        self.assertContains(r, "pip install --index-url http://testserver/python/pypi/simple/ PACKAGE")
+        # computer setup for Windows and Linux, without a key
+        self.assertContains(r, 'pip config set global.index-url "http://testserver/python/pypi/simple/"')
+        self.assertContains(r, 'python3 -m pip config set global.index-url "http://testserver/python/pypi/simple/"')
+        self.assertContains(r, "pip config set global.trusted-host testserver")
+        self.assertContains(r, "npm config set registry http://testserver/node/npm/")
+        self.assertNotContains(r, "chmod 600")
         r = self.client.get("/p/pypi/keyed-pkg/")
         self.assertNotContains(r, "&lt;TOKEN&gt;")
 
     def test_required(self):
         self.set(require_api_key=True)
-        for url in ("/pypi/pypi/simple/", "/pypi/pypi/simple/keyed-pkg/", self.wheel_url, "/npm/npm/keyed-npm",
-                    "/npm/npm/keyed-npm/1.0.0", "/npm/npm/keyed-npm/-/keyed-npm-1.0.0.tgz"):
+        for url in ("/python/pypi/simple/", "/python/pypi/simple/keyed-pkg/", self.wheel_url, "/node/npm/keyed-npm",
+                    "/node/npm/keyed-npm/1.0.0", "/node/npm/keyed-npm/-/keyed-npm-1.0.0.tgz"):
             r = self.client.get(url)
             self.assertEqual(r.status_code, 401, url)
         self.assertIn(b"API key token is required", self.client.get(self.wheel_url).content)
         # a logged-in browser session is not an API key
         self.client.force_login(self.bob)
-        self.assertEqual(self.client.get("/pypi/pypi/simple/keyed-pkg/").status_code, 401)
+        self.assertEqual(self.client.get("/python/pypi/simple/keyed-pkg/").status_code, 401)
         self.client.logout()
         # any valid token works, read scope included
-        self.assertEqual(self.client.get("/pypi/pypi/simple/keyed-pkg/",
+        self.assertEqual(self.client.get("/python/pypi/simple/keyed-pkg/",
                                          HTTP_AUTHORIZATION=basic(self.alice_read)).status_code, 200)
         self.assertEqual(self.client.get(self.wheel_url, HTTP_AUTHORIZATION=basic(self.alice_read)).status_code, 200)
-        self.assertEqual(self.client.get("/npm/npm/keyed-npm",
+        self.assertEqual(self.client.get("/node/npm/keyed-npm",
                                          HTTP_AUTHORIZATION=f"Bearer {self.alice_read}").status_code, 200)
         # web pages stay public (that is the separate authentication setting)
         self.assertEqual(self.client.get("/p/pypi/keyed-pkg/").status_code, 200)
 
         r = self.client.get("/docs/")
         self.assertContains(r, "An API key token is required to install packages")
-        self.assertContains(r, "pip install --index-url http://__token__:&lt;TOKEN&gt;@testserver/pypi/pypi/simple/ PACKAGE")
-        self.assertContains(r, "//testserver/npm/npm/:_authToken=&lt;TOKEN&gt;")
+        self.assertContains(r, "pip install --index-url http://__token__:&lt;TOKEN&gt;@testserver/python/pypi/simple/ PACKAGE")
+        self.assertContains(r, "//testserver/node/npm/:_authToken=&lt;TOKEN&gt;")
         self.assertNotContains(r, "No API key is needed")
+        # computer setup with the key
+        self.assertContains(r, 'pip config set global.index-url "http://__token__:&lt;TOKEN&gt;@testserver/python/pypi/simple/"')
+        self.assertContains(r, 'npm config set "//testserver/node/npm/:_authToken=&lt;TOKEN&gt;"')
+        self.assertContains(r, "chmod 600 ~/.config/pip/pip.conf ~/.npmrc")
         r = self.client.get("/p/pypi/keyed-pkg/")
         self.assertContains(r, "__token__:&lt;TOKEN&gt;@testserver")
         r = self.client.get("/p/npm/keyed-npm/")
@@ -875,8 +893,8 @@ class ApiKeySettingTests(HubTestCase):
         self.client.force_login(self.alice)
         r = self.client.get("/docs/")
         self.assertContains(r, "No API key is needed to install packages")
-        self.assertContains(r, "__token__:&lt;TOKEN&gt;@testserver/pypi/secret-py/simple/")
-        self.assertContains(r, "pip install --index-url http://testserver/pypi/pypi/simple/ PACKAGE")
+        self.assertContains(r, "__token__:&lt;TOKEN&gt;@testserver/python/secret-py/simple/")
+        self.assertContains(r, "pip install --index-url http://testserver/python/pypi/simple/ PACKAGE")
 
 
 PIP_UA = ('pip/25.0.1 {"ci":null,"cpu":"AMD64","implementation":{"name":"CPython","version":"3.12.0"},'
@@ -891,8 +909,8 @@ class ClientOnlyDownloadTests(HubTestCase):
         self.twine_upload(self.alice_publish, fn, data)
         manifest, tgz = make_npm_tgz("scrape-npm", "1.0.0", deps={})
         self.npm_publish(self.alice_publish, manifest, tgz)
-        self.wheel = "/pypi/pypi/packages/scrape-me/scrape_me-1.0.0-py3-none-any.whl"
-        self.tgz = "/npm/npm/scrape-npm/-/scrape-npm-1.0.0.tgz"
+        self.wheel = "/python/pypi/packages/scrape-me/scrape_me-1.0.0-py3-none-any.whl"
+        self.tgz = "/node/npm/scrape-npm/-/scrape-npm-1.0.0.tgz"
         SiteSettings.objects.filter(pk=SiteSettings.get().pk).update(package_manager_only=True)
         cache.clear()
 
@@ -920,7 +938,7 @@ class ClientOnlyDownloadTests(HubTestCase):
         self.assertEqual(self.client.get(self.tgz, HTTP_USER_AGENT=PIP_UA).status_code, 403)
         self.assertEqual(self.client.get(self.tgz, HTTP_USER_AGENT=NPM_UA).status_code, 200)
         # indexes stay readable, so pip / npm can resolve
-        self.assertEqual(self.client.get("/pypi/pypi/simple/scrape-me/").status_code, 200)
+        self.assertEqual(self.client.get("/python/pypi/simple/scrape-me/").status_code, 200)
         self.assertTrue(AuditEvent.objects.filter(action="download_denied", message__contains="only available").exists())
 
     def test_allowed_clients_setting(self):
@@ -966,10 +984,10 @@ class UploadControlTests(HubTestCase):
         self.assertEqual(self.twine_upload(self.alice_publish, fn, data).status_code, 200)
         v = Package.objects.get(normalized_name="held-pkg").versions.get()
         self.assertFalse(v.approved)
-        url = "/pypi/pypi/packages/held-pkg/" + fn
+        url = "/python/pypi/packages/held-pkg/" + fn
         # hidden from pip, npm-style lookups, listings and anonymous visitors
-        self.assertEqual(self.client.get("/pypi/pypi/simple/held-pkg/").status_code, 404)
-        self.assertNotContains(self.client.get("/pypi/pypi/simple/"), "held-pkg")
+        self.assertEqual(self.client.get("/python/pypi/simple/held-pkg/").status_code, 404)
+        self.assertNotContains(self.client.get("/python/pypi/simple/"), "held-pkg")
         self.assertEqual(self.client.get(url).status_code, 404)
         self.assertNotContains(self.client.get("/packages/"), "held_pkg")
         self.assertEqual(self.client.get("/p/pypi/held-pkg/").status_code, 404)
@@ -983,7 +1001,7 @@ class UploadControlTests(HubTestCase):
         v.refresh_from_db()
         self.assertTrue(v.approved)
         self.client.logout()
-        self.assertEqual(self.client.get("/pypi/pypi/simple/held-pkg/").status_code, 200)
+        self.assertEqual(self.client.get("/python/pypi/simple/held-pkg/").status_code, 200)
         self.assertEqual(self.client.get(url).status_code, 200)
         self.assertTrue(AuditEvent.objects.filter(action="version_approved").exists())
         # "new" mode: further versions of an approved package go straight through
@@ -995,13 +1013,13 @@ class UploadControlTests(HubTestCase):
         self.set_approval("all")
         manifest, tgz = make_npm_tgz("held-npm", "1.0.0", deps={})
         self.npm_publish(self.alice_publish, manifest, tgz)
-        self.assertEqual(self.client.get("/npm/npm/held-npm").status_code, 404)
+        self.assertEqual(self.client.get("/node/npm/held-npm").status_code, 404)
         self.set_approval("off")
         Package.objects.get(name="held-npm").versions.update(approved=True)
         self.set_approval("all")
         manifest, tgz = make_npm_tgz("held-npm", "2.0.0", deps={})
         self.npm_publish(self.alice_publish, manifest, tgz)
-        doc = self.client.get("/npm/npm/held-npm").json()
+        doc = self.client.get("/node/npm/held-npm").json()
         self.assertEqual(list(doc["versions"]), ["1.0.0"])
         self.assertEqual(doc["dist-tags"]["latest"], "1.0.0")
         pending = Package.objects.get(name="held-npm").versions.get(version="2.0.0")
@@ -1082,3 +1100,111 @@ class VersioningTests(TestCase):
         self.assertEqual(latest(["1.0.0", "2.0.0-beta.1", "1.5.0"], "node"), "1.5.0")
         self.assertEqual(sort_versions(["1.0.0-alpha", "1.0.0", "1.0.0-beta.2", "1.0.0-beta.11"], "node"),
                          ["1.0.0-alpha", "1.0.0-beta.2", "1.0.0-beta.11", "1.0.0"])
+
+
+def make_image(fmt="PNG", size=(400, 300), color=(200, 30, 30)):
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", size, color).save(buf, fmt)
+    return buf.getvalue()
+
+
+class OptionalEmailAndAvatarTests(HubTestCase):
+    def register(self, username, email=""):
+        return self.client.post("/accounts/register/", {"username": username, "email": email,
+                                                        "password1": "Sup3r-secret-pw", "password2": "Sup3r-secret-pw"})
+
+    def test_register_without_email(self):
+        self.assertEqual(self.register("dave").status_code, 302)
+        self.client.logout()
+        self.assertEqual(self.register("erin").status_code, 302)   # a second blank email is fine
+        self.assertIsNone(User.objects.get(username="dave").email)
+        self.assertIsNone(User.objects.get(username="erin").email)
+        # an email that is given must still be unique
+        self.client.logout()
+        r = self.register("frank", "ALICE@example.com")
+        self.assertContains(r, "Another account already uses this email")
+        # the profile form also accepts an empty email
+        self.client.force_login(self.alice)
+        r = self.client.post("/accounts/profile/", {"action": "profile", "email": "", "first_name": "", "last_name": "",
+                                                    "bio": "", "website": "", "location": ""})
+        self.assertEqual(r.status_code, 302)
+        self.alice.refresh_from_db()
+        self.assertIsNone(self.alice.email)
+        # admins can create users without an email
+        self.client.force_login(self.admin)
+        self.client.post(reverse("console:users"), {"username": "gina", "email": "", "password": "gina-pass-123"})
+        self.assertIsNone(User.objects.get(username="gina").email)
+
+    def test_avatar_upload_serve_remove(self):
+        self.client.force_login(self.alice)
+        r = self.client.post("/accounts/profile/", {"action": "avatar",
+                                                    "avatar": SimpleUploadedFile("me.png", make_image(), "image/png")})
+        self.assertEqual(r.status_code, 302)
+        self.alice.refresh_from_db()
+        self.assertTrue(self.alice.avatar.name.endswith(".webp"))
+        from PIL import Image
+        with self.alice.avatar.open("rb") as f:
+            img = Image.open(f)
+            self.assertEqual((img.format, img.size), ("WEBP", (256, 256)))
+        r = self.client.get(self.alice.avatar_url)
+        self.assertEqual(r["Content-Type"], "image/webp")
+        self.assertEqual(b"".join(r.streaming_content)[:4], b"RIFF")  # reading it all closes the file
+        # shown on the profile page, in the top bar and on the public profile
+        self.assertContains(self.client.get("/accounts/profile/"), self.alice.avatar_url)
+        self.assertContains(self.client.get("/accounts/u/alice/"), self.alice.avatar_url)
+        # replacing deletes the old file
+        old = self.alice.avatar.name
+        self.client.post("/accounts/profile/", {"action": "avatar",
+                                                "avatar": SimpleUploadedFile("me.jpg", make_image("JPEG"), "image/jpeg")})
+        self.alice.refresh_from_db()
+        self.assertNotEqual(self.alice.avatar.name, old)
+        self.assertFalse(self.alice.avatar.storage.exists(old))
+        # remove
+        name = self.alice.avatar.name
+        self.client.post("/accounts/profile/", {"action": "remove_avatar"})
+        self.alice.refresh_from_db()
+        self.assertFalse(self.alice.avatar)
+        self.assertFalse(self.alice.avatar.storage.exists(name))
+        self.assertEqual(self.client.get("/accounts/u/alice/avatar/").status_code, 404)
+
+    def test_avatar_rejects_non_images(self):
+        self.client.force_login(self.alice)
+        for fn, data in [("x.png", b"<script>alert(1)</script>"), ("x.bmp", make_image("BMP"))]:
+            r = self.client.post("/accounts/profile/", {"action": "avatar", "avatar": SimpleUploadedFile(fn, data)})
+            self.assertEqual(r.status_code, 200)
+            self.assertContains(r, "PNG, JPEG, GIF or WebP")
+        self.alice.refresh_from_db()
+        self.assertFalse(self.alice.avatar)
+
+
+class HomePageSectionsTests(HubTestCase):
+    def test_contributors_and_growth(self):
+        r = self.client.get("/")
+        self.assertContains(r, "No uploads yet.")
+        self.assertContains(r, "No packages yet.")
+        for v in ("1.0.0", "1.1.0", "1.2.0"):
+            fn, data = make_wheel(version=v)
+            self.assertEqual(self.twine_upload(self.alice_publish, fn, data).status_code, 200)
+        fn, data = make_sdist(name="bob-pkg")
+        self.assertEqual(self.twine_upload(self.bob_publish, fn, data).status_code, 200)
+        manifest, tgz = make_npm_tgz()
+        self.assertEqual(self.npm_publish(self.bob_publish, manifest, tgz).status_code, 201)
+
+        r = self.client.get("/")
+        contributors = r.context["contributors"]
+        self.assertEqual([(c.username, c.uploads, c.packages) for c in contributors],
+                         [("alice", 3, 1), ("bob", 2, 2)])
+        self.assertContains(r, "Top contributors")
+        self.assertContains(r, 'class="card contributor-card"', count=2)
+        self.assertContains(r, "/static/img/avatar-default.svg")   # neither has a picture: default person
+        growth = r.context["growth"]
+        self.assertEqual(growth["step"], "day")
+        self.assertEqual(growth["points"][0]["python"] + growth["points"][0]["node"], 0)  # starts at zero
+        self.assertEqual((growth["points"][-1]["python"], growth["points"][-1]["node"]), (2, 1))
+        self.assertContains(r, 'id="growth-data"')
+        self.assertContains(r, "Show as table")
+
+        # suspended users and uploads waiting for approval are left out
+        self.bob.suspend("x")
+        self.assertEqual([c.username for c in self.client.get("/").context["contributors"]], ["alice"])

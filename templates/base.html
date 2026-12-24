@@ -1,4 +1,4 @@
-{% load static %}<!DOCTYPE html>
+{% load hub_avatar %}{% load static %}<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -27,7 +27,7 @@
     {% else %}<div class="spacer"></div>{% endif %}
     <div class="usermenu">
       {% if user.is_authenticated %}
-        <a class="pill" href="{% url 'accounts:profile' %}">{{ user.username }}</a>
+        <a class="pill" href="{% url 'accounts:profile' %}">{% avatar user "small" %}{{ user.username }}</a>
         <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="linkbtn">Log out</button></form>
       {% else %}
         <a href="{% url 'accounts:login' %}">Log in</a>

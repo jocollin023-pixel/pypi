@@ -87,7 +87,7 @@ def download(request, repo, name, filename):
 
 @csrf_exempt
 def upload(request, repo):
-    """twine upload --repository-url https://host/pypi/<repo>/legacy/"""
+    """twine upload --repository-url https://host/python/<repo>/legacy/"""
     if request.method != "POST":
         return HttpResponseNotAllowed(["POST"])
     repository = _repo(repo)

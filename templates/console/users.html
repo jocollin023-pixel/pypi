@@ -15,7 +15,7 @@
     <div class="card flush"><div class="table-wrap"><table>
       <tr><th>User</th><th>Status</th><th class="num">Packages</th><th class="num">Tokens</th><th>Last login</th><th>Joined</th></tr>
       {% for u in page %}
-      <tr><td><a href="{% url 'console:user_detail' u.pk %}"><strong>{{ u.username }}</strong></a><br><small>{{ u.email }}</small></td>
+      <tr><td><a href="{% url 'console:user_detail' u.pk %}"><strong>{{ u.username }}</strong></a><br><small>{{ u.email|default:"no email" }}</small></td>
         <td>{% if u.is_suspended %}<span class="badge danger">suspended</span>{% elif not u.is_active %}<span class="badge">inactive</span>{% else %}<span class="badge ok">active</span>{% endif %}
           {% if u.download_blocked %}<span class="badge warn">no downloads</span>{% endif %}{% if u.is_staff %}<span class="badge info">admin</span>{% endif %}</td>
         <td class="num">{{ u.package_count }}</td><td class="num">{{ u.token_count }}</td>

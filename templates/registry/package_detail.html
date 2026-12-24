@@ -28,9 +28,9 @@
     <div class="card install">
       <h3>Install</h3>
       {% if repository.ecosystem == "python" %}
-      <pre id="install-cmd">pip install --index-url {{ request.scheme }}://{% if needs_key %}__token__:&lt;TOKEN&gt;@{% endif %}{{ request.get_host }}/pypi/{{ repository.slug }}/simple/ {{ package.name }}{% if not is_latest %}=={{ current.version }}{% endif %}</pre>
+      <pre id="install-cmd">pip install --index-url {{ request.scheme }}://{% if needs_key %}__token__:&lt;TOKEN&gt;@{% endif %}{{ request.get_host }}/python/{{ repository.slug }}/simple/ {{ package.name }}{% if not is_latest %}=={{ current.version }}{% endif %}</pre>
       {% else %}
-      <pre id="install-cmd">npm install {{ package.name }}{% if not is_latest %}@{{ current.version }}{% endif %} --registry {{ request.scheme }}://{{ request.get_host }}/npm/{{ repository.slug }}/{% if needs_key %} --//{{ request.get_host }}/npm/{{ repository.slug }}/:_authToken=&lt;TOKEN&gt;{% endif %}</pre>
+      <pre id="install-cmd">npm install {{ package.name }}{% if not is_latest %}@{{ current.version }}{% endif %} --registry {{ request.scheme }}://{{ request.get_host }}/node/{{ repository.slug }}/{% if needs_key %} --//{{ request.get_host }}/node/{{ repository.slug }}/:_authToken=&lt;TOKEN&gt;{% endif %}</pre>
       {% endif %}
       <button class="btn small copy" data-copy="#install-cmd">Copy</button>
       {% if needs_key %}<p class="muted" style="margin:.5rem 0 0"><small>An API key token is required: replace <code>&lt;TOKEN&gt;</code> with one from <a href="{% url 'tokens:list' %}">API tokens</a>. See <a href="{% url 'core:docs' %}#api-key">Getting started</a> to configure it once.</small></p>{% endif %}

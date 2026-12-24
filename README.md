@@ -39,12 +39,17 @@ Run the tests with `python manage.py test registry` (this needs the `test_pynode
 
 ## Client configuration (summary)
 
+Addresses are `/python/<repo>/` (pip, twine) and `/node/<repo>/` (npm); the default repositories are
+`pypi` and `npm`. The old `/pypi/<repo>/` and `/npm/<repo>/` addresses still work. The hub's **Docs**
+page has a *Set up your computer* section with ready-to-paste Windows (PowerShell) and Linux (bash)
+commands (`pip config set`, `npm config set`, virtual environments) filled in with the hub's address.
+
 | Tool | Setting |
 |---|---|
-| pip | `--index-url http://HOST/pypi/pypi/simple/` (when an API key is required: `https://__token__:<TOKEN>@HOST/pypi/<repo>/simple/`). Don't add `--extra-index-url`. |
-| twine | `--repository-url http://HOST/pypi/pypi/legacy/ -u __token__ -p <TOKEN>` |
-| npm | `.npmrc`: `registry=http://HOST/npm/npm/`, plus `//HOST/npm/npm/:_authToken=<TOKEN>` when an API key is required or to publish |
-| npm login | `npm login --auth-type=legacy --registry http://HOST/npm/npm/` (issues a 1-year publish token) |
+| pip | `--index-url http://HOST/python/pypi/simple/` (when an API key is required: `https://__token__:<TOKEN>@HOST/python/<repo>/simple/`). Don't add `--extra-index-url`. |
+| twine | `--repository-url http://HOST/python/pypi/legacy/ -u __token__ -p <TOKEN>` |
+| npm | `.npmrc`: `registry=http://HOST/node/npm/`, plus `//HOST/node/npm/:_authToken=<TOKEN>` when an API key is required or to publish |
+| npm login | `npm login --auth-type=legacy --registry http://HOST/node/npm/` (issues a 1-year publish token) |
 
 Tested against real clients: twine 7, pip 25, npm 11 (publish, install, scoped packages, dist-tags,
 `whoami`, `search`, `login`).
@@ -78,7 +83,13 @@ Tested against real clients: twine 7, pip 25, npm 11 (publish, install, scoped p
   bare links. Output is sanitised with nh3, so scripts, event handlers and `javascript:` links are
   removed. The forum editor has a Preview tab. reStructuredText and plain-text descriptions are shown as
   preformatted text.
-* Registration (can be closed), login, logout, password change, and password reset by email.
+* Registration (can be closed), login, logout, password change, and password reset by email. The email
+  address is optional; users without one ask an administrator to reset their password.
+* Profile pictures: PNG, JPEG, GIF or WebP up to 5 MB, cropped to a square, resized to 256 px and
+  re-encoded as WebP (metadata such as GPS location is dropped). Shown in the top bar, on profiles,
+  in the forum and in the home page's Top contributors list. Requires Pillow.
+* Home page: **Top contributors** (users with the most approved uploads) and **Packages over time**,
+  a chart of the running total of Python and Node packages, with hover details and a table view.
 * Account suspension with a reason. A suspended user's sessions are ended and their tokens stop working.
   Logins are refused after too many failures from one IP.
 * API tokens with a *read* or *publish* scope. A token can be limited to one repository, can expire, and

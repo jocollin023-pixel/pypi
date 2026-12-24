@@ -36,7 +36,7 @@ class IPBlockMiddleware:
 
     def __call__(self, request):
         if BlockedIP.match(request.client_ip) == BlockedIP.SCOPE_ALL:
-            if request.path.startswith("/npm/"):
+            if request.path.startswith(("/node/", "/npm/")):
                 return JsonResponse({"error": "Your IP address has been blocked."}, status=403)
             return HttpResponse(
                 "403 Forbidden: your IP address has been blocked by the administrators.",
@@ -55,7 +55,7 @@ class LoginRequiredMiddleware:
 
     OPEN_PREFIXES = (
         "/accounts/login/", "/accounts/register/", "/accounts/password-reset/", "/accounts/reset/",
-        "/pypi/", "/npm/", "/api/", "/manage/health/", "/django-admin/",
+        "/python/", "/node/", "/pypi/", "/npm/", "/api/", "/manage/health/", "/django-admin/",
     )
 
     def __init__(self, get_response):

@@ -7,7 +7,7 @@
 <div class="callout ok">
   <strong>Token “{{ new_token.token.name }}” created.</strong> Copy it now — it will never be shown again.
   <div class="secret" style="margin-top:8px"><span id="new-token">{{ new_token.raw }}</span><button class="btn small" data-copy="#new-token">Copy</button></div>
-  <p style="margin:10px 0 0"><small>pip: <code>https://__token__:{{ new_token.raw|truncatechars:12 }}@{{ request.get_host }}/pypi/&lt;repo&gt;/simple/</code> · npm: <code>//{{ request.get_host }}/npm/&lt;repo&gt;/:_authToken=…</code></small></p>
+  <p style="margin:10px 0 0"><small>pip: <code>https://__token__:{{ new_token.raw|truncatechars:12 }}@{{ request.get_host }}/python/&lt;repo&gt;/simple/</code> · npm: <code>//{{ request.get_host }}/node/&lt;repo&gt;/:_authToken=…</code></small></p>
 </div>
 {% endif %}
 <div class="grid sidebar">

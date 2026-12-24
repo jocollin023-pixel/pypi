@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load humanize %}
+{% extends "base.html" %}{% load humanize hub_avatar %}
 {% block title %}Home{% endblock %}
 {% block content %}
 <section class="hero">
@@ -55,4 +55,43 @@
     </div>
   </div>
 </div>
+
+<section class="contributors-section">
+  <h2>Top contributors</h2>
+  {% if contributors %}
+  <ol class="contributor-row">
+    {% for c in contributors %}
+    <li class="card contributor-card">
+      <span class="rank" title="Rank">#{{ forloop.counter }}</span>
+      {% avatar c "medium" %}
+      <a class="name" href="{% url 'accounts:public_profile' c.username %}">{{ c.get_full_name|default:c.username }}</a>
+      <span class="handle muted">{% if c.get_full_name %}@{{ c.username }}{% else %}&nbsp;{% endif %}</span>
+      <div class="numbers">
+        <div><strong>{{ c.uploads|intcomma }}</strong><small>upload{{ c.uploads|pluralize }}</small></div>
+        <div><strong>{{ c.packages|intcomma }}</strong><small>package{{ c.packages|pluralize }}</small></div>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}<p class="card muted">No uploads yet.</p>{% endif %}
+</section>
+
+<div class="card" id="growth">
+    <div class="card-head">
+      <div><h3>Packages over time</h3><p class="muted chart-sub">Total packages hosted, by ecosystem</p></div>
+      {% if growth %}<div class="chart-legend" aria-hidden="true"><span><i class="sw py"></i>Python</span><span><i class="sw node"></i>Node</span></div>{% endif %}
+    </div>
+    {% if growth %}
+    <div class="growth-chart" data-growth-chart="growth-data" role="img"
+         aria-label="Line chart of the total number of Python and Node packages over time. Now {{ stats.python }} Python and {{ stats.node }} Node packages."></div>
+    {{ growth|json_script:"growth-data" }}
+    <details class="chart-table">
+      <summary>Show as table</summary>
+      <div class="table-scroll"><table>
+        <thead><tr><th>{% if growth.step == "day" %}Date{% else %}Up to{% endif %}</th><th class="num">Python</th><th class="num">Node</th><th class="num">Total</th></tr></thead>
+        <tbody>{% for p in growth.points reversed %}<tr><td>{{ p.date }}</td><td class="num">{{ p.python|intcomma }}</td><td class="num">{{ p.node|intcomma }}</td><td class="num">{{ p.python|add:p.node|intcomma }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </details>
+    {% else %}<p class="empty muted">No packages yet. The chart appears after the first package is published.</p>{% endif %}
+  </div>
 {% endblock %}

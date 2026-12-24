@@ -19,23 +19,85 @@
 
 {% if site.package_manager_only %}<div class="callout"><strong>Install with a package manager.</strong> Package files can only be downloaded by pip or npm installs (not from a browser, curl or scripts).</div>
 {% endif %}
+{% if setup.py_url or setup.node_url %}
+<div class="card" id="setup">
+  <h2>Set up your computer</h2>
+  <p>Do this once per computer: afterwards plain <code>pip install</code> and <code>npm install</code> use this hub, also inside virtual environments and projects.
+  {% if setup.py_needs_key or setup.node_needs_key %}Replace <code>&lt;TOKEN&gt;</code> with your <a href="#api-key">API key token</a>.{% endif %}
+  The commands use the {% if setup.py_repo %}<code>{{ setup.py_repo }}</code> Python{% endif %}{% if setup.py_repo and setup.node_repo %} and {% endif %}{% if setup.node_repo %}<code>{{ setup.node_repo }}</code> Node{% endif %} repository; other repositories are listed further down.</p>
+  <div class="grid two">
+  <div>
+    <h3>Windows (PowerShell)</h3>
+    <p><strong>1. Install Python and Node.js.</strong> Python 3 from python.org (tick <em>Add python.exe to PATH</em>) and Node.js LTS from nodejs.org. If this network has no internet access, ask your administrator for the installers.</p>
+    {% if setup.py_url %}<p><strong>2. Point pip at the hub</strong> (saved in <code>%APPDATA%\pip\pip.ini</code>)</p>
+    <pre>pip config set global.index-url "{% if setup.py_needs_key %}{{ setup.py_key_url }}{% else %}{{ setup.py_url }}{% endif %}"{% if setup.trusted_host %}
+pip config set global.trusted-host {{ setup.trusted_host }}{% endif %}</pre>{% endif %}
+    {% if setup.node_url %}<p><strong>3. Point npm at the hub</strong> (saved in <code>%USERPROFILE%\.npmrc</code>)</p>
+    <pre>npm config set registry {{ setup.node_url }}{% if setup.node_needs_key %}
+npm config set "{{ setup.node_auth }}=&lt;TOKEN&gt;"{% endif %}</pre>{% endif %}
+    <p><strong>4. Check it works</strong></p>
+    <pre>{% if setup.py_url %}pip config list
+{% endif %}{% if setup.node_url %}npm ping{% endif %}</pre>
+    {% if setup.py_url %}<p><strong>Project environment</strong> (recommended)</p>
+    <pre>python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install PACKAGE</pre>
+    <p class="muted"><small>If activation is blocked, run <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code> once.</small></p>{% endif %}
+    <p><strong>For one terminal only</strong> (CI, testing): environment variables instead of the steps above. Use <code>setx NAME "value"</code> to keep them for new terminals.</p>
+    <pre>{% if setup.py_url %}$env:PIP_INDEX_URL = "{% if setup.py_needs_key %}{{ setup.py_key_url }}{% else %}{{ setup.py_url }}{% endif %}"{% if setup.trusted_host %}
+$env:PIP_TRUSTED_HOST = "{{ setup.trusted_host }}"{% endif %}
+$env:UV_DEFAULT_INDEX = "{% if setup.py_needs_key %}{{ setup.py_key_url }}{% else %}{{ setup.py_url }}{% endif %}"   # uv
+{% endif %}{% if setup.node_url %}$env:npm_config_registry = "{{ setup.node_url }}"{% endif %}</pre>
+  </div>
+  <div>
+    <h3>Linux (bash)</h3>
+    <p><strong>1. Install Python and Node.js</strong> from your distribution, or the local mirror your administrator provides:</p>
+    <pre># Debian / Ubuntu
+sudo apt install python3 python3-pip python3-venv nodejs npm
+# Fedora / RHEL
+sudo dnf install python3 python3-pip nodejs npm</pre>
+    {% if setup.py_url %}<p><strong>2. Point pip at the hub</strong> (saved in <code>~/.config/pip/pip.conf</code>)</p>
+    <pre>python3 -m pip config set global.index-url "{% if setup.py_needs_key %}{{ setup.py_key_url }}{% else %}{{ setup.py_url }}{% endif %}"{% if setup.trusted_host %}
+python3 -m pip config set global.trusted-host {{ setup.trusted_host }}{% endif %}</pre>{% endif %}
+    {% if setup.node_url %}<p><strong>3. Point npm at the hub</strong> (saved in <code>~/.npmrc</code>)</p>
+    <pre>npm config set registry {{ setup.node_url }}{% if setup.node_needs_key %}
+npm config set "{{ setup.node_auth }}=&lt;TOKEN&gt;"{% endif %}</pre>{% endif %}
+    {% if setup.py_needs_key or setup.node_needs_key %}<p>Keep the token private to your account:</p>
+    <pre>chmod 600 ~/.config/pip/pip.conf ~/.npmrc</pre>{% endif %}
+    <p><strong>4. Check it works</strong></p>
+    <pre>{% if setup.py_url %}python3 -m pip config list
+{% endif %}{% if setup.node_url %}npm ping{% endif %}</pre>
+    {% if setup.py_url %}<p><strong>Project environment</strong> (recommended; newer distributions refuse <code>pip install</code> outside one)</p>
+    <pre>python3 -m venv .venv
+source .venv/bin/activate
+pip install PACKAGE</pre>{% endif %}
+    <p><strong>For one shell only</strong> (CI, testing): environment variables instead of the steps above. Add the lines to <code>~/.bashrc</code> to keep them.</p>
+    <pre>{% if setup.py_url %}export PIP_INDEX_URL="{% if setup.py_needs_key %}{{ setup.py_key_url }}{% else %}{{ setup.py_url }}{% endif %}"{% if setup.trusted_host %}
+export PIP_TRUSTED_HOST={{ setup.trusted_host }}{% endif %}
+export UV_DEFAULT_INDEX="{% if setup.py_needs_key %}{{ setup.py_key_url }}{% else %}{{ setup.py_url }}{% endif %}"   # uv
+{% endif %}{% if setup.node_url %}export npm_config_registry={{ setup.node_url }}{% endif %}</pre>
+  </div>
+  </div>
+  {% if setup.trusted_host %}<p class="muted"><small>This hub is served over plain HTTP, so pip needs <code>trusted-host</code>; it isn't needed once the hub uses HTTPS.</small></p>{% endif %}
+</div>
+{% endif %}
 <div class="grid two">
 <div class="card">
   <h2><span class="badge py">Python</span> pip &amp; twine</h2>
   {% for r in python_repos %}
   <h3>Repository <code>{{ r.slug }}</code>{% if r.is_private %} <span class="badge warn">private</span>{% endif %}{% if r.needs_key %} <span class="badge">API key required</span>{% endif %}</h3>
-  <p class="muted">Index URL: <code>{{ base }}/pypi/{{ r.slug }}/simple/</code></p>
+  <p class="muted">Index URL: <code>{{ base }}/python/{{ r.slug }}/simple/</code></p>
   <p><strong>Install</strong></p>
-  {% if r.needs_key %}<pre>pip install --index-url {{ request.scheme }}://__token__:&lt;TOKEN&gt;@{{ host }}/pypi/{{ r.slug }}/simple/ PACKAGE</pre>
+  {% if r.needs_key %}<pre>pip install --index-url {{ request.scheme }}://__token__:&lt;TOKEN&gt;@{{ host }}/python/{{ r.slug }}/simple/ PACKAGE</pre>
   <p><strong>Use it permanently</strong> (<code>pip.conf</code> / <code>pip.ini</code>)</p>
   <pre>[global]
-index-url = {{ request.scheme }}://__token__:&lt;TOKEN&gt;@{{ host }}/pypi/{{ r.slug }}/simple/
+index-url = {{ request.scheme }}://__token__:&lt;TOKEN&gt;@{{ host }}/python/{{ r.slug }}/simple/
 # do NOT add extra-index-url: this network has no access to pypi.org</pre>
-  <p class="muted"><small>Or keep the key out of the file: set <code>index-url = {{ base }}/pypi/{{ r.slug }}/simple/</code> and put <code>machine {{ hostname }} login __token__ password &lt;TOKEN&gt;</code> in <code>~/.netrc</code> (<code>_netrc</code> on Windows).</small></p>
-  {% else %}<pre>pip install --index-url {{ base }}/pypi/{{ r.slug }}/simple/ PACKAGE</pre>
+  <p class="muted"><small>Or keep the key out of the file: set <code>index-url = {{ base }}/python/{{ r.slug }}/simple/</code> and put <code>machine {{ hostname }} login __token__ password &lt;TOKEN&gt;</code> in <code>~/.netrc</code> (<code>_netrc</code> on Windows).</small></p>
+  {% else %}<pre>pip install --index-url {{ base }}/python/{{ r.slug }}/simple/ PACKAGE</pre>
   <p><strong>Use it permanently</strong> (<code>pip.conf</code> / <code>pip.ini</code>)</p>
   <pre>[global]
-index-url = {{ base }}/pypi/{{ r.slug }}/simple/
+index-url = {{ base }}/python/{{ r.slug }}/simple/
 # do NOT add extra-index-url: this network has no access to pypi.org</pre>
   {% endif %}
   <p><strong>Publish with twine</strong> (needs an API key token with the <em>publish</em> scope, <code>~/.pypirc</code>)</p>
@@ -43,7 +105,7 @@ index-url = {{ base }}/pypi/{{ r.slug }}/simple/
 index-servers = hub
 
 [hub]
-repository = {{ base }}/pypi/{{ r.slug }}/legacy/
+repository = {{ base }}/python/{{ r.slug }}/legacy/
 username = __token__
 password = &lt;TOKEN&gt;</pre>
   <pre>python -m build
@@ -55,20 +117,20 @@ twine upload --repository hub dist/*</pre>
   <h2><span class="badge node">Node</span> npm</h2>
   {% for r in node_repos %}
   <h3>Repository <code>{{ r.slug }}</code>{% if r.is_private %} <span class="badge warn">private</span>{% endif %}{% if r.needs_key %} <span class="badge">API key required</span>{% endif %}</h3>
-  <p class="muted">Registry URL: <code>{{ base }}/npm/{{ r.slug }}/</code></p>
+  <p class="muted">Registry URL: <code>{{ base }}/node/{{ r.slug }}/</code></p>
   <p><strong>Configure</strong> (project or user <code>.npmrc</code>)</p>
-  <pre>registry={{ base }}/npm/{{ r.slug }}/{% if r.needs_key %}
-//{{ host }}/npm/{{ r.slug }}/:_authToken=&lt;TOKEN&gt;{% endif %}</pre>
+  <pre>registry={{ base }}/node/{{ r.slug }}/{% if r.needs_key %}
+//{{ host }}/node/{{ r.slug }}/:_authToken=&lt;TOKEN&gt;{% endif %}</pre>
   <p><strong>Or only for one scope</strong></p>
-  <pre>@mycompany:registry={{ base }}/npm/{{ r.slug }}/{% if r.needs_key %}
-//{{ host }}/npm/{{ r.slug }}/:_authToken=&lt;TOKEN&gt;{% endif %}</pre>
+  <pre>@mycompany:registry={{ base }}/node/{{ r.slug }}/{% if r.needs_key %}
+//{{ host }}/node/{{ r.slug }}/:_authToken=&lt;TOKEN&gt;{% endif %}</pre>
   <p><strong>Install</strong></p>
   <pre>npm install PACKAGE</pre>
-  <p><strong>Publish</strong> (needs an API key token with the <em>publish</em> scope{% if not r.needs_key %}: add <code>//{{ host }}/npm/{{ r.slug }}/:_authToken=&lt;TOKEN&gt;</code> to <code>.npmrc</code>{% endif %})</p>
-  <pre>npm publish --registry {{ base }}/npm/{{ r.slug }}/</pre>
+  <p><strong>Publish</strong> (needs an API key token with the <em>publish</em> scope{% if not r.needs_key %}: add <code>//{{ host }}/node/{{ r.slug }}/:_authToken=&lt;TOKEN&gt;</code> to <code>.npmrc</code>{% endif %})</p>
+  <pre>npm publish --registry {{ base }}/node/{{ r.slug }}/</pre>
   <p><strong>Or log in with your password</strong> (creates a 1-year publish token)</p>
-  <pre>npm login --auth-type=legacy --registry {{ base }}/npm/{{ r.slug }}/
-npm whoami --registry {{ base }}/npm/{{ r.slug }}/</pre>
+  <pre>npm login --auth-type=legacy --registry {{ base }}/node/{{ r.slug }}/
+npm whoami --registry {{ base }}/node/{{ r.slug }}/</pre>
   {% empty %}<p class="muted">No Node repository is visible to you.</p>{% endfor %}
 </div>
 </div>
@@ -97,10 +159,10 @@ python hub_import.py push bundle/ --hub {{ base }} --token &lt;TOKEN&gt; --pypi-
   <h2>HTTP API</h2>
   <table>
     <tr><th>Endpoint</th><th>Purpose</th></tr>
-    <tr><td><code>GET /pypi/&lt;repo&gt;/simple/</code></td><td>PEP 503 simple index</td></tr>
-    <tr><td><code>POST /pypi/&lt;repo&gt;/legacy/</code></td><td>Upload (twine-compatible)</td></tr>
-    <tr><td><code>GET /npm/&lt;repo&gt;/&lt;name&gt;</code></td><td>npm package document</td></tr>
-    <tr><td><code>PUT /npm/&lt;repo&gt;/&lt;name&gt;</code></td><td>npm publish</td></tr>
+    <tr><td><code>GET /python/&lt;repo&gt;/simple/</code></td><td>PEP 503 simple index</td></tr>
+    <tr><td><code>POST /python/&lt;repo&gt;/legacy/</code></td><td>Upload (twine-compatible)</td></tr>
+    <tr><td><code>GET /node/&lt;repo&gt;/&lt;name&gt;</code></td><td>npm package document</td></tr>
+    <tr><td><code>PUT /node/&lt;repo&gt;/&lt;name&gt;</code></td><td>npm publish</td></tr>
     <tr><td><code>GET /api/v1/whoami/</code></td><td>Check a token (<code>Authorization: Bearer &lt;TOKEN&gt;</code>)</td></tr>
     <tr><td><code>GET /api/v1/repositories/</code></td><td>List repositories visible to the caller</td></tr>
   </table>

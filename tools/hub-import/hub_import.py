@@ -462,7 +462,7 @@ def push_python(path, hub, token, repo):
         [("content", fn, data)],
     )
     auth = base64.b64encode(f"__token__:{token}".encode()).decode()
-    status, resp = http("POST", f"{hub}/pypi/{repo}/legacy/", data=body,
+    status, resp = http("POST", f"{hub}/python/{repo}/legacy/", data=body,
                         headers={"Content-Type": ctype, "Authorization": f"Basic {auth}"}, retries=1, timeout=600)
     return status, resp.decode("utf-8", "replace").strip()
 
@@ -493,7 +493,7 @@ def push_npm(path, hub, token, repo):
         "_attachments": {attachment: {"content_type": "application/octet-stream",
                                       "data": base64.b64encode(data).decode(), "length": len(data)}},
     }
-    url = f"{hub}/npm/{repo}/{urllib.parse.quote(name, safe='@')}"
+    url = f"{hub}/node/{repo}/{urllib.parse.quote(name, safe='@')}"
     status, resp = http("PUT", url, data=json.dumps(doc).encode(), retries=1, timeout=600,
                         headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"})
     text = resp.decode("utf-8", "replace").strip()

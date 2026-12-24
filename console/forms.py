@@ -59,7 +59,7 @@ class IssueTokenForm(forms.Form):
 
 class CreateUserForm(forms.Form):
     username = forms.CharField(max_length=150)
-    email = forms.EmailField()
+    email = forms.EmailField(required=False, help_text="Optional")
     password = forms.CharField(widget=forms.PasswordInput, min_length=8)
     is_staff = forms.BooleanField(required=False, label="Administrator")
 

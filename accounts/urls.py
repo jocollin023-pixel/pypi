@@ -21,4 +21,5 @@ urlpatterns = [
          auth_views.PasswordResetCompleteView.as_view(template_name="accounts/password_reset_complete.html"),
          name="password_reset_complete"),
     path("u/<str:username>/", views.public_profile, name="public_profile"),
+    path("u/<str:username>/avatar/", views.avatar, name="avatar"),
 ]

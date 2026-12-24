@@ -7,21 +7,33 @@ from django.utils import timezone
 from audit.models import AuditEvent
 from core.models import SiteSettings
 
+from .avatars import ACCEPT, process_avatar
 from .models import User
+
+EMAIL_HELP = "Optional. Only used to send you a password reset link; without it, ask an administrator."
+
+
+def clean_optional_email(email, exclude_pk=None):
+    email = (email or "").strip().lower()
+    if not email:
+        return None
+    others = User.objects.filter(email__iexact=email)
+    if exclude_pk is not None:
+        others = others.exclude(pk=exclude_pk)
+    if others.exists():
+        raise forms.ValidationError("Another account already uses this email.")
+    return email
 
 
 class RegisterForm(UserCreationForm):
-    email = forms.EmailField(required=True)
+    email = forms.EmailField(required=False, help_text=EMAIL_HELP)
 
     class Meta:
         model = User
         fields = ("username", "email")
 
     def clean_email(self):
-        email = self.cleaned_data["email"].lower()
-        if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError("An account with this email already exists.")
-        return email
+        return clean_optional_email(self.cleaned_data.get("email"))
 
 
 class LoginForm(AuthenticationForm):
@@ -56,9 +68,15 @@ class ProfileForm(forms.ModelForm):
         model = User
         fields = ("first_name", "last_name", "email", "bio", "website", "location")
         widgets = {"bio": forms.Textarea(attrs={"rows": 4})}
+        help_texts = {"email": EMAIL_HELP}
 
     def clean_email(self):
-        email = self.cleaned_data["email"].lower()
-        if User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
-            raise forms.ValidationError("Another account uses this email.")
-        return email
+        return clean_optional_email(self.cleaned_data.get("email"), exclude_pk=self.instance.pk)
+
+
+class AvatarForm(forms.Form):
+    avatar = forms.FileField(label="Profile picture", widget=forms.ClearableFileInput(attrs={"accept": ACCEPT}),
+                             help_text="PNG, JPEG, GIF or WebP, up to 5 MB. It is cropped to a square.")
+
+    def clean_avatar(self):
+        return process_avatar(self.cleaned_data["avatar"])

@@ -1,9 +1,9 @@
-{% extends "base.html" %}{% load humanize %}
+{% extends "base.html" %}{% load humanize hub_avatar %}
 {% block title %}{{ profile_user.username }}{% endblock %}
 {% block content %}
 <div class="grid sidebar-left">
   <div class="card center">
-    <div class="avatar big">{{ profile_user.username|first }}</div>
+    {% avatar profile_user "big" %}
     <h2 style="margin-bottom:2px">{{ profile_user.get_full_name|default:profile_user.username }}</h2>
     <p class="muted">@{{ profile_user.username }}</p>
     {% if profile_user.is_suspended %}<p><span class="badge danger">suspended</span></p>{% endif %}

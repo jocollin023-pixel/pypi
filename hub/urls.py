@@ -7,9 +7,12 @@ urlpatterns = [
     path("account/tokens/", include("tokens.urls")),
     path("forum/", include("forum.urls")),
     path("manage/", include("console.urls")),
-    # Registry protocol endpoints (pip / twine / npm)
-    path("pypi/", include("registry.pypi_urls")),
-    path("npm/", include("registry.npm_urls")),
+    # Registry protocol endpoints: /python/<repo>/ (pip / twine) and /node/<repo>/ (npm)
+    path("python/", include("registry.pypi_urls")),
+    path("node/", include("registry.npm_urls")),
+    # Old addresses, kept so existing pip / npm configurations keep working
+    path("pypi/", include("registry.pypi_urls", namespace="pypi-old")),
+    path("npm/", include("registry.npm_urls", namespace="npm-old")),
     # Web UI for packages
     path("", include("registry.urls")),
     path("", include("core.urls")),
