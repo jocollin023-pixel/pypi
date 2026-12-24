@@ -32,7 +32,7 @@ python manage.py createsuperuser
 python manage.py runserver 0.0.0.0:8000
 ```
 
-Then open http://localhost:8000. Log in, go to **API tokens**, create a token, and follow **Docs**
+Then open http://localhost:8000. Log in, go to **API keys**, create a key, and follow **Docs**
 (`/docs/`), which shows copy-paste pip/twine/npm configuration for your server.
 
 Run the tests with `python manage.py test registry` (this needs the `test_pynodehub` grant above).
@@ -46,10 +46,10 @@ commands (`pip config set`, `npm config set`, virtual environments) filled in wi
 
 | Tool | Setting |
 |---|---|
-| pip | `--index-url http://HOST/python/pypi/simple/` (when an API key is required: `https://__token__:<TOKEN>@HOST/python/<repo>/simple/`). Don't add `--extra-index-url`. |
-| twine | `--repository-url http://HOST/python/pypi/legacy/ -u __token__ -p <TOKEN>` |
-| npm | `.npmrc`: `registry=http://HOST/node/npm/`, plus `//HOST/node/npm/:_authToken=<TOKEN>` when an API key is required or to publish |
-| npm login | `npm login --auth-type=legacy --registry http://HOST/node/npm/` (issues a 1-year publish token) |
+| pip | `--index-url http://HOST/python/pypi/simple/` (when an API key is required: `https://__token__:<API_KEY>@HOST/python/<repo>/simple/`). Don't add `--extra-index-url`. |
+| twine | `--repository-url http://HOST/python/pypi/legacy/ -u __token__ -p <API_KEY>` |
+| npm | `.npmrc`: `registry=http://HOST/node/npm/`, plus `//HOST/node/npm/:_authToken=<API_KEY>` when an API key is required or to publish |
+| npm login | `npm login --auth-type=legacy --registry http://HOST/node/npm/` (issues a publish API key valid for 1 year) |
 
 Tested against real clients: twine 7, pip 25, npm 11 (publish, install, scoped packages, dist-tags,
 `whoami`, `search`, `login`).
@@ -59,14 +59,14 @@ Tested against real clients: twine 7, pip 25, npm 11 (publish, install, scoped p
 **Users and authentication**
 * **Admins choose whether authentication is required** (Admin → Settings → Authentication):
   *Public* (anyone can browse and download), *Login required to download* (browsing stays public), or
-  *Login required for everything* (web pages redirect to login; pip and npm need an API token).
+  *Login required for everything* (web pages redirect to login; pip and npm need an API key).
   Private repositories always require authentication.
-* **Admins choose whether installing needs an API key token** (Admin → Settings → *Require API key to
-  install*). When it's on, pip and npm must send a token (any scope) for indexes, package documents and
+* **Admins choose whether installing needs an API key** (Admin → Settings → *Require API key to
+  install*). When it's on, pip and npm must send an API key (any scope) for indexes, package documents and
   downloads; a browser login doesn't count. Web pages are unaffected, because the authentication setting
   controls those. A key is also needed when the authentication setting requires login for downloads, and
   for private repositories. The Getting started page and each package's install box follow this: they
-  show commands with `<TOKEN>` and steps to create a token when a key is needed, and plain commands
+  show commands with `<API_KEY>` and steps to create one when a key is needed, and plain commands
   without any key otherwise.
 * **Downloads only through package managers** (Admin → Settings): package files can then only be
   downloaded by pip / npm installs. The allowed clients are configurable (pip, uv, npm, Yarn, pnpm, Bun),
@@ -90,11 +90,11 @@ Tested against real clients: twine 7, pip 25, npm 11 (publish, install, scoped p
   in the forum and in the home page's Top contributors list. Requires Pillow.
 * Home page: **Top contributors** (users with the most approved uploads) and **Packages over time**,
   a chart of the running total of Python and Node packages, with hover details and a table view.
-* Account suspension with a reason. A suspended user's sessions are ended and their tokens stop working.
+* Account suspension with a reason. A suspended user's sessions are ended and their API keys stop working.
   Logins are refused after too many failures from one IP.
-* API tokens with a *read* or *publish* scope. A token can be limited to one repository, can expire, and
-  can be revoked. Only a SHA-256 hash is stored; the token itself is shown once. Last use (time and IP)
-  is tracked. Admins can issue tokens to users.
+* API keys with a *read* or *publish* scope. A key can be limited to one repository, can expire, and
+  can be revoked. Only a SHA-256 hash is stored; the key itself is shown once. Last use (time and IP)
+  is tracked. Admins can issue API keys to users.
 
 **Registries**
 * Python: PEP 503 simple index (with `data-requires-python`, yanked files, and `#sha256` links) and a
@@ -128,9 +128,9 @@ related forum topics.
 * **Download prevention** at every level: global switch, per repository, per package (bulk action on a
   selection or on everything matching a filter), per user, and per IP.
 * **Users:** search, create, suspend or reinstate, toggle admin rights, block a user's downloads, reset
-  a password, issue or revoke tokens, and see the user's IPs and activity.
-* Pages for all tokens, repositories (members and quotas), storage, and import (upload package files).
-* **Audit log:** logins, failures, token events, uploads, rejected uploads, downloads, denied downloads
+  a password, issue or revoke API keys, and see the user's IPs and activity.
+* Pages for all API keys, repositories (members and quotas), storage, and import (upload package files).
+* **Audit log:** logins, failures, API key events, uploads, rejected uploads, downloads, denied downloads
   and every admin action. Filterable and exportable to CSV.
 * Raw database admin at `/django-admin/`.
 
@@ -144,7 +144,7 @@ editing, removal, and pin/lock by staff.
 1. On a machine with internet access, `fetch` packages from PyPI or npm into a bundle folder,
    optionally with the full dependency tree.
 2. Carry the folder into the hub's network.
-3. `push` it to the hub over HTTP with an API token, **or** copy it onto the server and import it
+3. `push` it to the hub over HTTP with an API key, **or** copy it onto the server and import it
    from local storage (below).
 
 Admins can also upload files on **Admin → Import packages**. See
@@ -257,7 +257,7 @@ auto-block, upload size) are edited at **Admin → Settings**.
 hub/        settings, root URLs
 core/       site settings (incl. authentication mode), IP blocks, traffic alerts, middleware, home/docs, JSON API
 accounts/   custom User (suspension, download block), auth views, profiles
-tokens/     API tokens + request authentication (Bearer / Basic __token__)
+tokens/     API keys + request authentication (Bearer / Basic __token__)
 registry/   repositories, packages, versions, files, dependencies; pip/twine + npm protocol views,
             web UI, publishing/download services, file importer
 audit/      audit events + login signal handlers

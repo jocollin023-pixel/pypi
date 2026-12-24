@@ -36,12 +36,12 @@ class SiteSettings(models.Model):
     ]
     access_mode = models.CharField(
         "authentication", max_length=12, choices=ACCESS_CHOICES, default=ACCESS_PUBLIC,
-        help_text="Whether visitors must log in (web) or present an API token (pip / npm). "
+        help_text="Whether visitors must log in (web) or present an API key (pip / npm). "
                   "Private repositories always require authentication.",
     )
     require_api_key = models.BooleanField(
         "require API key to install", default=False,
-        help_text="pip and npm must send an API key token (any scope) to install packages: indexes, package "
+        help_text="pip and npm must send an API key (any scope) to install packages: indexes, package "
                   "documents and downloads. The Getting started page then shows install commands that include "
                   "the key. Always on when the authentication setting requires login for downloads.",
     )
@@ -117,7 +117,7 @@ class SiteSettings(models.Model):
 
     @property
     def api_key_required(self):
-        """Whether pip / npm need an API key token to install (explicit setting or implied by access mode)."""
+        """Whether pip / npm need an API key to install (explicit setting or implied by access mode)."""
         return self.require_api_key or self.download_login_required
 
     def api_key_required_for(self, repository):
@@ -239,7 +239,7 @@ class FAQ(models.Model):
         ("start", "Getting started"),
         ("install", "Installing packages"),
         ("publish", "Publishing packages"),
-        ("account", "Accounts & API tokens"),
+        ("account", "Accounts & API keys"),
         ("access", "Blocks & access problems"),
         ("forum", "Forum & help"),
     ]

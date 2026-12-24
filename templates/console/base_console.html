@@ -6,10 +6,11 @@
     <div class="group">Monitor</div>
     <a href="{% url 'console:dashboard' %}" class="{% if n == 'dashboard' %}active{% endif %}">Dashboard</a>
     <a href="{% url 'console:traffic' %}" class="{% if n == 'traffic' %}active{% endif %}">Traffic{% if open_alert_count %}<span class="alert-dot">{{ open_alert_count }}</span>{% endif %}</a>
+    <a href="{% url 'console:user_downloads' %}" class="{% if n == 'user_downloads' %}active{% endif %}">User downloads</a>
     <a href="{% url 'console:audit' %}" class="{% if n == 'audit' %}active{% endif %}">Audit log</a>
     <div class="group">Manage</div>
     <a href="{% url 'console:users' %}" class="{% if n == 'users' or n == 'user_detail' %}active{% endif %}">Users</a>
-    <a href="{% url 'console:tokens' %}" class="{% if n == 'tokens' %}active{% endif %}">API tokens</a>
+    <a href="{% url 'console:tokens' %}" class="{% if n == 'tokens' %}active{% endif %}">API keys</a>
     <a href="{% url 'console:ip_blocks' %}" class="{% if n == 'ip_blocks' %}active{% endif %}">IP blocks</a>
     <a href="{% url 'console:packages' %}" class="{% if n == 'packages' %}active{% endif %}">Packages &amp; downloads</a>
     <a href="{% url 'console:approvals' %}" class="{% if n == 'approvals' %}active{% endif %}">Approvals{% if pending_upload_count %}<span class="alert-dot">{{ pending_upload_count }}</span>{% endif %}</a>

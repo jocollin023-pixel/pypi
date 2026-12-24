@@ -15,8 +15,8 @@ imported by an administrator, together with their dependencies.
     ("start", "Do I need an account?", """
 You can browse packages without an account unless the administrators require login for the whole site.
 
-You need an account to **publish** packages, to post in the forum and to create API tokens. Depending on the
-hub's settings, installing packages may also need an API key token (see *When do I need an API key token to
+You need an account to **publish** packages, to post in the forum and to create API keys. Depending on the
+hub's settings, installing packages may also need an API key (see *When do I need an API key to
 install?*).
 
 To sign up, use **Register** in the top bar. An email address is optional; it is only used for password resets.
@@ -25,7 +25,7 @@ If registration is closed, ask an administrator to create an account for you.
     ("start", "Where are the exact commands for my computer?", """
 Open the [Getting started page]({HUB}/docs/). Its **Set up your computer** section has ready-to-paste commands for
 Windows (PowerShell) and Linux (bash), filled in with this hub's address. When an API key is required, the
-commands include `<TOKEN>`; replace it with your own token.
+commands include `<API_KEY>`; replace it with your own API key.
 """),
     # ---------------------------------------------------------------- Installing
     ("install", "How do I install a Python package with pip?", """
@@ -54,17 +54,17 @@ npm install PACKAGE
 
 Yarn, pnpm and Bun read the same `.npmrc` settings, if the administrators allow them.
 """),
-    ("install", "When do I need an API key token to install?", """
+    ("install", "When do I need an API key to install?", """
 When the administrators turn on *Require API key to install*, when the hub requires login for downloads, and for
 **private** repositories. The [Getting started page]({HUB}/docs/) says whether a key is needed and shows the
 commands with it:
 
 ```
-pip install --index-url http://__token__:<TOKEN>@HOST/python/pypi/simple/ PACKAGE
-npm config set "//HOST/node/npm/:_authToken=<TOKEN>"
+pip install --index-url http://__token__:<API_KEY>@HOST/python/pypi/simple/ PACKAGE
+npm config set "//HOST/node/npm/:_authToken=<API_KEY>"
 ```
 
-A token with the *read* scope is enough to install. Logging in with a browser does not count as an API key.
+An API key with the *read* scope is enough to install. Logging in with a browser does not count as an API key.
 """),
     ("install", "pip says \"No matching distribution found\" or npm returns 404", """
 The hub only has packages that were imported into it. Check that:
@@ -84,7 +84,7 @@ through package managers*. Install with pip or npm instead.
 """),
     # ---------------------------------------------------------------- Publishing
     ("publish", "How do I upload a Python package?", """
-1. Create an API token with the **publish** scope under **Account → API tokens**.
+1. Create an API key with the **publish** scope under **Account → API keys**.
 2. Save this as `~/.pypirc` (`%USERPROFILE%\\.pypirc` on Windows):
 
 ```
@@ -94,7 +94,7 @@ index-servers = hub
 [hub]
 repository = {HUB}/python/pypi/legacy/
 username = __token__
-password = <TOKEN>
+password = <API_KEY>
 ```
 
 3. Build and upload:
@@ -107,14 +107,14 @@ twine upload --repository hub dist/*
 You can also upload `.whl`, `.tar.gz` or `.zip` files from this site: **All packages → Upload**.
 """),
     ("publish", "How do I publish a Node package?", """
-Add your token to `.npmrc` and publish:
+Add your API key to `.npmrc` and publish:
 
 ```
-npm config set "//HOST/node/npm/:_authToken=<TOKEN>"
+npm config set "//HOST/node/npm/:_authToken=<API_KEY>"
 npm publish --registry {HUB}/node/npm/
 ```
 
-Or log in with your hub password, which creates a publish token for you:
+Or log in with your hub password, which creates a publish API key for you:
 
 ```
 npm login --auth-type=legacy --registry {HUB}/node/npm/
@@ -141,14 +141,14 @@ The first person to publish a package name becomes its **owner**. Owners add mai
 someone else owns the name: ask the owner to add you.
 """),
     # ---------------------------------------------------------------- Accounts
-    ("account", "How do I create an API token?", """
-Open **Account → API tokens**, give the token a name, and choose:
+    ("account", "How do I create an API key?", """
+Open **Account → API keys**, give the key a name, and choose:
 
 - **Scope**: *read* to install packages, *publish* to upload them;
 - **Repository**: all repositories, or just one;
-- **Expiration**: how long the token works.
+- **Expiration**: how long the key works.
 
-The token is shown **only once**: copy it right away and keep it out of version control. If it leaks, revoke it
+The key is shown **only once**: copy it right away and keep it out of version control. If it leaks, revoke it
 on the same page and create a new one.
 """),
     ("account", "I forgot my password", """
@@ -162,8 +162,8 @@ to 5 MB are accepted; they are cropped to a square. **Remove picture** goes back
     # ---------------------------------------------------------------- Blocks
     ("access", "My account is suspended. What does that mean?", """
 An administrator suspended your account, usually with a reason shown on the login page. While suspended you
-can't log in, and your API tokens may have been revoked, so pip and npm stop working with them. Contact the
-administrators to have the account reinstated; revoked tokens must be created again afterwards.
+can't log in, and your API keys may have been revoked, so pip and npm stop working with them. Contact the
+administrators to have the account reinstated; revoked API keys must be created again afterwards.
 """),
     ("access", "pip or npm says \"Downloads have been disabled for your account\"", """
 An administrator blocked downloads for your account. Other messages point to other blocks:

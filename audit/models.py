@@ -93,4 +93,4 @@ class AuditEvent(models.Model):
 
     @property
     def label(self):
-        return self.action.replace("_", " ")
+        return self.action.replace("token_", "API key ").replace("_", " ")

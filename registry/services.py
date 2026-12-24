@@ -488,21 +488,21 @@ class Decision:
     message: str = ""
 
 
-API_KEY_MESSAGE = ("An API key token is required to install packages. Create one under API tokens on the hub and "
+API_KEY_MESSAGE = ("An API key is required to install packages. Create one under API keys on the hub and "
                    "configure pip / npm with it (see the Getting started page).")
 
 
 def check_read(identity, repository, install=False):
     """Read access to a repository. `install` is True for pip / npm requests (indexes, package documents,
-    downloads), which must carry an API key token when the site requires one."""
+    downloads), which must carry an API key when the site requires one."""
     if identity.error:
         return Decision(False, 401, identity.error)
     # downloads are covered by check_download when the access mode requires login; the explicit setting
-    # also closes indexes and package documents to requests without an API key token
+    # also closes indexes and package documents to requests without an API key
     if install and not identity.via_token and SiteSettings.get().require_api_key:
         return Decision(False, 401, API_KEY_MESSAGE)
     if identity.user is None and SiteSettings.get().login_required:
-        return Decision(False, 401, "Authentication is required: use an API token.")
+        return Decision(False, 401, "Authentication is required: use an API key.")
     if not can_read_repository(identity, repository):
         if identity.user is None:
             return Decision(False, 401, "Authentication required for this repository.")
@@ -577,11 +577,35 @@ def serve_package_file(request, identity, pf, install=False):
     Package.objects.filter(pk=package.pk).update(download_count=models.F("download_count") + 1)
     log_event(AuditEvent.DOWNLOAD, request=request, user=identity.user, package=package,
               version=pf.version.version, filename=pf.filename, via_token=identity.via_token)
+    record_user_download(identity, pf)
     check_traffic(getattr(request, "client_ip", None), identity.user)
 
     resp = FileResponse(handle, as_attachment=True, filename=pf.filename, content_type=ft.content_type(pf.filename))
     resp["X-Checksum-Sha256"] = pf.sha256
     return resp, decision
+
+
+def record_user_download(identity, pf):
+    """Count a successful download against the user (per day) and the API key that made it."""
+    if identity.user is None:
+        return
+    from tokens.models import APIToken
+
+    from .models import UserDownloadDay
+
+    day = timezone.localdate()
+    key = 1 if identity.token is not None else 0
+    changes = {"downloads": models.F("downloads") + 1, "bytes": models.F("bytes") + pf.size,
+               "via_api_key": models.F("via_api_key") + key}
+    rows = UserDownloadDay.objects.filter(user=identity.user, day=day)
+    if not rows.update(**changes):
+        try:
+            with transaction.atomic():
+                UserDownloadDay.objects.create(user=identity.user, day=day, downloads=1, bytes=pf.size, via_api_key=key)
+        except IntegrityError:   # another request created today's row first
+            rows.update(**changes)
+    if identity.token is not None:
+        APIToken.objects.filter(pk=identity.token.pk).update(download_count=models.F("download_count") + 1)
 
 
 # --------------------------------------------------------------------------- monitoring

@@ -33,7 +33,7 @@ def register(request):
         user = form.save()
         log_event(AuditEvent.REGISTER, request=request, user=user)
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-        messages.success(request, f"Welcome, {user.username}! Create an API token to start using pip or npm.")
+        messages.success(request, f"Welcome, {user.username}! Create an API key to start using pip or npm.")
         return redirect("accounts:profile")
     return render(request, "accounts/register.html", {"form": form})
 

@@ -20,7 +20,7 @@ from audit.models import AuditEvent
 from audit.utils import log_event
 from core.models import FAQ, BlockedIP, SiteSettings, TrafficAlert
 from registry import importers
-from registry.models import (NODE, PYTHON, ImportJob, Package, PackageFile, PackageVersion, Repository,
+from registry.models import (UserDownloadDay, NODE, PYTHON, ImportJob, Package, PackageFile, PackageVersion, Repository,
                              RepositoryMember)
 from registry.views import daily_series
 from tokens.models import APIToken
@@ -289,6 +289,11 @@ def users(request):
     elif status == "download_blocked":
         qs = qs.filter(download_blocked=True)
     page = Paginator(qs.order_by("-date_joined"), 50).get_page(request.GET.get("page"))
+    since = timezone.localdate() - timedelta(days=29)
+    counts = dict(UserDownloadDay.objects.filter(user__in=list(page), day__gte=since).values("user")
+                  .annotate(n=Sum("downloads")).values_list("user", "n"))
+    for u in page:
+        u.downloads_30d = counts.get(u.pk, 0)
     form = CreateUserForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
@@ -323,7 +328,8 @@ def user_detail(request, pk):
         "memberships": RepositoryMember.objects.filter(user=u).select_related("repository"),
         "events": AuditEvent.objects.filter(Q(actor=u) | Q(target_user=u))[:40],
         "ips": ips,
-        "downloads_30d": _downloads().filter(actor=u, created_at__gte=since).count(),
+        "downloads": user_download_totals(u),
+        "download_days": u.download_days.all()[:14],
     })
 
 
@@ -343,7 +349,7 @@ def user_action(request, pk):
             for t in u.api_tokens.active():
                 t.revoke(by=request.user)
         log_event(AuditEvent.USER_SUSPENDED, request=request, target_user=u,
-                  message=reason + (" (tokens revoked)" if revoke else ""))
+                  message=reason + (" (API keys revoked)" if revoke else ""))
         messages.success(request, f"{u.username} suspended.")
     elif action == "unsuspend":
         u.unsuspend()
@@ -373,21 +379,21 @@ def user_action(request, pk):
                                         expires_days=form.cleaned_data["expires_days"] or None,
                                         repository=form.cleaned_data["repository"], created_by=request.user)
             log_event(AuditEvent.TOKEN_CREATED, request=request, target_user=u,
-                      message=f"Token {token.prefix}… issued to {u.username} by admin")
+                      message=f"API key {token.prefix}… issued to {u.username} by admin")
             request.session["issued_token"] = {"raw": raw, "name": token.name}
-            messages.success(request, "Token issued. Copy it now: it will not be shown again.")
+            messages.success(request, "API key issued. Copy it now: it will not be shown again.")
     elif action == "revoke_token":
         t = get_object_or_404(APIToken, pk=request.POST.get("token_id"), user=u)
         t.revoke(by=request.user)
-        log_event(AuditEvent.TOKEN_REVOKED, request=request, target_user=u, message=f"Token {t.prefix}… revoked by admin")
-        messages.success(request, "Token revoked.")
+        log_event(AuditEvent.TOKEN_REVOKED, request=request, target_user=u, message=f"API key {t.prefix}… revoked by admin")
+        messages.success(request, "API key revoked.")
     elif action == "revoke_all_tokens":
         n = 0
         for t in u.api_tokens.active():
             t.revoke(by=request.user)
             n += 1
-        log_event(AuditEvent.TOKEN_REVOKED, request=request, target_user=u, message=f"{n} tokens revoked by admin")
-        messages.success(request, f"{n} token(s) revoked.")
+        log_event(AuditEvent.TOKEN_REVOKED, request=request, target_user=u, message=f"{n} API keys revoked by admin")
+        messages.success(request, f"{n} API key(s) revoked.")
     elif action == "set_password":
         pw = request.POST.get("password", "")
         if len(pw) < 8:
@@ -424,8 +430,8 @@ def token_revoke(request, pk):
     if t.is_active:
         t.revoke(by=request.user)
         log_event(AuditEvent.TOKEN_REVOKED, request=request, target_user=t.user,
-                  message=f"Token {t.prefix}… revoked by admin")
-        messages.success(request, "Token revoked.")
+                  message=f"API key {t.prefix}… revoked by admin")
+        messages.success(request, "API key revoked.")
     return redirect(request.POST.get("next") or "console:tokens")
 
 
@@ -827,3 +833,66 @@ def faq_edit(request, pk=None):
         messages.success(request, "Question saved.")
         return redirect("console:faq")
     return render(request, "console/faq_edit.html", {"form": form, "entry": entry})
+
+
+DOWNLOAD_PERIODS = [("1", "Today"), ("7", "Last 7 days"), ("30", "Last 30 days"), ("90", "Last 90 days"),
+                    ("365", "Last 12 months"), ("all", "All time")]
+
+
+def user_download_totals(user):
+    """Today / last 30 days / all time for one user, from the permanent per-day counters."""
+    today = timezone.localdate()
+    days = user.download_days.all()
+    total = days.aggregate(n=Sum("downloads"), b=Sum("bytes"), k=Sum("via_api_key"), last=Max("day"))
+    return {"today": days.filter(day=today).aggregate(n=Sum("downloads"))["n"] or 0,
+            "d30": days.filter(day__gte=today - timedelta(days=29)).aggregate(n=Sum("downloads"))["n"] or 0,
+            "total": total["n"] or 0, "bytes": total["b"] or 0, "via_api_key": total["k"] or 0,
+            "last_day": total["last"]}
+
+
+def _user_download_rows(period, q=""):
+    rows = UserDownloadDay.objects.all()
+    start = None
+    if period != "all":
+        start = timezone.localdate() - timedelta(days=int(period) - 1)
+        rows = rows.filter(day__gte=start)
+    if q:
+        rows = rows.filter(Q(user__username__icontains=q) | Q(user__first_name__icontains=q)
+                           | Q(user__last_name__icontains=q))
+    rows = (rows.values("user").annotate(downloads=Sum("downloads"), bytes=Sum("bytes"),
+                                         via_api_key=Sum("via_api_key"), last_day=Max("day"))
+            .order_by("-downloads", "user"))
+    return rows, start
+
+
+@staff_required
+def user_downloads(request):
+    period = request.GET.get("period", "30")
+    if period not in dict(DOWNLOAD_PERIODS):
+        period = "30"
+    q = request.GET.get("q", "").strip()
+    rows, start = _user_download_rows(period, q)
+    if request.GET.get("format") == "csv":
+        rows = list(rows)
+        users = {u.pk: u for u in User.objects.filter(pk__in=[r["user"] for r in rows])}
+        response = HttpResponse(content_type="text/csv")
+        response["Content-Disposition"] = f'attachment; filename="user-downloads-{period}.csv"'
+        writer = csv.writer(response)
+        writer.writerow(["username", "downloads", "with_api_key", "bytes", "last_download_day"])
+        for r in rows:
+            writer.writerow([users[r["user"]].username, r["downloads"], r["via_api_key"], r["bytes"], r["last_day"]])
+        return response
+    page = Paginator(rows, 50).get_page(request.GET.get("page"))
+    users = {u.pk: u for u in User.objects.filter(pk__in=[r["user"] for r in page])}
+    for r in page:
+        r["u"] = users.get(r["user"])
+        r["key_pct"] = round(r["via_api_key"] * 100 / r["downloads"]) if r["downloads"] else 0
+    # Downloads that can't be counted for anyone: no API key and not logged in. The audit log still has them
+    # while its download events are kept (see prune_audit).
+    anon = _downloads().filter(actor__isnull=True)
+    if start is not None:
+        anon = anon.filter(created_at__gte=timezone.make_aware(datetime.combine(start, time.min)))
+    return render(request, "console/user_downloads.html", {
+        "page": page, "period": period, "periods": DOWNLOAD_PERIODS, "q": q,
+        "anonymous": anon.count(), "key_required": SiteSettings.get().require_api_key,
+    })

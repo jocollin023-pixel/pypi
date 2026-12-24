@@ -1,32 +1,33 @@
 {% extends "base.html" %}{% load humanize %}
-{% block title %}API tokens{% endblock %}
+{% block title %}API keys{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>API tokens</h1><p>Tokens authenticate pip, twine, npm and the import tool.</p></div></div>
+<div class="page-head"><div><h1>API keys</h1><p>API keys authenticate pip, twine, npm and the import tool.</p></div></div>
 {% include "includes/account_nav.html" with tab="tokens" %}
 {% if new_token %}
 <div class="callout ok">
-  <strong>Token “{{ new_token.token.name }}” created.</strong> Copy it now — it will never be shown again.
+  <strong>API key “{{ new_token.token.name }}” created.</strong> Copy it now — it will never be shown again.
   <div class="secret" style="margin-top:8px"><span id="new-token">{{ new_token.raw }}</span><button class="btn small" data-copy="#new-token">Copy</button></div>
   <p style="margin:10px 0 0"><small>pip: <code>https://__token__:{{ new_token.raw|truncatechars:12 }}@{{ request.get_host }}/python/&lt;repo&gt;/simple/</code> · npm: <code>//{{ request.get_host }}/node/&lt;repo&gt;/:_authToken=…</code></small></p>
 </div>
 {% endif %}
 <div class="grid sidebar">
   <div class="card flush"><div class="table-wrap"><table>
-    <tr><th>Name</th><th>Scope</th><th>Status</th><th>Last used</th><th>Expires</th><th></th></tr>
+    <tr><th>Name</th><th>Scope</th><th>Status</th><th>Last used</th><th class="num">Downloads</th><th>Expires</th><th></th></tr>
     {% for t in tokens %}
     <tr>
       <td><strong>{{ t.name }}</strong><br><small class="mono">{{ t.prefix }}…</small>{% if t.created_by and t.created_by != t.user %}<br><small>issued by {{ t.created_by.username }}</small>{% endif %}</td>
       <td>{% if t.scope == "publish" %}<span class="badge warn">publish</span>{% else %}<span class="badge info">read</span>{% endif %}<br><small>{{ t.repository.slug|default:"all repositories" }}</small></td>
       <td>{% if t.status == "active" %}<span class="badge ok">active</span>{% elif t.status == "expired" %}<span class="badge warn">expired</span>{% else %}<span class="badge danger">revoked</span>{% endif %}</td>
       <td class="nowrap">{% if t.last_used_at %}{{ t.last_used_at|naturaltime }}<br><small class="mono">{{ t.last_used_ip|default:"" }}</small>{% else %}<span class="muted">never</span>{% endif %}</td>
+      <td class="num">{{ t.download_count|intcomma }}</td>
       <td class="nowrap">{{ t.expires_at|date:"Y-m-d"|default:"never" }}</td>
-      <td class="right">{% if t.is_active %}<form class="inline" method="post" action="{% url 'tokens:revoke' t.pk %}" data-confirm="Revoke this token? Clients using it will stop working.">{% csrf_token %}<button class="btn small danger">Revoke</button></form>{% endif %}</td>
+      <td class="right">{% if t.is_active %}<form class="inline" method="post" action="{% url 'tokens:revoke' t.pk %}" data-confirm="Revoke this API key? Clients using it will stop working.">{% csrf_token %}<button class="btn small danger">Revoke</button></form>{% endif %}</td>
     </tr>
-    {% empty %}<tr><td colspan="6" class="empty">No tokens yet.</td></tr>{% endfor %}
+    {% empty %}<tr><td colspan="7" class="empty">No API keys yet.</td></tr>{% endfor %}
   </table></div></div>
   <div class="card">
-    <h3>New token</h3>
-    <form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">Create token</button></form>
+    <h3>New API key</h3>
+    <form method="post" class="form">{% csrf_token %}{{ form.as_div }}<button class="btn primary">Create API key</button></form>
   </div>
 </div>
 {% endblock %}

@@ -836,7 +836,7 @@ class ApiKeySettingTests(HubTestCase):
         self.assertEqual(self.client.get("/node/npm/keyed-npm").status_code, 200)
         r = self.client.get("/docs/")
         self.assertContains(r, "No API key is needed to install packages")
-        self.assertNotContains(r, "__token__:&lt;TOKEN&gt;@")
+        self.assertNotContains(r, "__token__:&lt;API_KEY&gt;@")
         self.assertNotContains(r, "registry=http://testserver/node/npm/\n//testserver/node/npm/:_authToken")
         self.assertContains(r, "pip install --index-url http://testserver/python/pypi/simple/ PACKAGE")
         # computer setup for Windows and Linux, without a key
@@ -846,7 +846,7 @@ class ApiKeySettingTests(HubTestCase):
         self.assertContains(r, "npm config set registry http://testserver/node/npm/")
         self.assertNotContains(r, "chmod 600")
         r = self.client.get("/p/pypi/keyed-pkg/")
-        self.assertNotContains(r, "&lt;TOKEN&gt;")
+        self.assertNotContains(r, "&lt;API_KEY&gt;")
 
     def test_required(self):
         self.set(require_api_key=True)
@@ -854,7 +854,7 @@ class ApiKeySettingTests(HubTestCase):
                     "/node/npm/keyed-npm/1.0.0", "/node/npm/keyed-npm/-/keyed-npm-1.0.0.tgz"):
             r = self.client.get(url)
             self.assertEqual(r.status_code, 401, url)
-        self.assertIn(b"API key token is required", self.client.get(self.wheel_url).content)
+        self.assertIn(b"API key is required", self.client.get(self.wheel_url).content)
         # a logged-in browser session is not an API key
         self.client.force_login(self.bob)
         self.assertEqual(self.client.get("/python/pypi/simple/keyed-pkg/").status_code, 401)
@@ -869,23 +869,23 @@ class ApiKeySettingTests(HubTestCase):
         self.assertEqual(self.client.get("/p/pypi/keyed-pkg/").status_code, 200)
 
         r = self.client.get("/docs/")
-        self.assertContains(r, "An API key token is required to install packages")
-        self.assertContains(r, "pip install --index-url http://__token__:&lt;TOKEN&gt;@testserver/python/pypi/simple/ PACKAGE")
-        self.assertContains(r, "//testserver/node/npm/:_authToken=&lt;TOKEN&gt;")
+        self.assertContains(r, "An API key is required to install packages")
+        self.assertContains(r, "pip install --index-url http://__token__:&lt;API_KEY&gt;@testserver/python/pypi/simple/ PACKAGE")
+        self.assertContains(r, "//testserver/node/npm/:_authToken=&lt;API_KEY&gt;")
         self.assertNotContains(r, "No API key is needed")
         # computer setup with the key
-        self.assertContains(r, 'pip config set global.index-url "http://__token__:&lt;TOKEN&gt;@testserver/python/pypi/simple/"')
-        self.assertContains(r, 'npm config set "//testserver/node/npm/:_authToken=&lt;TOKEN&gt;"')
+        self.assertContains(r, 'pip config set global.index-url "http://__token__:&lt;API_KEY&gt;@testserver/python/pypi/simple/"')
+        self.assertContains(r, 'npm config set "//testserver/node/npm/:_authToken=&lt;API_KEY&gt;"')
         self.assertContains(r, "chmod 600 ~/.config/pip/pip.conf ~/.npmrc")
         r = self.client.get("/p/pypi/keyed-pkg/")
-        self.assertContains(r, "__token__:&lt;TOKEN&gt;@testserver")
+        self.assertContains(r, "__token__:&lt;API_KEY&gt;@testserver")
         r = self.client.get("/p/npm/keyed-npm/")
-        self.assertContains(r, ":_authToken=&lt;TOKEN&gt;")
+        self.assertContains(r, ":_authToken=&lt;API_KEY&gt;")
 
     def test_implied_by_access_mode(self):
         self.set(access_mode=SiteSettings.ACCESS_DOWNLOADS)
         self.assertTrue(SiteSettings.get().api_key_required)
-        self.assertContains(self.client.get("/docs/"), "An API key token is required to install packages")
+        self.assertContains(self.client.get("/docs/"), "An API key is required to install packages")
 
     def test_private_repository_shows_key_only_there(self):
         Repository.objects.create(name="Private", slug="secret-py", ecosystem="python", is_private=True)
@@ -893,7 +893,7 @@ class ApiKeySettingTests(HubTestCase):
         self.client.force_login(self.alice)
         r = self.client.get("/docs/")
         self.assertContains(r, "No API key is needed to install packages")
-        self.assertContains(r, "__token__:&lt;TOKEN&gt;@testserver/python/secret-py/simple/")
+        self.assertContains(r, "__token__:&lt;API_KEY&gt;@testserver/python/secret-py/simple/")
         self.assertContains(r, "pip install --index-url http://testserver/python/pypi/simple/ PACKAGE")
 
 
@@ -1299,3 +1299,61 @@ class FAQTests(HubTestCase):
         self.assertTrue(FAQ.objects.filter(question="I forgot my password").exists())
         self.assertTrue(FAQ.objects.filter(question="Can I use conda?").exists())   # own questions are kept
         self.assertTrue(AuditEvent.objects.filter(action="settings_changed", message__startswith="FAQ").exists())
+
+
+class ApiKeyWordingAndUserDownloadTests(HubTestCase):
+    def test_pages_say_api_key(self):
+        self.client.force_login(self.alice)
+        r = self.client.get(reverse("tokens:list"))
+        self.assertContains(r, "<h1>API keys</h1>")
+        self.assertNotContains(r, "API token")
+        self.assertContains(self.client.get("/docs/"), "API key")
+        self.assertNotContains(self.client.get("/faq/"), "API token")
+        # error messages for pip / npm
+        fn, data = make_wheel()
+        r = self.twine_upload(self.alice_read, fn, data)
+        self.assertIn(b"This API key only has the 'read' scope", r.content)
+
+    def test_downloads_counted_per_user_and_key(self):
+        from registry.models import UserDownloadDay
+        from tokens.models import APIToken
+        fn, data = make_wheel()
+        self.twine_upload(self.alice_publish, fn, data)
+        url = f"/python/pypi/packages/demo-pkg/{fn}"
+        self.set_require_key()
+        for _ in range(3):
+            r = self.client.get(url, HTTP_AUTHORIZATION=basic(self.bob_publish))
+            self.assertEqual(r.status_code, 200)
+            b"".join(r.streaming_content)
+        self.assertEqual(self.client.get(url).status_code, 401)        # no key: refused, nothing counted
+        day = UserDownloadDay.objects.get(user=self.bob)
+        self.assertEqual((day.downloads, day.via_api_key, day.bytes), (3, 3, 3 * len(data)))
+        self.assertEqual(APIToken.objects.get(user=self.bob, name="publish").download_count, 3)
+        # a logged-in browser download (admin) is counted too, but not as an API key download
+        cache.clear()
+        SiteSettings.objects.update(require_api_key=False)
+        cache.clear()
+        self.client.force_login(self.alice)
+        b"".join(self.client.get(reverse("registry:download", args=[PackageFile.objects.get().pk])).streaming_content)
+        alice_day = UserDownloadDay.objects.get(user=self.alice)
+        self.assertEqual((alice_day.downloads, alice_day.via_api_key), (1, 0))
+
+        # admin report, CSV, users list and user page
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse("console:user_downloads"))
+        rows = list(r.context["page"])
+        self.assertEqual([(x["u"].username, x["downloads"], x["via_api_key"]) for x in rows], [("bob", 3, 3), ("alice", 1, 0)])
+        self.assertContains(r, "API keys are not required to install")
+        csv_text = self.client.get(reverse("console:user_downloads") + "?format=csv").content.decode()
+        self.assertIn("bob,3,3,", csv_text)
+        users = {u.username: u.downloads_30d for u in self.client.get(reverse("console:users")).context["page"]}
+        self.assertEqual((users["bob"], users["alice"], users["admin"]), (3, 1, 0))
+        r = self.client.get(reverse("console:user_detail", args=[self.bob.pk]))
+        self.assertEqual((r.context["downloads"]["today"], r.context["downloads"]["total"]), (3, 3))
+        # the counters survive pruning of the audit log
+        AuditEvent.objects.filter(action="download").delete()
+        self.assertEqual(self.client.get(reverse("console:user_detail", args=[self.bob.pk])).context["downloads"]["total"], 3)
+
+    def set_require_key(self):
+        SiteSettings.objects.update(require_api_key=True)
+        cache.clear()

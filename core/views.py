@@ -89,7 +89,7 @@ def client_setup(base, python_repos, node_repos):
         r = python_repos[0]
         setup.update(py_repo=r.slug, py_needs_key=r.needs_key,
                      py_url=f"{base}/python/{r.slug}/simple/",
-                     py_key_url=f"{scheme}://__token__:<TOKEN>@{rest}/python/{r.slug}/simple/")
+                     py_key_url=f"{scheme}://__token__:<API_KEY>@{rest}/python/{r.slug}/simple/")
     if node_repos:
         r = node_repos[0]
         setup.update(node_repo=r.slug, node_needs_key=r.needs_key,
@@ -140,7 +140,7 @@ def api_repositories(request):
     if identity.error:
         return JsonResponse({"error": identity.error}, status=401)
     if identity.user is None and SiteSettings.get().login_required:
-        return JsonResponse({"error": "Authentication is required: use an API token."}, status=401)
+        return JsonResponse({"error": "Authentication is required: use an API key."}, status=401)
     base = base_url(request)
     data = []
     for r in Repository.objects.all():

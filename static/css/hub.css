@@ -397,3 +397,4 @@ img.avatar { object-fit: cover; background: var(--border); }
 .faq-item summary:hover { background: #f8f9fb; }
 .faq-answer { padding: 0 18px 14px 40px; }
 .faq-answer > :first-child { margin-top: 0; }
+.user-cell { display: inline-flex; align-items: center; gap: 8px; }

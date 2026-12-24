@@ -49,7 +49,7 @@ class IPBlockMiddleware:
 class LoginRequiredMiddleware:
     """When the admins set access to 'private', every web page requires login.
 
-    Registry/API endpoints are excluded here because they authenticate with API tokens and answer
+    Registry/API endpoints are excluded here because they authenticate with API keys and answer
     401 themselves (see registry.services.check_read / check_download).
     """
 

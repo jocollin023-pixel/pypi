@@ -13,14 +13,14 @@
       <div style="min-width:0"><button class="btn primary">Filter</button></div>
     </form>
     <div class="card flush"><div class="table-wrap"><table>
-      <tr><th>User</th><th>Status</th><th class="num">Packages</th><th class="num">Tokens</th><th>Last login</th><th>Joined</th></tr>
+      <tr><th>User</th><th>Status</th><th class="num">Packages</th><th class="num">API keys</th><th class="num">Downloads (30 d)</th><th>Last login</th><th>Joined</th></tr>
       {% for u in page %}
       <tr><td><a href="{% url 'console:user_detail' u.pk %}"><strong>{{ u.username }}</strong></a><br><small>{{ u.email|default:"no email" }}</small></td>
         <td>{% if u.is_suspended %}<span class="badge danger">suspended</span>{% elif not u.is_active %}<span class="badge">inactive</span>{% else %}<span class="badge ok">active</span>{% endif %}
           {% if u.download_blocked %}<span class="badge warn">no downloads</span>{% endif %}{% if u.is_staff %}<span class="badge info">admin</span>{% endif %}</td>
-        <td class="num">{{ u.package_count }}</td><td class="num">{{ u.token_count }}</td>
+        <td class="num">{{ u.package_count }}</td><td class="num">{{ u.token_count }}</td><td class="num">{{ u.downloads_30d|intcomma }}</td>
         <td class="nowrap">{{ u.last_login|naturaltime|default:"never" }}</td><td class="nowrap">{{ u.date_joined|date:"Y-m-d" }}</td></tr>
-      {% empty %}<tr><td colspan="6" class="empty">No users.</td></tr>{% endfor %}
+      {% empty %}<tr><td colspan="7" class="empty">No users.</td></tr>{% endfor %}
     </table></div></div>
     {% with querystring="q="|add:q|add:"&status="|add:status %}{% include "includes/pagination.html" %}{% endwith %}
   </div>

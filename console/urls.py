@@ -8,6 +8,7 @@ urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("traffic/", views.traffic, name="traffic"),
     path("traffic.json", views.traffic_json, name="traffic_json"),
+    path("downloads/users/", views.user_downloads, name="user_downloads"),
     path("alerts/<int:pk>/ack/", views.alert_ack, name="alert_ack"),
     path("alerts/ack-all/", views.alert_ack_all, name="alert_ack_all"),
     path("ip-blocks/", views.ip_blocks, name="ip_blocks"),

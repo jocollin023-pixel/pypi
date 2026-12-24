@@ -111,7 +111,7 @@ def whoami(request, repo):
 
 @csrf_exempt
 def login(request, repo, username):
-    """Legacy `npm login` / `npm adduser`: exchange username+password for an API token."""
+    """Legacy `npm login` / `npm adduser`: exchange username+password for an API key."""
     repository = _repo(repo)
     if request.method != "PUT":
         return _error("Method not allowed", 405)
@@ -128,7 +128,7 @@ def login(request, repo, username):
     token, raw = APIToken.issue(user, f"npm login {timezone.now():%Y-%m-%d %H:%M}", scope=APIToken.SCOPE_PUBLISH,
                                 expires_days=365, repository=None)
     log_event(AuditEvent.TOKEN_CREATED, request=request, user=user, repository=repository,
-              message=f"Token {token.prefix}… created by npm login")
+              message=f"API key {token.prefix}… created by npm login")
     return JsonResponse({"ok": True, "id": f"org.couchdb.user:{user.username}", "token": raw}, status=201)
 
 

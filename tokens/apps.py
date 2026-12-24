@@ -3,4 +3,4 @@ from django.apps import AppConfig
 
 class TokensConfig(AppConfig):
     name = "tokens"
-    verbose_name = "API tokens"
+    verbose_name = "API keys"

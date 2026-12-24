@@ -52,7 +52,7 @@ def _extract_raw_token(request):
             return password, None
         if username.startswith(TOKEN_PREFIX):
             return username, None
-        return None, "Basic auth requires an API token as the password (username __token__)"
+        return None, "Basic auth requires an API key as the password (username __token__)"
     return None, "Unsupported Authorization scheme"
 
 
@@ -67,11 +67,11 @@ def authenticate_request(request, allow_session=True):
     if raw:
         token = APIToken.lookup(raw)
         if token is None:
-            identity.error = "Invalid API token"
+            identity.error = "Invalid API key"
         elif token.is_revoked:
-            identity.error = "API token has been revoked"
+            identity.error = "API key has been revoked"
         elif token.is_expired:
-            identity.error = "API token has expired"
+            identity.error = "API key has expired"
         elif not token.user.is_active or token.user.is_suspended:
             identity.error = "Account is suspended or inactive"
         else:

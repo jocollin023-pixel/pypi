@@ -18,7 +18,7 @@ python hub_import.py fetch pypi -r requirements.txt --deps -o bundle/
 python hub_import.py fetch npm express react@18.2.0 --deps -o bundle/
 
 # inside, next to the hub
-python hub_import.py push bundle/ --hub {{ request.scheme }}://{{ request.get_host }} --token &lt;ADMIN TOKEN&gt;</pre>
+python hub_import.py push bundle/ --hub {{ request.scheme }}://{{ request.get_host }} --api-key &lt;ADMIN API KEY&gt;</pre>
     <p class="muted">Or copy the bundle onto the server and import it from disk, without uploading: <a href="{% url 'console:import_folder' %}">Import folder</a>, or <code>python manage.py import_packages --dir D:\bundle</code></p>
   </div>
 </div>

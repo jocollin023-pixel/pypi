@@ -13,11 +13,11 @@
 <div class="grid four" style="margin-bottom:18px">
   <div class="stat"><div class="label">Downloads 24h</div><div class="value">{{ counts.dl_24h|intcomma }}</div><div class="sub">{{ counts.dl_7d|intcomma }} in 7 days</div></div>
   <div class="stat {% if counts.denied_24h %}warn{% endif %}"><div class="label">Denied 24h</div><div class="value">{{ counts.denied_24h|intcomma }}</div><div class="sub">blocked downloads</div></div>
-  <div class="stat {% if counts.failed_logins_24h > 20 %}danger{% endif %}"><div class="label">Auth failures 24h</div><div class="value">{{ counts.failed_logins_24h|intcomma }}</div><div class="sub">logins + tokens</div></div>
+  <div class="stat {% if counts.failed_logins_24h > 20 %}danger{% endif %}"><div class="label">Auth failures 24h</div><div class="value">{{ counts.failed_logins_24h|intcomma }}</div><div class="sub">logins + API keys</div></div>
   <div class="stat"><div class="label">Blocked IPs</div><div class="value">{{ counts.blocked_ips }}</div><div class="sub"><a href="{% url 'console:ip_blocks' %}">manage</a></div></div>
   <div class="stat py"><div class="label">Python packages</div><div class="value">{{ counts.python|intcomma }}</div></div>
   <div class="stat node"><div class="label">Node packages</div><div class="value">{{ counts.node|intcomma }}</div></div>
-  <div class="stat"><div class="label">Users</div><div class="value">{{ counts.users|intcomma }}</div><div class="sub">{{ counts.suspended }} suspended · {{ counts.tokens }} active tokens</div></div>
+  <div class="stat"><div class="label">Users</div><div class="value">{{ counts.users|intcomma }}</div><div class="sub">{{ counts.suspended }} suspended · {{ counts.tokens }} active API keys</div></div>
   <div class="stat"><div class="label">Storage</div><div class="value">{{ counts.storage|filesizeformat }}</div><div class="sub">{{ counts.files|intcomma }} files · {{ counts.versions|intcomma }} versions</div></div>
 </div>
 

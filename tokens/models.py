@@ -36,17 +36,18 @@ class APIToken(models.Model):
     scope = models.CharField(max_length=16, choices=SCOPE_CHOICES, default=SCOPE_READ)
     repository = models.ForeignKey(
         "registry.Repository", null=True, blank=True, on_delete=models.CASCADE,
-        help_text="Restrict the token to a single repository (optional).",
+        help_text="Restrict the key to a single repository (optional).",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
-        help_text="Set when an administrator issued the token on the user's behalf.",
+        help_text="Set when an administrator issued the key on the user's behalf.",
     )
     expires_at = models.DateTimeField(null=True, blank=True)
     last_used_at = models.DateTimeField(null=True, blank=True)
     last_used_ip = models.GenericIPAddressField(null=True, blank=True)
     use_count = models.PositiveIntegerField(default=0)
+    download_count = models.PositiveIntegerField(default=0, help_text="Package files downloaded with this key.")
     revoked_at = models.DateTimeField(null=True, blank=True)
     revoked_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"

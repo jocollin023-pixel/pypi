@@ -19,7 +19,7 @@
   {% for e in page %}
   <tr><td class="nowrap"><small>{{ e.created_at|date:"Y-m-d H:i:s" }}</small></td>
     <td><a href="?action={{ e.action }}" class="badge {% if not e.success %}danger{% elif e.category == 'admin' %}info{% elif e.category == 'package' %}ok{% endif %}">{{ e.action }}</a></td>
-    <td>{% if e.actor_name %}<a href="?user={{ e.actor_name|urlencode }}">{{ e.actor_name }}</a>{% else %}<span class="muted">—</span>{% endif %}{% if e.via_token %} <small class="badge">token</small>{% endif %}</td>
+    <td>{% if e.actor_name %}<a href="?user={{ e.actor_name|urlencode }}">{{ e.actor_name }}</a>{% else %}<span class="muted">—</span>{% endif %}{% if e.via_token %} <small class="badge">API key</small>{% endif %}</td>
     <td class="mono">{% if e.ip %}<a href="?ip={{ e.ip }}">{{ e.ip }}</a>{% endif %}</td>
     <td>{% if e.package_name %}{{ e.package_name }} <small>{{ e.version }}</small>{% endif %}{% if e.filename %}<br><small class="mono">{{ e.filename }}</small>{% endif %}</td>
     <td><small>{{ e.message }}{% if e.target_user %} → <a href="{% url 'console:user_detail' e.target_user.pk %}">{{ e.target_user.username }}</a>{% endif %}</small>{% if e.user_agent %}<br><small class="muted" title="{{ e.user_agent }}">{{ e.user_agent|truncatechars:50 }}</small>{% endif %}</td></tr>

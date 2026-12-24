@@ -47,7 +47,7 @@
 <footer class="footer">
   <div class="inner">
     <span>{{ site.site_name }} — private Python &amp; Node package registry</span>
-    <span><a href="{% url 'core:docs' %}">Getting started</a> · <a href="{% url 'core:faq' %}">FAQ</a> · <a href="{% url 'forum:index' %}">Forum</a>{% if user.is_authenticated %} · <a href="{% url 'tokens:list' %}">API tokens</a>{% endif %}</span>
+    <span><a href="{% url 'core:docs' %}">Getting started</a> · <a href="{% url 'core:faq' %}">FAQ</a> · <a href="{% url 'forum:index' %}">Forum</a>{% if user.is_authenticated %} · <a href="{% url 'tokens:list' %}">API keys</a>{% endif %}</span>
   </div>
 </footer>
 <script src="{% static 'js/hub.js' %}"></script>

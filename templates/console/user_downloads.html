@@ -1,0 +1,29 @@
+{% extends "console/base_console.html" %}{% load humanize hub_avatar %}
+{% block title %}User downloads{% endblock %}
+{% block console %}
+<div class="page-head">
+  <div><h1>Downloads per user</h1><p>Successful package downloads counted per user. Totals are kept for good; the audit log's download entries are pruned.</p></div>
+  <a class="btn" href="?period={{ period }}&q={{ q|urlencode }}&format=csv">Export CSV</a>
+</div>
+{% if key_required %}
+<div class="callout ok"><strong>API keys are required to install</strong>, so every pip and npm download is counted for the user whose key was used.</div>
+{% else %}
+<div class="callout warn"><strong>API keys are not required to install.</strong> Only downloads made with an API key or while logged in are counted per user{% if anonymous %}; {{ anonymous|intcomma }} anonymous download{{ anonymous|pluralize }} in this period can't be assigned to anyone{% endif %}. Turn on <a href="{% url 'console:settings' %}">Require API key to install</a> to count every download.</div>
+{% endif %}
+<form method="get" class="filters">
+  <div><label>Period</label><select name="period">{% for v, label in periods %}<option value="{{ v }}" {% if v == period %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div style="flex:1"><label>User</label><input type="search" name="q" value="{{ q }}" placeholder="username or name"></div>
+  <div style="min-width:0"><button class="btn primary">Show</button></div>
+</form>
+<div class="card flush"><div class="table-wrap"><table>
+  <tr><th>User</th><th class="num">Downloads</th><th class="num">With API key</th><th class="num">Data</th><th>Last download</th></tr>
+  {% for r in page %}
+  <tr><td>{% if r.u %}<span class="user-cell">{% avatar r.u "small" %}<a href="{% url 'console:user_detail' r.u.pk %}"><strong>{{ r.u.username }}</strong></a>{% if r.u.download_blocked %} <span class="badge warn">blocked</span>{% endif %}</span>{% endif %}</td>
+    <td class="num"><strong>{{ r.downloads|intcomma }}</strong></td>
+    <td class="num">{{ r.via_api_key|intcomma }} <small class="muted">({{ r.key_pct }}%)</small></td>
+    <td class="num">{{ r.bytes|filesizeformat }}</td>
+    <td class="nowrap">{{ r.last_day|date:"Y-m-d" }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="empty">No downloads counted in this period.</td></tr>{% endfor %}
+</table></div></div>
+{% with querystring="period="|add:period|add:"&q="|add:q %}{% include "includes/pagination.html" %}{% endwith %}
+{% endblock %}

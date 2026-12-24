@@ -28,16 +28,16 @@ def publish_denial(identity, repository, package=None):
     """Return a reason string if `identity` may NOT publish, else None."""
     user = identity.user
     if user is None:
-        return "Authentication required: use an API token with the 'publish' scope."
+        return "Authentication required: use an API key with the 'publish' scope."
     if not user.can_act:
         return "Account is suspended or inactive."
     if getattr(user, "upload_blocked", False):
         return "Uploads have been disabled for your account by an administrator."
     if identity.token is not None:
         if not identity.token.can_publish:
-            return "This API token only has the 'read' scope."
+            return "This API key only has the 'read' scope."
         if not identity.token.allows_repository(repository):
-            return "This API token is restricted to another repository."
+            return "This API key is restricted to another repository."
     if not repository.allow_uploads:
         return f"Uploads to repository '{repository.slug}' are disabled."
     if user.is_staff:

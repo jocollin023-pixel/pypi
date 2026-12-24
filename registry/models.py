@@ -25,7 +25,7 @@ class Repository(models.Model):
     slug = models.SlugField(max_length=50, unique=True, help_text="Used in registry URLs.")
     ecosystem = models.CharField(max_length=10, choices=ECOSYSTEM_CHOICES)
     description = models.TextField(blank=True)
-    is_private = models.BooleanField(default=False, help_text="Reading requires membership or a scoped token.")
+    is_private = models.BooleanField(default=False, help_text="Reading requires membership or a scoped API key.")
     allow_uploads = models.BooleanField(default=True)
     allow_downloads = models.BooleanField(default=True)
     open_publishing = models.BooleanField(
@@ -309,3 +309,25 @@ class ImportJob(models.Model):
 
     def write(self, line):
         self.log += line.rstrip() + "\n"
+
+
+class UserDownloadDay(models.Model):
+    """Successful package downloads per user and day.
+
+    Kept for good, unlike the audit log's download events (pruned by prune_audit). Only downloads by a known
+    user are counted: with an API key, or logged in to the website. When "Require API key to install" is on,
+    every pip / npm download is counted here.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="download_days")
+    day = models.DateField(db_index=True)
+    downloads = models.PositiveIntegerField(default=0)
+    bytes = models.PositiveBigIntegerField(default=0)
+    via_api_key = models.PositiveIntegerField(default=0, help_text="How many of the downloads used an API key.")
+
+    class Meta:
+        unique_together = [("user", "day")]
+        ordering = ["-day"]
+
+    def __str__(self):
+        return f"{self.user} {self.day}: {self.downloads}"

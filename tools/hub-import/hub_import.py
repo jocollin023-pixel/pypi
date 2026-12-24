@@ -16,10 +16,10 @@ Examples
   python hub_import.py fetch pypi requests "flask==3.0.0" --deps -o bundle
   python hub_import.py fetch pypi -r requirements.txt --deps --pip-args "--platform manylinux2014_x86_64 --python-version 3.12 --only-binary=:all:" -o bundle
   python hub_import.py fetch npm express @types/node@20.11.0 --deps -o bundle
-  python hub_import.py push bundle --hub https://hub.example.com --token phub_xxx
-  python hub_import.py mirror npm lodash --hub https://hub.example.com --token phub_xxx --npm-repo npm
+  python hub_import.py push bundle --hub https://hub.example.com --api-key phub_xxx
+  python hub_import.py mirror npm lodash --hub https://hub.example.com --api-key phub_xxx --npm-repo npm
 
-The token can also be given with the HUB_TOKEN environment variable, the URL with HUB_URL.
+The API key can also be given with the HUB_API_KEY environment variable, the URL with HUB_URL.
 """
 import argparse
 import base64
@@ -537,7 +537,7 @@ def push_dir(directory, hub, token, pypi_repo, npm_repo):
             failed += 1
             log(f"  FAIL  {fn}: HTTP {status} {text[:200]}")
             if status == 401:
-                raise SystemExit("Authentication failed: check the token (it needs the 'publish' scope).")
+                raise SystemExit("Authentication failed: check the API key (it needs the 'publish' scope).")
     log(f"\nPushed {ok}, skipped {skipped}, failed {failed}")
     return failed == 0
 
@@ -580,7 +580,8 @@ def do_fetch(args, out_dir):
 
 def hub_args(p):
     p.add_argument("--hub", default=os.environ.get("HUB_URL"), help="Hub base URL, e.g. https://hub.example.com")
-    p.add_argument("--token", default=os.environ.get("HUB_TOKEN"), help="API token with the publish scope")
+    p.add_argument("--api-key", "--token", dest="token", metavar="API_KEY", default=os.environ.get("HUB_API_KEY") or os.environ.get("HUB_TOKEN"),
+                   help="API key with the publish scope (--token still works)")
     p.add_argument("--pypi-repo", default="pypi", help="Target Python repository slug (default: pypi)")
     p.add_argument("--npm-repo", default="npm", help="Target npm repository slug (default: npm)")
 
@@ -601,7 +602,7 @@ def fetch_args(p):
 
 def require_hub(args):
     if not args.hub or not args.token:
-        raise SystemExit("--hub and --token are required (or set HUB_URL / HUB_TOKEN)")
+        raise SystemExit("--hub and --api-key are required (or set HUB_URL / HUB_API_KEY)")
     args.hub = args.hub.rstrip("/")
 
 
@@ -624,7 +625,7 @@ def main(argv=None):
     hub_args(p)
     p.add_argument("--keep", help="keep downloaded files in this folder instead of a temporary one")
 
-    p = sub.add_parser("check", help="verify hub URL and token")
+    p = sub.add_parser("check", help="verify hub URL and API key")
     hub_args(p)
 
     args = ap.parse_args(argv)
@@ -660,7 +661,7 @@ def main(argv=None):
             raise SystemExit(f"Check failed: {exc}")
         tok = me.get("token") or {}
         log(f"Authenticated as {me['username']}{' (admin)' if me.get('is_staff') else ''}; "
-            f"token scope: {tok.get('scope')}, repository: {tok.get('repository') or 'all'}, "
+            f"API key scope: {tok.get('scope')}, repository: {tok.get('repository') or 'all'}, "
             f"expires: {tok.get('expires_at') or 'never'}")
         for r in repos["repositories"]:
             log(f"  {r['slug']:<16} {r['ecosystem']:<7} uploads={'on' if r['allow_uploads'] else 'off'}  {r['url']}")
