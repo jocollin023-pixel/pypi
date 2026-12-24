@@ -8,32 +8,43 @@ from audit.models import AuditEvent
 from core.models import SiteSettings
 
 from .avatars import ACCEPT, process_avatar
-from .models import User
+from .models import PHONE_HELP, User, normalize_phone, phone_validator
 
-EMAIL_HELP = "Optional. Only used to send you a password reset link; without it, ask an administrator."
+NAME_HELP = "Shown next to your user ID on your profile, packages and posts."
 
 
-def clean_optional_email(email, exclude_pk=None):
-    email = (email or "").strip().lower()
-    if not email:
-        return None
-    others = User.objects.filter(email__iexact=email)
-    if exclude_pk is not None:
-        others = others.exclude(pk=exclude_pk)
-    if others.exists():
-        raise forms.ValidationError("Another account already uses this email.")
-    return email
+class PhoneField(forms.CharField):
+    """Accepts "+1 (555) 010-2030" and stores "+15550102030"."""
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("max_length", 40)
+        kwargs.setdefault("label", "Phone number")
+        kwargs.setdefault("help_text", PHONE_HELP)
+        super().__init__(**kwargs)
+        self.widget.attrs.update({"type": "tel", "autocomplete": "tel", "inputmode": "tel"})
+
+    def to_python(self, value):
+        return normalize_phone(super().to_python(value))
+
+    def validate(self, value):
+        super().validate(value)
+        if value:
+            phone_validator(value)
 
 
 class RegisterForm(UserCreationForm):
-    email = forms.EmailField(required=False, help_text=EMAIL_HELP)
+    name = forms.CharField(max_length=150, help_text=NAME_HELP, widget=forms.TextInput(attrs={"autocomplete": "name"}))
+    phone = PhoneField()
 
     class Meta:
         model = User
-        fields = ("username", "email")
+        fields = ("username", "name", "phone")
+        labels = {"username": "User ID"}
 
-    def clean_email(self):
-        return clean_optional_email(self.cleaned_data.get("email"))
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].widget.attrs.update({"autocapitalize": "none", "pattern": "[A-Za-z0-9]+",
+                                                     "title": "English letters and numbers only"})
 
 
 class LoginForm(AuthenticationForm):
@@ -66,12 +77,15 @@ class LoginForm(AuthenticationForm):
 class ProfileForm(forms.ModelForm):
     class Meta:
         model = User
-        fields = ("first_name", "last_name", "email", "bio", "website", "location")
+        fields = ("name", "phone", "bio", "website", "location")
         widgets = {"bio": forms.Textarea(attrs={"rows": 4})}
-        help_texts = {"email": EMAIL_HELP}
+        help_texts = {"name": NAME_HELP, "phone": "Only you and the administrators can see it. " + PHONE_HELP}
+        field_classes = {"phone": PhoneField}
 
-    def clean_email(self):
-        return clean_optional_email(self.cleaned_data.get("email"), exclude_pk=self.instance.pk)
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["name"].required = True
+        self.fields["phone"].required = True
 
 
 class AvatarForm(forms.Form):

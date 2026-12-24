@@ -11,6 +11,6 @@
     <button class="btn primary" style="width:100%;justify-content:center">Log in</button>
   </form>
   <hr>
-  <p class="muted"><a href="{% url 'accounts:password_reset' %}">Forgot your password?</a>{% if site.registration_open %} · <a href="{% url 'accounts:register' %}">Create an account</a>{% endif %}</p>
+  <p class="muted">Forgot your password? Ask an administrator to reset it.{% if site.registration_open %} · <a href="{% url 'accounts:register' %}">Create an account</a>{% endif %}</p>
 </div>
 {% endblock %}

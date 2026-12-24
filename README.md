@@ -81,10 +81,14 @@ Tested against real clients: twine 7, pip 25, npm 11 (publish, install, scoped p
   package to yank, delete, rename or change maintainers.
 * **Markdown** in package descriptions (READMEs) and forum posts: tables, fenced code, task lists and
   bare links. Output is sanitised with nh3, so scripts, event handlers and `javascript:` links are
-  removed. The forum editor has a Preview tab. reStructuredText and plain-text descriptions are shown as
-  preformatted text.
-* Registration (can be closed), login, logout, password change, and password reset by email. The email
-  address is optional; users without one ask an administrator to reset their password.
+  removed. The forum editor has a Preview tab. reStructuredText descriptions are rendered with docutils
+  (file inclusion and raw HTML disabled, then sanitised the same way); plain-text descriptions are shown as
+  written.
+* Registration (can be closed) asks for a **user ID**, a **name** and a **phone number**. The user ID is
+  the account's identity (used to log in and shown on packages and posts) and may contain only English
+  letters and numbers. Accounts have no email address: a user who forgets their password asks an
+  administrator to set a new one (Admin → Users → the user → *Set password*). Phone numbers are shown
+  only to the user and to administrators.
 * Profile pictures: PNG, JPEG, GIF or WebP up to 5 MB, cropped to a square, resized to 256 px and
   re-encoded as WebP (metadata such as GPS location is dropped). Shown in the top bar, on profiles,
   in the forum and in the home page's Top contributors list. Requires Pillow.
@@ -234,7 +238,6 @@ Settings come from environment variables:
 | `HUB_DB_HOST` / `HUB_DB_PORT` | `127.0.0.1` / `3306` | MySQL server |
 | `HUB_DB_CONN_MAX_AGE` | `60` | Seconds to keep database connections open |
 | `HUB_TIME_ZONE` | `UTC` | Display time zone. Any zone works; MySQL's time-zone tables are not needed |
-| `HUB_EMAIL_BACKEND`, `HUB_EMAIL_HOST`, … | console | Password-reset mail (default prints mail to the console) |
 | `HUB_NPM_MAX_PUBLISH_MB` | 300 | Max `npm publish` body |
 
 Runtime settings (authentication requirement, registration, download switches, monitoring thresholds,

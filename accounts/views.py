@@ -8,7 +8,6 @@ from django.contrib.auth.forms import PasswordChangeForm
 from django.db.models import Sum
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse_lazy
 
 from audit.models import AuditEvent
 from audit.utils import log_event
@@ -42,28 +41,6 @@ class LoginView(auth_views.LoginView):
     template_name = "accounts/login.html"
     authentication_form = LoginForm
     redirect_authenticated_user = True
-
-
-class PasswordResetView(auth_views.PasswordResetView):
-    template_name = "accounts/password_reset.html"
-    email_template_name = "accounts/email/password_reset.txt"
-    subject_template_name = "accounts/email/password_reset_subject.txt"
-    success_url = reverse_lazy("accounts:password_reset_done")
-
-    def form_valid(self, form):
-        log_event(AuditEvent.PASSWORD_RESET_REQUEST, request=self.request,
-                  actor_name=form.cleaned_data["email"][:150])
-        return super().form_valid(form)
-
-
-class PasswordResetConfirmView(auth_views.PasswordResetConfirmView):
-    template_name = "accounts/password_reset_confirm.html"
-    success_url = reverse_lazy("accounts:password_reset_complete")
-
-    def form_valid(self, form):
-        response = super().form_valid(form)
-        log_event(AuditEvent.PASSWORD_RESET, request=self.request, user=form.user)
-        return response
 
 
 def _delete_avatar_file(user):

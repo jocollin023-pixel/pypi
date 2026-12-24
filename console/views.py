@@ -279,8 +279,7 @@ def users(request):
                                                  distinct=True))
     q = request.GET.get("q", "").strip()
     if q:
-        qs = qs.filter(Q(username__icontains=q) | Q(email__icontains=q) | Q(first_name__icontains=q)
-                       | Q(last_name__icontains=q))
+        qs = qs.filter(Q(username__icontains=q) | Q(name__icontains=q) | Q(phone__icontains=q))
     status = request.GET.get("status", "")
     if status == "suspended":
         qs = qs.filter(is_suspended=True)
@@ -297,14 +296,11 @@ def users(request):
     form = CreateUserForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
-        email = (d["email"] or "").lower() or None
-        clash = Q(username__iexact=d["username"])
-        if email:
-            clash |= Q(email__iexact=email)
-        if User.objects.filter(clash).exists():
-            messages.error(request, "A user with that username or email already exists.")
+        if User.objects.filter(username__iexact=d["username"]).exists():
+            messages.error(request, "That user ID is already taken.")
         else:
-            u = User.objects.create_user(d["username"], email, d["password"], is_staff=d["is_staff"])
+            u = User.objects.create_user(d["username"], d["password"], name=d["name"], phone=d["phone"],
+                                         is_staff=d["is_staff"])
             log_event(AuditEvent.USER_UPDATED, request=request, target_user=u, message="User created by admin")
             messages.success(request, f"User {u.username} created.")
             return redirect("console:user_detail", pk=u.pk)
@@ -857,8 +853,7 @@ def _user_download_rows(period, q=""):
         start = timezone.localdate() - timedelta(days=int(period) - 1)
         rows = rows.filter(day__gte=start)
     if q:
-        rows = rows.filter(Q(user__username__icontains=q) | Q(user__first_name__icontains=q)
-                           | Q(user__last_name__icontains=q))
+        rows = rows.filter(Q(user__username__icontains=q) | Q(user__name__icontains=q))
     rows = (rows.values("user").annotate(downloads=Sum("downloads"), bytes=Sum("bytes"),
                                          via_api_key=Sum("via_api_key"), last_day=Max("day"))
             .order_by("-downloads", "user"))

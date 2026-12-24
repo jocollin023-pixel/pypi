@@ -19,7 +19,9 @@ You need an account to **publish** packages, to post in the forum and to create 
 hub's settings, installing packages may also need an API key (see *When do I need an API key to
 install?*).
 
-To sign up, use **Register** in the top bar. An email address is optional; it is only used for password resets.
+To sign up, use **Register** in the top bar and enter a **user ID**, your **name**, your **phone number** and a
+password. The user ID is your identity on the hub: you log in with it and it is shown on your packages and posts.
+It may contain only English letters and numbers (A-Z, a-z, 0-9) and can't be changed later.
 If registration is closed, ask an administrator to create an account for you.
 """),
     ("start", "Where are the exact commands for my computer?", """
@@ -152,8 +154,8 @@ The key is shown **only once**: copy it right away and keep it out of version co
 on the same page and create a new one.
 """),
     ("account", "I forgot my password", """
-Use **Forgot your password?** on the login page to get a reset link by email. If your account has no email
-address, or the email never arrives, ask an administrator to reset your password.
+Ask an administrator to reset it: they can set a new password from your account page in the admin console.
+After logging in, change it to one only you know under **Security** on your profile.
 """),
     ("account", "How do I change my profile picture?", """
 Open your profile page (your name in the top bar) and use **Profile picture**. PNG, JPEG, GIF and WebP pictures up

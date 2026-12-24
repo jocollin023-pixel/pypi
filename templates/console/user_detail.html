@@ -3,7 +3,7 @@
 {% block console %}
 <div class="page-head"><div><p style="margin:0"><a href="{% url 'console:users' %}">Users</a> /</p><h1>{{ u.username }}
   {% if u.is_suspended %}<span class="badge danger">suspended</span>{% endif %}{% if u.download_blocked %}<span class="badge warn">downloads blocked</span>{% endif %}{% if u.upload_blocked %}<span class="badge warn">uploads blocked</span>{% endif %}{% if u.is_staff %}<span class="badge info">admin</span>{% endif %}</h1>
-  <p>{{ u.email|default:"No email" }} · joined {{ u.date_joined|date:"Y-m-d" }} · last login {{ u.last_login|naturaltime|default:"never" }}</p></div>
+  <p>{% if u.name %}{{ u.name }} · {% endif %}{{ u.phone|default:"No phone number" }} · joined {{ u.date_joined|date:"Y-m-d" }} · last login {{ u.last_login|naturaltime|default:"never" }}</p></div>
   <a class="btn" href="{% url 'accounts:public_profile' u.username %}">Public profile ↗</a></div>
 
 <div class="grid four" style="margin-bottom:18px">

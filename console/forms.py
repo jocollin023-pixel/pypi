@@ -1,5 +1,7 @@
 from django import forms
 
+from accounts.forms import PhoneField
+from accounts.models import user_id_validator
 from core.models import BlockedIP, SiteSettings
 from registry.clients import CLIENT_CHOICES, parse_allowed
 from registry.models import Repository, RepositoryMember
@@ -58,8 +60,10 @@ class IssueTokenForm(forms.Form):
 
 
 class CreateUserForm(forms.Form):
-    username = forms.CharField(max_length=150)
-    email = forms.EmailField(required=False, help_text="Optional")
+    username = forms.CharField(max_length=150, label="User ID", validators=[user_id_validator],
+                               help_text="English letters and numbers only")
+    name = forms.CharField(max_length=150)
+    phone = PhoneField(help_text="")
     password = forms.CharField(widget=forms.PasswordInput, min_length=8)
     is_staff = forms.BooleanField(required=False, label="Administrator")
 

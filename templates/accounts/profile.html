@@ -1,12 +1,12 @@
 {% extends "base.html" %}{% load humanize hub_avatar %}
 {% block title %}Your profile{% endblock %}
 {% block content %}
-<div class="page-head"><div style="display:flex;gap:14px;align-items:center">{% avatar user "big" %}<div><h1>{{ user.username }}</h1><p>Member since {{ user.date_joined|date:"M Y" }}{% if user.is_staff %} · <span class="badge info">administrator</span>{% endif %}</p></div></div></div>
+<div class="page-head"><div style="display:flex;gap:14px;align-items:center">{% avatar user "big" %}<div><h1>{{ user.username }}</h1>{% if user.name %}<p style="margin:0">{{ user.name }}</p>{% endif %}<p>Member since {{ user.date_joined|date:"M Y" }}{% if user.is_staff %} · <span class="badge info">administrator</span>{% endif %}</p></div></div></div>
 {% include "includes/account_nav.html" with tab="profile" %}
 <div class="grid four" style="margin-bottom:18px">
   <div class="stat"><div class="label">Packages</div><div class="value">{{ package_count }}</div></div>
   <div class="stat"><div class="label">Total downloads</div><div class="value">{{ download_total|intcomma }}</div></div>
-  <div class="stat"><div class="label">Active tokens</div><div class="value">{{ token_count }}</div></div>
+  <div class="stat"><div class="label">Active API keys</div><div class="value">{{ token_count }}</div></div>
   <div class="stat"><div class="label">Download access</div><div class="value" style="font-size:1.1rem;margin-top:8px">{% if user.download_blocked %}<span class="badge danger">blocked</span>{% else %}<span class="badge ok">allowed</span>{% endif %}</div></div>
 </div>
 <div class="grid sidebar">
@@ -25,6 +25,7 @@
   </div>
   <div class="card">
     <h2>Edit profile</h2>
+    {% if not user.phone or not user.name %}<p class="callout warn">Please add your {% if not user.name %}name{% if not user.phone %} and {% endif %}{% endif %}{% if not user.phone %}phone number{% endif %}.</p>{% endif %}
     <form method="post" class="form">{% csrf_token %}<input type="hidden" name="action" value="profile">{{ form.as_div }}<button class="btn primary">Save</button></form>
   </div>
   </div>

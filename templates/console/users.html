@@ -5,7 +5,7 @@
 <div class="grid sidebar">
   <div>
     <form method="get" class="filters">
-      <div style="flex:1"><label>Search</label><input type="search" name="q" value="{{ q }}" placeholder="username, email, name"></div>
+      <div style="flex:1"><label>Search</label><input type="search" name="q" value="{{ q }}" placeholder="user ID, name, phone"></div>
       <div><label>Status</label><select name="status"><option value="">All</option>
         <option value="suspended" {% if status == "suspended" %}selected{% endif %}>Suspended</option>
         <option value="download_blocked" {% if status == "download_blocked" %}selected{% endif %}>Downloads blocked</option>
@@ -15,7 +15,7 @@
     <div class="card flush"><div class="table-wrap"><table>
       <tr><th>User</th><th>Status</th><th class="num">Packages</th><th class="num">API keys</th><th class="num">Downloads (30 d)</th><th>Last login</th><th>Joined</th></tr>
       {% for u in page %}
-      <tr><td><a href="{% url 'console:user_detail' u.pk %}"><strong>{{ u.username }}</strong></a><br><small>{{ u.email|default:"no email" }}</small></td>
+      <tr><td><a href="{% url 'console:user_detail' u.pk %}"><strong>{{ u.username }}</strong></a>{% if u.name %}<br><small>{{ u.name }}</small>{% endif %}<br><small class="muted nowrap">{{ u.phone|default:"no phone number" }}</small></td>
         <td>{% if u.is_suspended %}<span class="badge danger">suspended</span>{% elif not u.is_active %}<span class="badge">inactive</span>{% else %}<span class="badge ok">active</span>{% endif %}
           {% if u.download_blocked %}<span class="badge warn">no downloads</span>{% endif %}{% if u.is_staff %}<span class="badge info">admin</span>{% endif %}</td>
         <td class="num">{{ u.package_count }}</td><td class="num">{{ u.token_count }}</td><td class="num">{{ u.downloads_30d|intcomma }}</td>

@@ -104,9 +104,9 @@ def basic(token):
 class HubTestCase(TestCase):
     def setUp(self):
         cache.clear()  # site settings / IP blocklist are cached; DB rollbacks don't invalidate them
-        self.admin = User.objects.create_superuser("admin", "admin@example.com", "admin-pass-123")
-        self.alice = User.objects.create_user("alice", "alice@example.com", "alice-pass-123")
-        self.bob = User.objects.create_user("bob", "bob@example.com", "bob-pass-123")
+        self.admin = User.objects.create_superuser("admin", "admin-pass-123", name="Admin", phone="+15550100000")
+        self.alice = User.objects.create_user("alice", "alice-pass-123", name="Alice Smith", phone="+15550100001")
+        self.bob = User.objects.create_user("bob", "bob-pass-123", name="Bob Jones", phone="+15550100002")
         self.pypi = Repository.objects.get(slug="pypi")
         self.npm = Repository.objects.get(slug="npm")
         _, self.alice_publish = APIToken.issue(self.alice, "publish", scope=APIToken.SCOPE_PUBLISH)
@@ -309,7 +309,7 @@ class DownloadControlTests(HubTestCase):
             r = self.client.get(url)
             self.assertEqual(r.status_code, 302, url)
             self.assertTrue(r["Location"].startswith("/accounts/login/"), url)
-        for url in ["/accounts/login/", "/accounts/register/", "/accounts/password-reset/"]:
+        for url in ["/accounts/login/", "/accounts/register/"]:
             self.assertEqual(self.client.get(url).status_code, 200, url)
         # registry + API need a token
         self.assertEqual(self.client.get("/python/pypi/simple/").status_code, 401)
@@ -342,7 +342,7 @@ class DownloadControlTests(HubTestCase):
 
 class AccountTests(HubTestCase):
     def test_register_login_suspend(self):
-        r = self.client.post("/accounts/register/", {"username": "carol", "email": "carol@example.com",
+        r = self.client.post("/accounts/register/", {"username": "carol", "name": "Carol", "phone": "+1 555 010 0003",
                                                      "password1": "Sup3r-secret-pw", "password2": "Sup3r-secret-pw"})
         self.assertEqual(r.status_code, 302)
         self.assertTrue(AuditEvent.objects.filter(action="register").exists())
@@ -362,17 +362,10 @@ class AccountTests(HubTestCase):
         r = self.client.post("/accounts/login/", {"username": "alice", "password": "alice-pass-123"})
         self.assertContains(r, "Too many failed login attempts")
 
-    def test_password_reset_flow(self):
-        from django.core import mail
-        r = self.client.post("/accounts/password-reset/", {"email": "alice@example.com"})
-        self.assertEqual(r.status_code, 302)
-        self.assertEqual(len(mail.outbox), 1)
-        link = [l for l in mail.outbox[0].body.splitlines() if "/accounts/reset/" in l][0]
-        path = link.split("testserver", 1)[1]
-        r = self.client.get(path, follow=True)
-        r = self.client.post(r.redirect_chain[-1][0], {"new_password1": "N3w-password-x", "new_password2": "N3w-password-x"})
-        self.assertEqual(r.status_code, 302)
-        self.assertTrue(self.client.login(username="alice", password="N3w-password-x"))
+    def test_no_email_password_reset(self):
+        # passwords are reset by an administrator; the email reset pages are gone
+        self.assertEqual(self.client.get("/accounts/password-reset/").status_code, 404)
+        self.assertContains(self.client.get("/accounts/login/"), "Ask an administrator to reset it")
 
     def test_token_page(self):
         self.client.login(username="bob", password="bob-pass-123")
@@ -397,7 +390,7 @@ class WebAndConsoleTests(HubTestCase):
     def test_public_pages(self):
         for url in ["/", "/packages/", "/packages/python/", "/packages/node/?q=left", "/docs/", "/forum/",
                     "/forum/c/general/", "/p/pypi/demo_pkg/", "/p/pypi/demo-pkg/v/1.0.0/", "/p/npm/left-pad-demo/",
-                    "/accounts/u/alice/", "/accounts/login/", "/accounts/register/", "/accounts/password-reset/"]:
+                    "/accounts/u/alice/", "/accounts/login/", "/accounts/register/"]:
             r = self.client.get(url)
             self.assertEqual(r.status_code, 200, url)
 
@@ -1111,33 +1104,66 @@ def make_image(fmt="PNG", size=(400, 300), color=(200, 30, 30)):
     return buf.getvalue()
 
 
-class OptionalEmailAndAvatarTests(HubTestCase):
-    def register(self, username, email=""):
-        return self.client.post("/accounts/register/", {"username": username, "email": email,
+class RegistrationIdentityTests(HubTestCase):
+    def register(self, username, name="Dave Doe", phone="+44 20 7946 0958"):
+        return self.client.post("/accounts/register/", {"username": username, "name": name, "phone": phone,
                                                         "password1": "Sup3r-secret-pw", "password2": "Sup3r-secret-pw"})
 
-    def test_register_without_email(self):
-        self.assertEqual(self.register("dave").status_code, 302)
-        self.client.logout()
-        self.assertEqual(self.register("erin").status_code, 302)   # a second blank email is fine
-        self.assertIsNone(User.objects.get(username="dave").email)
-        self.assertIsNone(User.objects.get(username="erin").email)
-        # an email that is given must still be unique
-        self.client.logout()
-        r = self.register("frank", "ALICE@example.com")
-        self.assertContains(r, "Another account already uses this email")
-        # the profile form also accepts an empty email
+    def test_register_with_user_id_name_and_phone(self):
+        r = self.client.get("/accounts/register/")
+        self.assertContains(r, "User ID")
+        self.assertContains(r, 'type="tel"')
+        self.assertNotContains(r, "mail")
+        self.assertEqual(self.register("Dave2").status_code, 302)
+        dave = User.objects.get(username="Dave2")
+        self.assertEqual((dave.name, dave.phone), ("Dave Doe", "+442079460958"))   # separators are dropped
+        self.assertFalse({"email", "first_name", "last_name"} & {f.name for f in User._meta.get_fields()})
+
+    def test_register_rejects_bad_input(self):
+        for user_id in ("bad_id", "jo hn", "j\u00f6rg", "a-b", "dave.x", "\u0434\u0430\u0432", "x@y"):
+            r = self.register(user_id)
+            self.assertContains(r, "only English letters", msg_prefix=user_id)
+        self.assertContains(self.register("ALICE"), "That user ID is already taken")   # case-insensitive
+        r = self.register("erin", name="", phone="")
+        self.assertEqual(r.context["form"].errors.keys(), {"name", "phone"})
+        for bad in ("call me", "12a34", "++1", "+"):
+            self.assertContains(self.register("erin", phone=bad), "Enter a phone number using numbers only", msg_prefix=bad)
+        self.assertFalse(User.objects.filter(username__iexact="erin").exists())
+        # any series of numbers is accepted, short or long
+        for i, phone in enumerate(("1", "12-34", "0" * 32)):
+            self.client.logout()
+            self.assertEqual(self.register(f"erin{i}", phone=phone).status_code, 302, phone)
+        self.assertEqual(User.objects.get(username="erin1").phone, "1234")
+
+    def test_profile_and_admin_create_user(self):
         self.client.force_login(self.alice)
-        r = self.client.post("/accounts/profile/", {"action": "profile", "email": "", "first_name": "", "last_name": "",
+        r = self.client.post("/accounts/profile/", {"action": "profile", "name": "Alice B.", "phone": "(555) 010-9999",
                                                     "bio": "", "website": "", "location": ""})
         self.assertEqual(r.status_code, 302)
         self.alice.refresh_from_db()
-        self.assertIsNone(self.alice.email)
-        # admins can create users without an email
+        self.assertEqual((self.alice.name, self.alice.phone), ("Alice B.", "5550109999"))
+        r = self.client.post("/accounts/profile/", {"action": "profile", "name": "", "phone": "",
+                                                    "bio": "", "website": "", "location": ""})
+        self.assertEqual(r.context["form"].errors.keys(), {"name", "phone"})
+        # the public profile shows the name, never the phone number
+        r = self.client.get("/accounts/u/alice/")
+        self.assertContains(r, "Alice B.")
+        self.assertNotContains(r, "5550109999")
+        # admins create users with a user ID, name and phone number
         self.client.force_login(self.admin)
-        self.client.post(reverse("console:users"), {"username": "gina", "email": "", "password": "gina-pass-123"})
-        self.assertIsNone(User.objects.get(username="gina").email)
+        r = self.client.post(reverse("console:users"), {"username": "gina_x", "name": "Gina", "phone": "+15550100004",
+                                                        "password": "gina-pass-123"})
+        self.assertContains(r, "only English letters")
+        r = self.client.post(reverse("console:users"), {"username": "gina", "name": "Gina", "phone": "+1 555 010 0004",
+                                                        "password": "gina-pass-123"})
+        gina = User.objects.get(username="gina")
+        self.assertEqual((gina.name, gina.phone), ("Gina", "+15550100004"))
+        self.assertTrue(gina.check_password("gina-pass-123"))
+        r = self.client.get(reverse("console:users") + "?q=0100004")
+        self.assertEqual([u.username for u in r.context["page"]], ["gina"])
 
+
+class AvatarTests(HubTestCase):
     def test_avatar_upload_serve_remove(self):
         self.client.force_login(self.alice)
         r = self.client.post("/accounts/profile/", {"action": "avatar",
