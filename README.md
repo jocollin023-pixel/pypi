@@ -41,9 +41,9 @@ Run the tests with `python manage.py test registry` (this needs the `test_pynode
 
 | Tool | Setting |
 |---|---|
-| pip | `--index-url http://HOST/pypi/pypi/simple/` (when authentication is required: `https://__token__:<TOKEN>@HOST/pypi/<repo>/simple/`). Don't add `--extra-index-url`. |
+| pip | `--index-url http://HOST/pypi/pypi/simple/` (when an API key is required: `https://__token__:<TOKEN>@HOST/pypi/<repo>/simple/`). Don't add `--extra-index-url`. |
 | twine | `--repository-url http://HOST/pypi/pypi/legacy/ -u __token__ -p <TOKEN>` |
-| npm | `.npmrc`: `registry=http://HOST/npm/npm/` and `//HOST/npm/npm/:_authToken=<TOKEN>` |
+| npm | `.npmrc`: `registry=http://HOST/npm/npm/`, plus `//HOST/npm/npm/:_authToken=<TOKEN>` when an API key is required or to publish |
 | npm login | `npm login --auth-type=legacy --registry http://HOST/npm/npm/` (issues a 1-year publish token) |
 
 Tested against real clients: twine 7, pip 25, npm 11 (publish, install, scoped packages, dist-tags,
@@ -56,6 +56,13 @@ Tested against real clients: twine 7, pip 25, npm 11 (publish, install, scoped p
   *Public* (anyone can browse and download), *Login required to download* (browsing stays public), or
   *Login required for everything* (web pages redirect to login; pip and npm need an API token).
   Private repositories always require authentication.
+* **Admins choose whether installing needs an API key token** (Admin → Settings → *Require API key to
+  install*). When it's on, pip and npm must send a token (any scope) for indexes, package documents and
+  downloads; a browser login doesn't count. Web pages are unaffected, because the authentication setting
+  controls those. A key is also needed when the authentication setting requires login for downloads, and
+  for private repositories. The Getting started page and each package's install box follow this: they
+  show commands with `<TOKEN>` and steps to create a token when a key is needed, and plain commands
+  without any key otherwise.
 * Registration (can be closed), login, logout, password change, and password reset by email.
 * Account suspension with a reason. A suspended user's sessions are ended and their tokens stop working.
   Logins are refused after too many failures from one IP.

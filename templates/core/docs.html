@@ -2,25 +2,41 @@
 {% block title %}Getting started{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>Getting started</h1><p>Configure pip, twine and npm to use this hub.</p></div>
-{% if user.is_authenticated %}<a class="btn primary" href="{% url 'tokens:list' %}">Create an API token</a>{% else %}<a class="btn primary" href="{% url 'accounts:login' %}">Log in to create a token</a>{% endif %}</div>
+{% if user.is_authenticated %}<a class="btn primary" href="{% url 'tokens:list' %}">Create an API key token</a>{% else %}<a class="btn primary" href="{% url 'accounts:login' %}">Log in to create an API key token</a>{% endif %}</div>
 
 <div class="callout warn"><strong>Offline registry.</strong> This hub only serves packages that have been imported into it; it never reaches pypi.org or npmjs.com. Every dependency of a package must be imported too (the <a href="#import-tool">import tool</a> fetches whole dependency trees). Missing a package? Ask an administrator.</div>
-{% if site.access_mode != "public" %}<div class="callout danger"><strong>Authentication required</strong> {% if site.access_mode == "private" %}for browsing and downloading{% else %}for downloading{% endif %}: pip and npm must send an API token (examples below).</div>{% endif %}
-<div class="callout">All command-line access uses <strong>API tokens</strong>. Create one on the <a href="{% url 'tokens:list' %}">API tokens</a> page: choose the <em>read</em> scope to install, <em>publish</em> to upload. Replace <code>&lt;TOKEN&gt;</code> below with your token.</div>
+{% if key_required %}
+<div class="callout danger" id="api-key"><strong>An API key token is required to install packages.</strong>
+  <ol style="margin:.4rem 0 0 1.2rem;padding:0">
+    <li>{% if user.is_authenticated %}Open <a href="{% url 'tokens:list' %}">API tokens</a>{% else %}<a href="{% url 'accounts:login' %}">Log in</a> and open <em>API tokens</em>{% endif %} and create a token with the <em>read</em> scope (choose <em>publish</em> if you also upload packages).</li>
+    <li>Copy it; it is shown only once.</li>
+    <li>Replace <code>&lt;TOKEN&gt;</code> in the commands below with it. Keep it out of version control.</li>
+  </ol>
+</div>
+{% else %}
+<div class="callout" id="api-key"><strong>No API key is needed to install packages.</strong> Point pip or npm at the URLs below. An API key token is only needed to publish{% if some_need_key %} and to install from repositories marked <span class="badge warn">private</span>{% endif %}.</div>
+{% endif %}
 
 <div class="grid two">
 <div class="card">
   <h2><span class="badge py">Python</span> pip &amp; twine</h2>
   {% for r in python_repos %}
-  <h3>Repository <code>{{ r.slug }}</code>{% if r.is_private %} <span class="badge warn">private</span>{% endif %}</h3>
+  <h3>Repository <code>{{ r.slug }}</code>{% if r.is_private %} <span class="badge warn">private</span>{% endif %}{% if r.needs_key %} <span class="badge">API key required</span>{% endif %}</h3>
   <p class="muted">Index URL: <code>{{ base }}/pypi/{{ r.slug }}/simple/</code></p>
   <p><strong>Install</strong></p>
-  <pre>{% if r.is_private or site.access_mode != "public" %}pip install --index-url {{ request.scheme }}://__token__:&lt;TOKEN&gt;@{{ host }}/pypi/{{ r.slug }}/simple/ PACKAGE{% else %}pip install --index-url {{ base }}/pypi/{{ r.slug }}/simple/ PACKAGE{% endif %}</pre>
+  {% if r.needs_key %}<pre>pip install --index-url {{ request.scheme }}://__token__:&lt;TOKEN&gt;@{{ host }}/pypi/{{ r.slug }}/simple/ PACKAGE</pre>
   <p><strong>Use it permanently</strong> (<code>pip.conf</code> / <code>pip.ini</code>)</p>
   <pre>[global]
-index-url = {% if r.is_private or site.access_mode != "public" %}{{ request.scheme }}://__token__:&lt;TOKEN&gt;@{{ host }}{% else %}{{ base }}{% endif %}/pypi/{{ r.slug }}/simple/
+index-url = {{ request.scheme }}://__token__:&lt;TOKEN&gt;@{{ host }}/pypi/{{ r.slug }}/simple/
 # do NOT add extra-index-url: this network has no access to pypi.org</pre>
-  <p><strong>Publish with twine</strong> (<code>~/.pypirc</code>)</p>
+  <p class="muted"><small>Or keep the key out of the file: set <code>index-url = {{ base }}/pypi/{{ r.slug }}/simple/</code> and put <code>machine {{ hostname }} login __token__ password &lt;TOKEN&gt;</code> in <code>~/.netrc</code> (<code>_netrc</code> on Windows).</small></p>
+  {% else %}<pre>pip install --index-url {{ base }}/pypi/{{ r.slug }}/simple/ PACKAGE</pre>
+  <p><strong>Use it permanently</strong> (<code>pip.conf</code> / <code>pip.ini</code>)</p>
+  <pre>[global]
+index-url = {{ base }}/pypi/{{ r.slug }}/simple/
+# do NOT add extra-index-url: this network has no access to pypi.org</pre>
+  {% endif %}
+  <p><strong>Publish with twine</strong> (needs an API key token with the <em>publish</em> scope, <code>~/.pypirc</code>)</p>
   <pre>[distutils]
 index-servers = hub
 
@@ -36,18 +52,19 @@ twine upload --repository hub dist/*</pre>
 <div class="card">
   <h2><span class="badge node">Node</span> npm</h2>
   {% for r in node_repos %}
-  <h3>Repository <code>{{ r.slug }}</code>{% if r.is_private %} <span class="badge warn">private</span>{% endif %}</h3>
+  <h3>Repository <code>{{ r.slug }}</code>{% if r.is_private %} <span class="badge warn">private</span>{% endif %}{% if r.needs_key %} <span class="badge">API key required</span>{% endif %}</h3>
   <p class="muted">Registry URL: <code>{{ base }}/npm/{{ r.slug }}/</code></p>
   <p><strong>Configure</strong> (project or user <code>.npmrc</code>)</p>
-  <pre>registry={{ base }}/npm/{{ r.slug }}/
-//{{ host }}/npm/{{ r.slug }}/:_authToken=&lt;TOKEN&gt;</pre>
+  <pre>registry={{ base }}/npm/{{ r.slug }}/{% if r.needs_key %}
+//{{ host }}/npm/{{ r.slug }}/:_authToken=&lt;TOKEN&gt;{% endif %}</pre>
   <p><strong>Or only for one scope</strong></p>
-  <pre>@mycompany:registry={{ base }}/npm/{{ r.slug }}/
-//{{ host }}/npm/{{ r.slug }}/:_authToken=&lt;TOKEN&gt;</pre>
-  <p><strong>Install &amp; publish</strong></p>
-  <pre>npm install PACKAGE
-npm publish --registry {{ base }}/npm/{{ r.slug }}/</pre>
-  <p><strong>Log in with your password instead</strong> (creates a 1-year publish token)</p>
+  <pre>@mycompany:registry={{ base }}/npm/{{ r.slug }}/{% if r.needs_key %}
+//{{ host }}/npm/{{ r.slug }}/:_authToken=&lt;TOKEN&gt;{% endif %}</pre>
+  <p><strong>Install</strong></p>
+  <pre>npm install PACKAGE</pre>
+  <p><strong>Publish</strong> (needs an API key token with the <em>publish</em> scope{% if not r.needs_key %}: add <code>//{{ host }}/npm/{{ r.slug }}/:_authToken=&lt;TOKEN&gt;</code> to <code>.npmrc</code>{% endif %})</p>
+  <pre>npm publish --registry {{ base }}/npm/{{ r.slug }}/</pre>
+  <p><strong>Or log in with your password</strong> (creates a 1-year publish token)</p>
   <pre>npm login --auth-type=legacy --registry {{ base }}/npm/{{ r.slug }}/
 npm whoami --registry {{ base }}/npm/{{ r.slug }}/</pre>
   {% empty %}<p class="muted">No Node repository is visible to you.</p>{% endfor %}

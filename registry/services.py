@@ -469,9 +469,19 @@ class Decision:
     message: str = ""
 
 
-def check_read(identity, repository):
+API_KEY_MESSAGE = ("An API key token is required to install packages. Create one under API tokens on the hub and "
+                   "configure pip / npm with it (see the Getting started page).")
+
+
+def check_read(identity, repository, install=False):
+    """Read access to a repository. `install` is True for pip / npm requests (indexes, package documents,
+    downloads), which must carry an API key token when the site requires one."""
     if identity.error:
         return Decision(False, 401, identity.error)
+    # downloads are covered by check_download when the access mode requires login; the explicit setting
+    # also closes indexes and package documents to requests without an API key token
+    if install and not identity.via_token and SiteSettings.get().require_api_key:
+        return Decision(False, 401, API_KEY_MESSAGE)
     if identity.user is None and SiteSettings.get().login_required:
         return Decision(False, 401, "Authentication is required: use an API token.")
     if not can_read_repository(identity, repository):
@@ -481,7 +491,7 @@ def check_read(identity, repository):
     return Decision(True)
 
 
-def check_download(request, identity, package=None, repository=None):
+def check_download(request, identity, package=None, repository=None, install=False):
     """Download policy for a hosted package (or a repository when `package` is None)."""
     repository = repository or package.repository
     site = SiteSettings.get()
@@ -495,7 +505,7 @@ def check_download(request, identity, package=None, repository=None):
         return Decision(False, 401, "Authentication is required to download packages.")
     if identity.user is not None and identity.user.download_blocked:
         return Decision(False, 403, "Downloads have been disabled for your account.")
-    decision = check_read(identity, repository)
+    decision = check_read(identity, repository, install=install)
     if not decision.allowed:
         return decision
     if not repository.allow_downloads:
@@ -506,10 +516,10 @@ def check_download(request, identity, package=None, repository=None):
     return Decision(True)
 
 
-def serve_package_file(request, identity, pf):
+def serve_package_file(request, identity, pf, install=False):
     """Run access checks, record the download and stream the file. Returns (response|None, Decision)."""
     package = pf.version.package
-    decision = check_download(request, identity, package)
+    decision = check_download(request, identity, package, install=install)
     if not decision.allowed:
         log_event(AuditEvent.DOWNLOAD_DENIED, request=request, user=identity.user, success=False,
                   package=package, version=pf.version.version, filename=pf.filename,

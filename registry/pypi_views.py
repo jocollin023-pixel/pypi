@@ -37,7 +37,7 @@ def _html(body, title):
 
 def simple_index(request, repo):
     repository = _repo(repo)
-    decision = check_read(authenticate_request(request), repository)
+    decision = check_read(authenticate_request(request), repository, install=True)
     if not decision.allowed:
         return _denied(decision)
     names = Package.objects.filter(repository=repository).values_list("name", "normalized_name")
@@ -53,7 +53,7 @@ def simple_project(request, repo, name):
     normalized = normalize_name(PYTHON, name)
     if normalized != name:
         return redirect("pypi:simple_project", repo=repo, name=normalized, permanent=True)
-    decision = check_read(authenticate_request(request), repository)
+    decision = check_read(authenticate_request(request), repository, install=True)
     if not decision.allowed:
         return _denied(decision)
     package = Package.objects.filter(repository=repository, normalized_name=normalized).first()
@@ -79,7 +79,7 @@ def download(request, repo, name, filename):
           .filter(repository=repository, filename=filename).first())
     if pf is None:
         raise Http404("No such file")
-    resp, decision = serve_package_file(request, authenticate_request(request), pf)
+    resp, decision = serve_package_file(request, authenticate_request(request), pf, install=True)
     return resp if resp is not None else _denied(decision)
 
 

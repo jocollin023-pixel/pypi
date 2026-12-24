@@ -33,12 +33,18 @@ def base_url(request):
 
 
 def docs(request):
+    site = SiteSettings.get()
     repos = visible_repositories(request)
+    for r in repos:
+        r.needs_key = site.api_key_required_for(r)
     return render(request, "core/docs.html", {
+        "key_required": site.api_key_required,
+        "some_need_key": any(r.needs_key for r in repos),
         "base": base_url(request),
         "python_repos": [r for r in repos if r.ecosystem == PYTHON],
         "node_repos": [r for r in repos if r.ecosystem == NODE],
         "host": request.get_host(),
+        "hostname": request.get_host().rsplit(":", 1)[0] if not request.get_host().endswith("]") else request.get_host(),
     })
 
 

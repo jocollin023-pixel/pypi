@@ -83,7 +83,7 @@ def build_packument(request, repository, package):
 
 def root(request, repo):
     repository = _repo(repo)
-    decision = check_read(authenticate_request(request), repository)
+    decision = check_read(authenticate_request(request), repository, install=True)
     if not decision.allowed:
         return _error(decision.message, decision.status)
     return JsonResponse({
@@ -131,7 +131,7 @@ def login(request, repo, username):
 
 def search(request, repo):
     repository = _repo(repo)
-    decision = check_read(authenticate_request(request), repository)
+    decision = check_read(authenticate_request(request), repository, install=True)
     if not decision.allowed:
         return _error(decision.message, decision.status)
     text = request.GET.get("text", "").strip()
@@ -173,7 +173,7 @@ def audit_stub(request, repo):
 def package_document(request, repo, name):
     repository = _repo(repo)
     if request.method in ("GET", "HEAD"):
-        decision = check_read(authenticate_request(request), repository)
+        decision = check_read(authenticate_request(request), repository, install=True)
         if not decision.allowed:
             return _error(decision.message, decision.status)
         package = _get_package(repository, name)
@@ -212,7 +212,7 @@ def package_revision(request, repo, name, rev):
 
 def version_document(request, repo, name, version):
     repository = _repo(repo)
-    decision = check_read(authenticate_request(request), repository)
+    decision = check_read(authenticate_request(request), repository, install=True)
     if not decision.allowed:
         return _error(decision.message, decision.status)
     package = _get_package(repository, name)
@@ -235,5 +235,5 @@ def tarball(request, repo, name, filename):
           .filter(version__package=package, filename=filename).first())
     if pf is None:
         return _error("Tarball not found", 404)
-    resp, decision = serve_package_file(request, identity, pf)
+    resp, decision = serve_package_file(request, identity, pf, install=True)
     return resp if resp is not None else _error(decision.message, decision.status)

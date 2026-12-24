@@ -809,6 +809,76 @@ class WrongFileNameTests(HubTestCase):
             shutil.rmtree(root, ignore_errors=True)
 
 
+class ApiKeySettingTests(HubTestCase):
+    def setUp(self):
+        super().setUp()
+        fn, data = make_wheel("keyed_pkg", "1.0.0", ())
+        self.twine_upload(self.alice_publish, fn, data)
+        manifest, tgz = make_npm_tgz("keyed-npm", "1.0.0", deps={})
+        self.npm_publish(self.alice_publish, manifest, tgz)
+        self.wheel_url = "/pypi/pypi/packages/keyed-pkg/keyed_pkg-1.0.0-py3-none-any.whl"
+
+    def set(self, **fields):
+        SiteSettings.objects.filter(pk=SiteSettings.get().pk).update(**fields)
+        cache.clear()
+
+    def test_not_required_by_default(self):
+        self.assertEqual(self.client.get("/pypi/pypi/simple/keyed-pkg/").status_code, 200)
+        self.assertEqual(self.client.get(self.wheel_url).status_code, 200)
+        self.assertEqual(self.client.get("/npm/npm/keyed-npm").status_code, 200)
+        r = self.client.get("/docs/")
+        self.assertContains(r, "No API key is needed to install packages")
+        self.assertNotContains(r, "__token__:&lt;TOKEN&gt;@")
+        self.assertNotContains(r, "registry=http://testserver/npm/npm/\n//testserver/npm/npm/:_authToken")
+        self.assertContains(r, "pip install --index-url http://testserver/pypi/pypi/simple/ PACKAGE")
+        r = self.client.get("/p/pypi/keyed-pkg/")
+        self.assertNotContains(r, "&lt;TOKEN&gt;")
+
+    def test_required(self):
+        self.set(require_api_key=True)
+        for url in ("/pypi/pypi/simple/", "/pypi/pypi/simple/keyed-pkg/", self.wheel_url, "/npm/npm/keyed-npm",
+                    "/npm/npm/keyed-npm/1.0.0", "/npm/npm/keyed-npm/-/keyed-npm-1.0.0.tgz"):
+            r = self.client.get(url)
+            self.assertEqual(r.status_code, 401, url)
+        self.assertIn(b"API key token is required", self.client.get(self.wheel_url).content)
+        # a logged-in browser session is not an API key
+        self.client.force_login(self.bob)
+        self.assertEqual(self.client.get("/pypi/pypi/simple/keyed-pkg/").status_code, 401)
+        self.client.logout()
+        # any valid token works, read scope included
+        self.assertEqual(self.client.get("/pypi/pypi/simple/keyed-pkg/",
+                                         HTTP_AUTHORIZATION=basic(self.alice_read)).status_code, 200)
+        self.assertEqual(self.client.get(self.wheel_url, HTTP_AUTHORIZATION=basic(self.alice_read)).status_code, 200)
+        self.assertEqual(self.client.get("/npm/npm/keyed-npm",
+                                         HTTP_AUTHORIZATION=f"Bearer {self.alice_read}").status_code, 200)
+        # web pages stay public (that is the separate authentication setting)
+        self.assertEqual(self.client.get("/p/pypi/keyed-pkg/").status_code, 200)
+
+        r = self.client.get("/docs/")
+        self.assertContains(r, "An API key token is required to install packages")
+        self.assertContains(r, "pip install --index-url http://__token__:&lt;TOKEN&gt;@testserver/pypi/pypi/simple/ PACKAGE")
+        self.assertContains(r, "//testserver/npm/npm/:_authToken=&lt;TOKEN&gt;")
+        self.assertNotContains(r, "No API key is needed")
+        r = self.client.get("/p/pypi/keyed-pkg/")
+        self.assertContains(r, "__token__:&lt;TOKEN&gt;@testserver")
+        r = self.client.get("/p/npm/keyed-npm/")
+        self.assertContains(r, ":_authToken=&lt;TOKEN&gt;")
+
+    def test_implied_by_access_mode(self):
+        self.set(access_mode=SiteSettings.ACCESS_DOWNLOADS)
+        self.assertTrue(SiteSettings.get().api_key_required)
+        self.assertContains(self.client.get("/docs/"), "An API key token is required to install packages")
+
+    def test_private_repository_shows_key_only_there(self):
+        Repository.objects.create(name="Private", slug="secret-py", ecosystem="python", is_private=True)
+        RepositoryMember.objects.create(repository=Repository.objects.get(slug="secret-py"), user=self.alice)
+        self.client.force_login(self.alice)
+        r = self.client.get("/docs/")
+        self.assertContains(r, "No API key is needed to install packages")
+        self.assertContains(r, "__token__:&lt;TOKEN&gt;@testserver/pypi/secret-py/simple/")
+        self.assertContains(r, "pip install --index-url http://testserver/pypi/pypi/simple/ PACKAGE")
+
+
 class VersioningTests(TestCase):
     def test_sorting(self):
         from registry.versioning import latest, sort_versions

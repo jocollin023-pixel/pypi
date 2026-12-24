@@ -39,6 +39,12 @@ class SiteSettings(models.Model):
         help_text="Whether visitors must log in (web) or present an API token (pip / npm). "
                   "Private repositories always require authentication.",
     )
+    require_api_key = models.BooleanField(
+        "require API key to install", default=False,
+        help_text="pip and npm must send an API key token (any scope) to install packages: indexes, package "
+                  "documents and downloads. The Getting started page then shows install commands that include "
+                  "the key. Always on when the authentication setting requires login for downloads.",
+    )
 
     # Traffic monitoring
     monitor_window_minutes = models.PositiveIntegerField(default=10)
@@ -83,6 +89,14 @@ class SiteSettings(models.Model):
     @property
     def download_login_required(self):
         return self.access_mode in (self.ACCESS_DOWNLOADS, self.ACCESS_PRIVATE)
+
+    @property
+    def api_key_required(self):
+        """Whether pip / npm need an API key token to install (explicit setting or implied by access mode)."""
+        return self.require_api_key or self.download_login_required
+
+    def api_key_required_for(self, repository):
+        return self.api_key_required or repository.is_private
 
     @classmethod
     def get(cls):

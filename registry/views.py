@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from audit.models import AuditEvent
+from core.models import SiteSettings
 from audit.utils import log_event
 from tokens.auth import Identity, authenticate_request
 
@@ -127,6 +128,7 @@ def package_detail(request, repo, name, version=None):
         "stats": stats, "maintainers": package.maintainers.select_related("user"),
         "can_manage": can_manage_package(request.user, package), "topics": topics,
         "is_latest": current is not None and current == package.latest_version(),
+        "needs_key": SiteSettings.get().api_key_required_for(package.repository),
     })
 
 
