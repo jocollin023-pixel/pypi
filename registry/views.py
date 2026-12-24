@@ -19,7 +19,8 @@ from tokens.auth import Identity, authenticate_request
 from .models import (NODE, PYTHON, Dependency, Package, PackageFile, PackageMaintainer, PackageVersion, Repository,
                      normalize_name)
 from .permissions import can_manage_package, can_read_repository
-from .services import PublishError, import_npm_tarball, publish_python_file, serve_package_file
+from .services import (PublishError, import_npm_tarball, publish_python_file, rename_note, rename_package,
+                       serve_package_file)
 
 
 def visible_repositories(request):
@@ -78,8 +79,9 @@ def package_list(request, ecosystem=None):
 
 def _get_package(request, repo, name):
     repository = get_object_or_404(Repository, slug=repo)
-    package = get_object_or_404(Package, repository=repository,
-                                normalized_name=normalize_name(repository.ecosystem, name))
+    package = Package.lookup(repository, name)
+    if package is None:
+        raise Http404
     identity = Identity(user=request.user if request.user.is_authenticated else None)
     if not can_read_repository(identity, repository):
         raise Http404
@@ -215,6 +217,17 @@ def package_action(request, repo, name):
             package.dist_tags = {**(package.dist_tags or {}), tag: ver}
             package.save(update_fields=["dist_tags"])
             messages.success(request, f"dist-tag {tag} → {ver}")
+    elif action == "rename":
+        if not request.user.is_staff:
+            messages.error(request, "Only administrators can rename packages.")
+            return back
+        try:
+            rename_package(package, request.POST.get("new_name", ""), request=request)
+        except PublishError as exc:
+            messages.error(request, exc.message)
+            return back
+        messages.success(request, f"Renamed {package.original_name or 'package'} to {package.name}.")
+        return redirect("registry:package_manage", repo=repo, name=package.name)
     elif action == "delete_package":
         if request.POST.get("confirm") != package.name:
             messages.error(request, "Type the package name to confirm deletion.")
@@ -244,7 +257,8 @@ def upload_page(request):
                     pf = publish_python_file(repo, f, f.name, identity, request=request)
                 else:
                     pf = import_npm_tarball(repo, f, identity, request=request, filename=f.name)
-                messages.success(request, f"Uploaded {pf.filename}.")
+                note = rename_note(pf)
+                messages.success(request, f"Uploaded {pf.filename}." + (f" Automatically fixed: {note}." if note else ""))
                 return redirect(pf.version.get_absolute_url())
             except PublishError as exc:
                 log_event(AuditEvent.UPLOAD_REJECTED, request=request, success=False, repository=repo,

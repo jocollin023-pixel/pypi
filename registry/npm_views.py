@@ -41,7 +41,7 @@ def _iso(dt):
 
 
 def _get_package(repository, name):
-    return Package.objects.filter(repository=repository, normalized_name=normalize_name(NODE, name)).first()
+    return Package.lookup(repository, name)  # also finds packages renamed from an invalid/old name
 
 
 def build_packument(request, repository, package):

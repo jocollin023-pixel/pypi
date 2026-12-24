@@ -35,6 +35,15 @@
         <button class="btn">Set tag</button></form>
     </div>
     {% endif %}
+    {% if user.is_staff %}
+    <div class="card">
+      <h3>Rename package</h3>
+      {% if package.original_name %}<p>Originally published as <code>{{ package.original_name }}</code>.{% if package.ecosystem == "node" %} npm requests for that name still find this package.{% endif %}</p>{% endif %}
+      <p class="muted">{% if package.ecosystem == "python" %}File names are rewritten to the new name so pip can find them. The metadata inside the files keeps the old name, so pip may report an inconsistent name for source distributions. Changing only capitals or separators (<code>-</code> <code>_</code> <code>.</code>) is always safe.{% else %}Tarballs are served as <code>&lt;new-name&gt;-&lt;version&gt;.tgz</code>. Projects that depend on the old name keep working, because the old name is kept as an alias.{% endif %}</p>
+      <form method="post" class="row" action="{% url 'registry:package_action' package.repository.slug package.name %}" data-confirm="Rename {{ package.name }}?">{% csrf_token %}<input type="hidden" name="action" value="rename">
+        <input type="text" name="new_name" value="{{ package.name }}" style="width:260px" required><button class="btn">Rename</button></form>
+    </div>
+    {% endif %}
     <div class="card" style="border-color:#f3c1bb">
       <h3 style="color:var(--danger)">Delete package</h3>
       <p>This permanently deletes <strong>{{ package.name }}</strong>, all versions and files. Type the package name to confirm.</p>

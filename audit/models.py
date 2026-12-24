@@ -23,6 +23,7 @@ class AuditEvent(models.Model):
     VERSION_DELETED = "version_deleted"
     VERSION_YANKED = "version_yanked"
     MAINTAINER_CHANGED = "maintainer_changed"
+    PACKAGE_RENAMED = "package_renamed"
     IMPORT = "import"
     # Administration / security
     USER_SUSPENDED = "user_suspended"
@@ -41,7 +42,7 @@ class AuditEvent(models.Model):
         "auth": {LOGIN, LOGIN_FAILED, LOGOUT, REGISTER, PASSWORD_CHANGE, PASSWORD_RESET_REQUEST, PASSWORD_RESET,
                  TOKEN_CREATED, TOKEN_REVOKED, TOKEN_AUTH_FAILED},
         "package": {UPLOAD, UPLOAD_REJECTED, PACKAGE_DELETED, VERSION_DELETED, VERSION_YANKED, MAINTAINER_CHANGED,
-                    IMPORT},
+                    IMPORT, PACKAGE_RENAMED},
         "download": {DOWNLOAD, DOWNLOAD_DENIED},
         "admin": {USER_SUSPENDED, USER_UNSUSPENDED, USER_UPDATED, IP_BLOCKED, IP_UNBLOCKED, IP_AUTO_BLOCKED,
                   TRAFFIC_ALERT, DOWNLOADS_BLOCKED, DOWNLOADS_UNBLOCKED, SETTINGS_CHANGED, REPOSITORY_CHANGED},

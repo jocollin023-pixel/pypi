@@ -18,9 +18,10 @@ from django.utils import timezone
 from tokens.auth import Identity
 
 from . import filetypes as ft
-from .metadata import MetadataError, parse_python_filename, read_npm_tarball
+from .metadata import (MetadataError, fix_python_name, parse_python_filename, python_filename, read_npm_tarball,
+                       read_python_metadata, read_wheel_tags, valid_python_name)
 from .models import NODE, PYTHON, ImportJob, Package, PackageFile, normalize_name
-from .services import PublishError, import_npm_tarball, publish_python_file
+from .services import PublishError, import_npm_tarball, publish_python_file, rename_note
 DONE_FOLDER = "_imported"
 MAX_SCAN = 5000
 
@@ -45,10 +46,10 @@ def import_one(repo, fileobj, name, identity, request=None):
     """
     try:
         if repo.is_python:
-            publish_python_file(repo, fileobj, name, identity, request=request, source="import")
+            pf = publish_python_file(repo, fileobj, name, identity, request=request, source="import")
         else:
-            import_npm_tarball(repo, fileobj, identity, request=request, filename=name)
-        return "ok", ""
+            pf = import_npm_tarball(repo, fileobj, identity, request=request, filename=name)
+        return "ok", rename_note(pf)
     except PublishError as exc:
         if "already" in exc.message.lower() or "previously published" in exc.message:
             return "skip", exc.message
@@ -62,7 +63,7 @@ def import_one(repo, fileobj, name, identity, request=None):
 def _record(job, status, name, message):
     if status == "ok":
         job.imported += 1
-        job.write(f"OK      {name}")
+        job.write(f"OK      {name}" + (f": {message}" if message else ""))
     elif status == "skip":
         job.skipped += 1
         job.write(f"SKIP    {name}: {message}")
@@ -112,6 +113,7 @@ class LocalFile:
     name: str = ""       # package name, when it could be read
     version: str = ""
     present: bool = False  # already in the target repository
+    stored_filename: str = ""  # set when the file name is wrong and will be corrected on import
 
 
 def scan_import_dir(root=None, python_repo=None, node_repo=None, limit=MAX_SCAN):
@@ -142,29 +144,54 @@ def scan_import_dir(root=None, python_repo=None, node_repo=None, limit=MAX_SCAN)
     return found, truncated
 
 
+def _python_file_name(path, fn):
+    """(name, version, filename the hub will store). A file name that is not a valid wheel/sdist name
+    ('annotated_doc.whl') is rebuilt from the metadata inside the file, as the import does."""
+    try:
+        name, version, _ = parse_python_filename(fn)
+        return name, version, fn
+    except MetadataError:
+        detected = ft.detect(fn, path=path)
+        with open(path, "rb") as fh:
+            meta = read_python_metadata(fh, fn) or {}
+            tags, build = read_wheel_tags(fh) if detected.kind == ft.WHEEL else ("", "")
+        name, version = meta.get("name", ""), meta.get("version", "")
+        if not name or not version:
+            raise
+        fixed = fix_python_name(name) if not valid_python_name(name) else name
+        return name, version, python_filename(detected.ext, fixed or name, version, tags, build)
+
+
 def _mark_present(files, python_repo, node_repo):
-    py_names = [os.path.basename(f.path) for f in files if f.ecosystem == PYTHON]
-    if python_repo is not None and py_names:
-        existing = set(PackageFile.objects.filter(repository=python_repo, filename__in=py_names)
+    stored_as = {}
+    for f in files:
+        if f.ecosystem != PYTHON:
+            continue
+        fn = os.path.basename(f.path)
+        try:
+            f.name, f.version, stored_as[f.path] = _python_file_name(f.path, fn)
+            if stored_as[f.path] != fn:
+                f.stored_filename = stored_as[f.path]
+        except (MetadataError, OSError, ValueError):
+            pass  # shown without name/version; the import itself reports the problem
+    if python_repo is not None and stored_as:
+        existing = set(PackageFile.objects.filter(repository=python_repo, filename__in=stored_as.values())
                        .values_list("filename", flat=True))
     else:
         existing = set()
     for f in files:
-        fn = os.path.basename(f.path)
+        if f.ecosystem == PYTHON:
+            f.present = stored_as.get(f.path) in existing
+            continue
         try:
-            if f.ecosystem == PYTHON:
-                f.name, f.version, _ = parse_python_filename(fn)
-                f.present = fn in existing
-            else:
-                with open(f.path, "rb") as fh:
-                    manifest = read_npm_tarball(fh)
-                f.name, f.version = manifest.get("name", ""), str(manifest.get("version", ""))
-                if node_repo is not None and f.name:
-                    pkg = Package.objects.filter(repository=node_repo,
-                                                 normalized_name=normalize_name(NODE, f.name)).first()
-                    f.present = bool(pkg and pkg.versions.filter(version=f.version).exists())
+            with open(f.path, "rb") as fh:
+                manifest = read_npm_tarball(fh)
+            f.name, f.version = manifest.get("name", ""), str(manifest.get("version", ""))
+            if node_repo is not None and f.name:
+                pkg = Package.lookup(node_repo, f.name)
+                f.present = bool(pkg and pkg.versions.filter(version=f.version).exists())
         except (MetadataError, OSError, ValueError):
-            pass  # shown without name/version; the import itself reports the problem
+            pass
 
 
 def _after_import(path, root, after, stamp):

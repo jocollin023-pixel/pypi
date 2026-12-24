@@ -81,6 +81,56 @@ def read_wheel_metadata(fileobj):
     raise MetadataError("Wheel does not contain a .dist-info/METADATA file.")
 
 
+def read_wheel_tags(fileobj):
+    """(compressed tag 'py3-none-any', build tag or '') from a wheel's .dist-info/WHEEL file."""
+    fileobj.seek(0)
+    try:
+        with zipfile.ZipFile(fileobj) as zf:
+            for name in zf.namelist():
+                parts = name.split("/")
+                if len(parts) == 2 and parts[0].endswith(".dist-info") and parts[1] == "WHEEL":
+                    msg = HeaderParser().parsestr(zf.read(name).decode("utf-8", "replace"))
+                    tags = [t.strip() for t in msg.get_all("Tag") or [] if t.count("-") == 2]
+                    return compress_tags(tags), (msg.get("Build") or "").strip()
+    except zipfile.BadZipFile as exc:
+        raise MetadataError("File is not a valid wheel (zip) archive.") from exc
+    finally:
+        fileobj.seek(0)
+    return "", ""
+
+
+def compress_tags(tags):
+    """['py2-none-any', 'py3-none-any'] -> 'py2.py3-none-any' (the form used in wheel file names)."""
+    if not tags:
+        return ""
+    py, abi, plat = ([], [], [])
+    for tag in tags:
+        for bucket, part in zip((py, abi, plat), tag.split("-")):
+            for p in part.split("."):
+                if p not in bucket:
+                    bucket.append(p)
+    return "-".join(".".join(b) for b in (py, abi, plat))
+
+
+def escape_dist_name(name):
+    """Project name as used in file names: runs of - _ . become '_', lower case ('Annotated-Doc' ->
+    'annotated_doc')."""
+    return re.sub(r"[-_.]+", "_", name).lower()
+
+
+def python_filename(kind_ext, name, version, tags="", build=""):
+    """The correct wheel / sdist file name for a project, e.g. ('.whl', 'annotated-doc', '0.0.4',
+    'py3-none-any') -> 'annotated_doc-0.0.4-py3-none-any.whl'."""
+    if kind_ext == ".whl":
+        if not tags:
+            raise MetadataError("Cannot work out the wheel's tags (no .dist-info/WHEEL file).")
+        parts = [escape_dist_name(name), version.replace("-", "_")]
+        if build:
+            parts.append(build)
+        return "-".join(parts + [tags]) + ".whl"
+    return f"{escape_dist_name(name)}-{version}{kind_ext}"
+
+
 def read_sdist_metadata(fileobj, filename=""):
     """Core metadata from an sdist's top-level PKG-INFO (.tar.gz/.tgz/.tar.bz2/.tar.xz or .zip)."""
     if ft.extension(filename) == ".zip":
@@ -188,6 +238,40 @@ def valid_npm_name(name):
 
 def valid_python_name(name):
     return bool(name) and len(name) <= 214 and bool(PY_NAME_RE.match(name))
+
+
+def fix_npm_name(name):
+    """A valid npm name made from an invalid one ('JSONStream' -> 'jsonstream', 'My Pkg!' -> 'my-pkg'),
+    or '' if nothing usable is left."""
+    name = (name or "").strip().lower()
+    scope, _, base = name.rpartition("/") if name.startswith("@") else ("", "", name)
+
+    def clean(part):
+        part = re.sub(r"[^a-z0-9._~-]+", "-", part)
+        part = re.sub(r"-{2,}", "-", part)
+        return part.lstrip("._~-").rstrip("-")
+
+    base = clean(base)
+    scope = clean(scope.lstrip("@"))
+    fixed = f"@{scope}/{base}" if scope and base else base
+    fixed = fixed[:214].rstrip("-")
+    return fixed if valid_npm_name(fixed) else ""
+
+
+def fix_python_name(name):
+    """A valid PEP 508 project name made from an invalid one ('my pkg!' -> 'my-pkg'), or ''."""
+    fixed = re.sub(r"[^A-Za-z0-9._-]+", "-", (name or "").strip())
+    fixed = re.sub(r"-{2,}", "-", fixed)
+    fixed = re.sub(r"^[^A-Za-z0-9]+|[^A-Za-z0-9]+$", "", fixed)[:214]
+    return fixed if valid_python_name(fixed) else ""
+
+
+def python_filename_for(filename, old_name, new_name):
+    """Rename the project part of a wheel/sdist filename ('my pkg-1.0.tar.gz' -> 'my-pkg-1.0.tar.gz')."""
+    if not filename.startswith(old_name):
+        old_name = parse_python_filename(filename)[0]
+    prefix = re.sub(r"[-.]+", "_", new_name) if ft.extension(filename) == ".whl" else new_name
+    return prefix + filename[len(old_name):]
 
 
 def npm_tarball_filename(name, version):

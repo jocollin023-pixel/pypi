@@ -10,7 +10,7 @@ from audit.utils import log_event
 from tokens.auth import authenticate_request
 
 from .models import PYTHON, Package, PackageFile, Repository, normalize_name
-from .services import PublishError, check_read, publish_python_file, serve_package_file
+from .services import PublishError, check_read, publish_python_file, rename_note, serve_package_file
 from .versioning import sort_versions
 
 
@@ -112,4 +112,6 @@ def upload(request, repo):
         resp = HttpResponse(exc.message + "\n", status=exc.status, content_type="text/plain")
         resp.reason_phrase = exc.message[:120].replace("\n", " ")
         return resp
-    return HttpResponse(f"OK: stored {pf.filename}\n", content_type="text/plain")
+    note = rename_note(pf)
+    return HttpResponse(f"OK: stored {pf.filename}" + (f" ({note})" if note else "") + "\n",
+                        content_type="text/plain")

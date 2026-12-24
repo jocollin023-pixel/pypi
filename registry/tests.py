@@ -41,6 +41,18 @@ def make_sdist(name="demo-pkg", version="1.0.0"):
     return f"{name}-{version}.tar.gz", buf.getvalue()
 
 
+def make_tagged_wheel(name="annotated-doc", version="0.0.4", tags=("py3-none-any",)):
+    """Wheel with METADATA and a WHEEL file listing its tags."""
+    buf = io.BytesIO()
+    dist = f"{name.replace('-', '_')}-{version}.dist-info"
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr(f"{name.replace('-', '_')}/__init__.py", "")
+        zf.writestr(f"{dist}/METADATA", f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n\n")
+        zf.writestr(f"{dist}/WHEEL", "Wheel-Version: 1.0\nGenerator: test\nRoot-Is-Purelib: true\n"
+                    + "".join(f"Tag: {t}\n" for t in tags))
+    return buf.getvalue()
+
+
 def make_npm_tgz(name="left-pad-demo", version="1.0.0", deps=None):
     manifest = {"name": name, "version": version, "description": "npm demo", "license": "MIT",
                 "dependencies": deps or {"lodash": "^4.17.0"}}
@@ -632,6 +644,167 @@ class FileTypeTests(HubTestCase):
             self.assertEqual(unrouted, ["readme.txt"])
             self.assertEqual(sorted((j.repository.slug, j.imported, j.failed) for j in jobs),
                              [("npm", 1, 0), ("pypi", 2, 0)])
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+
+class InvalidNameTests(HubTestCase):
+    def upload(self, repo, filename, data, user=None):
+        self.client.force_login(user or self.alice)
+        return self.client.post("/upload/", {"repository": repo.pk, "file": SimpleUploadedFile(filename, data)},
+                                follow=True)
+
+    def test_fixers(self):
+        from registry import metadata as md
+        self.assertEqual(md.fix_npm_name("JSONStream"), "jsonstream")
+        self.assertEqual(md.fix_npm_name("My Pkg!"), "my-pkg")
+        self.assertEqual(md.fix_npm_name("@Scope/Some_Thing"), "@scope/some_thing")
+        self.assertEqual(md.fix_npm_name("_private"), "private")
+        self.assertEqual(md.fix_npm_name("!!!"), "")
+        self.assertEqual(md.fix_python_name("bad name!"), "bad-name")
+        self.assertEqual(md.fix_python_name("-x-"), "x")
+        self.assertEqual(md.fix_python_name("***"), "")
+        self.assertEqual(md.python_filename_for("old.pkg-1.0-py3-none-any.whl", "old.pkg", "new-pkg"),
+                         "new_pkg-1.0-py3-none-any.whl")
+
+    def test_npm_legacy_uppercase_name_is_renamed_and_still_resolves(self):
+        manifest, tgz = make_npm_tgz("JSONStream", "1.3.5", deps={})
+        r = self.upload(self.npm, "JSONStream-1.3.5.tgz", tgz)
+        self.assertContains(r, "stored as")
+        pkg = Package.objects.get(repository=self.npm, name="jsonstream")
+        self.assertEqual(pkg.original_name, "JSONStream")
+        doc = self.client.get("/npm/npm/JSONStream").json()
+        self.assertEqual(doc["name"], "jsonstream")
+        self.assertEqual(doc["versions"]["1.3.5"]["name"], "jsonstream")
+        tarball = doc["versions"]["1.3.5"]["dist"]["tarball"]
+        self.assertTrue(tarball.endswith("/jsonstream-1.3.5.tgz"))
+        self.assertEqual(self.client.get(tarball.replace("http://testserver", "")).status_code, 200)
+        self.assertTrue(AuditEvent.objects.filter(action="package_renamed", package=pkg).exists())
+
+    def test_npm_invalid_characters_renamed(self):
+        manifest, tgz = make_npm_tgz("My Pkg!", "1.0.0", deps={})
+        self.upload(self.npm, "my-pkg-1.0.0.tgz", tgz)
+        pkg = Package.objects.get(repository=self.npm, name="my-pkg")
+        self.assertEqual(Package.lookup(self.npm, "My Pkg!"), pkg)
+
+    def test_rename_can_be_switched_off(self):
+        site = SiteSettings.get()
+        SiteSettings.objects.filter(pk=site.pk).update(rename_invalid_names=False)
+        cache.clear()
+        manifest, tgz = make_npm_tgz("JSONStream", "1.3.5", deps={})
+        self.assertContains(self.upload(self.npm, "JSONStream-1.3.5.tgz", tgz), "Invalid npm package name")
+        fn, data = make_sdist("real-name", "1.0")
+        r = self.twine_upload(self.alice_publish, "other-name-1.0.tar.gz", data)
+        self.assertEqual(r.status_code, 400)
+        self.assertFalse(Package.objects.filter(name__in=["jsonstream", "other-name"]).exists())
+
+    def test_python_metadata_mismatch_fixes_file_name(self):
+        _, data = make_sdist("real-name", "1.0")
+        r = self.twine_upload(self.alice_publish, "other-name-1.0.tar.gz", data)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertIn(b"renamed to 'real_name-1.0.tar.gz'", r.content)
+        pf = PackageFile.objects.get(version__package__normalized_name="real-name")
+        self.assertEqual(pf.filename, "real_name-1.0.tar.gz")
+
+    def test_python_invalid_name_renames_file(self):
+        fn, data = make_sdist("bad name!", "1.0")
+        r = self.twine_upload(self.alice_publish, fn, data)
+        self.assertEqual(r.status_code, 200, r.content)
+        pf = PackageFile.objects.get(version__package__normalized_name="bad-name")
+        self.assertEqual(pf.filename, "bad_name-1.0.tar.gz")
+        self.assertEqual(pf.version.package.original_name, "bad name!")
+        self.assertContains(self.client.get("/pypi/pypi/simple/bad-name/"), "bad_name-1.0.tar.gz")
+
+    def test_admin_rename(self):
+        fn, data = make_wheel("old_pkg", "1.0.0", ())
+        self.twine_upload(self.alice_publish, fn, data)
+        manifest, tgz = make_npm_tgz("old-npm", "1.0.0", deps={})
+        self.upload(self.npm, "old-npm-1.0.0.tgz", tgz)
+        # owners who are not administrators cannot rename
+        self.client.force_login(self.alice)
+        self.client.post(reverse("registry:package_action", args=["pypi", "old_pkg"]),
+                         {"action": "rename", "new_name": "new-pkg"})
+        self.assertTrue(Package.objects.filter(normalized_name="old-pkg").exists())
+
+        self.client.force_login(self.admin)
+        url = reverse("registry:package_action", args=["pypi", "old_pkg"])
+        r = self.client.post(url, {"action": "rename", "new_name": "new-pkg"})
+        self.assertEqual(r.status_code, 302)
+        pkg = Package.objects.get(normalized_name="new-pkg")
+        self.assertEqual(pkg.original_name, "old_pkg")
+        self.assertEqual(PackageFile.objects.get(version__package=pkg).filename, "new_pkg-1.0.0-py3-none-any.whl")
+        self.assertContains(self.client.get("/pypi/pypi/simple/new-pkg/"), "new_pkg-1.0.0-py3-none-any.whl")
+
+        url = reverse("registry:package_action", args=["npm", "old-npm"])
+        self.client.post(url, {"action": "rename", "new_name": "Bad Name"})  # invalid: refused
+        self.assertTrue(Package.objects.filter(repository=self.npm, name="old-npm").exists())
+        self.client.post(url, {"action": "rename", "new_name": "@hub/new-npm"})
+        doc = self.client.get("/npm/npm/old-npm").json()  # old name still resolves
+        self.assertEqual(doc["name"], "@hub/new-npm")
+        self.assertTrue(doc["versions"]["1.0.0"]["dist"]["tarball"].endswith("/new-npm-1.0.0.tgz"))
+
+
+class WrongFileNameTests(HubTestCase):
+    def test_wheel_without_version_and_tags_is_renamed(self):
+        self.client.force_login(self.alice)
+        r = self.client.post("/upload/", {"repository": self.pypi.pk,
+                                          "file": SimpleUploadedFile("annotated_doc.whl", make_tagged_wheel())},
+                             follow=True)
+        self.assertContains(r, "renamed to &#x27;annotated_doc-0.0.4-py3-none-any.whl&#x27;")
+        pf = PackageFile.objects.get(version__package__normalized_name="annotated-doc")
+        self.assertEqual((pf.filename, pf.packagetype, pf.python_version, pf.version.version),
+                         ("annotated_doc-0.0.4-py3-none-any.whl", "bdist_wheel", "py3", "0.0.4"))
+        self.assertContains(self.client.get("/pypi/pypi/simple/annotated-doc/"),
+                            "annotated_doc-0.0.4-py3-none-any.whl")
+        # the same badly named file again is recognised as already present
+        r = self.twine_upload(self.alice_publish, "annotated_doc.whl", make_tagged_wheel())
+        self.assertEqual(r.status_code, 400)
+        self.assertIn(b"already exists", r.content)
+
+    def test_twine_and_other_wrong_names(self):
+        data = make_tagged_wheel("Annotated.Doc", "1.0", ("py2-none-any", "py3-none-any"))
+        r = self.twine_upload(self.alice_publish, "annotated-doc-1.0-py3-none-any.whl", data)  # name split wrong
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertTrue(PackageFile.objects.filter(filename="annotated_doc-1.0-py2.py3-none-any.whl").exists())
+        data = make_tagged_wheel("annotated-doc", "2.0")
+        r = self.twine_upload(self.alice_publish, "annotated_doc-9.9-py3-none-any.whl", data)  # wrong version
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertTrue(PackageFile.objects.filter(filename="annotated_doc-2.0-py3-none-any.whl").exists())
+        _, sdist = make_sdist("annotated-doc", "3.0")
+        r = self.twine_upload(self.alice_publish, "annotated_doc.tar.gz", sdist)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertTrue(PackageFile.objects.filter(filename="annotated_doc-3.0.tar.gz").exists())
+
+    def test_wheel_without_tags_cannot_be_fixed(self):
+        _, data = make_wheel("no_tags", "1.0", ())  # no WHEEL file inside
+        r = self.twine_upload(self.alice_publish, "no_tags.whl", data)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn(b"tags", r.content)
+
+    def test_rejected_when_renaming_is_off(self):
+        site = SiteSettings.get()
+        SiteSettings.objects.filter(pk=site.pk).update(rename_invalid_names=False)
+        cache.clear()
+        r = self.twine_upload(self.alice_publish, "annotated_doc.whl", make_tagged_wheel())
+        self.assertEqual(r.status_code, 400)
+        self.assertIn(b"Invalid wheel filename", r.content)
+
+    def test_folder_import_shows_and_uses_fixed_name(self):
+        import os
+        import shutil
+        from registry import importers
+        root = tempfile.mkdtemp(prefix="hub-names-")
+        try:
+            with open(os.path.join(root, "annotated_doc.whl"), "wb") as fh:
+                fh.write(make_tagged_wheel())
+            [f] = importers.scan_import_dir(root, self.pypi, self.npm)[0]
+            self.assertEqual((f.name, f.version, f.stored_filename, f.present),
+                             ("annotated-doc", "0.0.4", "annotated_doc-0.0.4-py3-none-any.whl", False))
+            [job], _ = importers.import_folder(["annotated_doc.whl"], self.pypi, self.npm, self.admin, root=root)
+            self.assertEqual(job.imported, 1)
+            self.assertIn("renamed to 'annotated_doc-0.0.4-py3-none-any.whl'", job.log)
+            [f] = importers.scan_import_dir(root, self.pypi, self.npm)[0]
+            self.assertTrue(f.present)
         finally:
             shutil.rmtree(root, ignore_errors=True)
 

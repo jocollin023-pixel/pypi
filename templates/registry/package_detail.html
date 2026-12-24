@@ -11,6 +11,7 @@
       {% if package.download_blocked %}<span class="badge danger">downloads blocked</span>{% endif %}
     </div>
     <p>{{ current.summary|default:package.summary|default:"No description provided." }}</p>
+    {% if package.original_name %}<p class="muted"><small>Renamed from <code>{{ package.original_name }}</code>.</small></p>{% endif %}
   </div>
   <div class="row">
     <a class="btn" href="{% url 'forum:new_topic' 'help' %}?package={{ package.name|urlencode }}">Discuss</a>

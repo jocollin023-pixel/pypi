@@ -80,7 +80,7 @@ def _apply_dependencies(version, deps):
 
 
 def _store(repository, identity, request, *, name, version, filename, fileobj, packagetype, python_tag,
-           hashes, version_fields, package_fields, deps, source):
+           hashes, version_fields, package_fields, deps, source, renamed_from=""):
     """Create package/version/file rows and persist the file. Returns PackageFile."""
     eco = repository.ecosystem
     normalized = normalize_name(eco, name)
@@ -101,7 +101,8 @@ def _store(repository, identity, request, *, name, version, filename, fileobj, p
     with transaction.atomic():
         created_package = False
         if package is None:
-            package = Package.objects.create(repository=repository, name=name, normalized_name=normalized)
+            package = Package.objects.create(repository=repository, name=name, normalized_name=normalized,
+                                             original_name=renamed_from[:255])
             created_package = True
             if user is not None:
                 PackageMaintainer.objects.create(package=package, user=user, role=PackageMaintainer.ROLE_OWNER)
@@ -136,7 +137,13 @@ def _store(repository, identity, request, *, name, version, filename, fileobj, p
 
     log_event(AuditEvent.IMPORT if source == "import" else AuditEvent.UPLOAD, request=request, user=user,
               package=package, version=version, filename=filename, via_token=identity.via_token,
-              size=hashes.size, sha256=hashes.sha256, ecosystem=eco)
+              size=hashes.size, sha256=hashes.sha256, ecosystem=eco,
+              **({"renamed_from": renamed_from} if renamed_from else {}))
+    if renamed_from:
+        log_event(AuditEvent.PACKAGE_RENAMED, request=request, user=user, package=package, version=version,
+                  filename=filename, via_token=identity.via_token,
+                  message=f"Invalid name {renamed_from!r} stored as {name!r}", renamed_from=renamed_from)
+    pf.renamed_from = renamed_from
     return pf
 
 
@@ -154,10 +161,13 @@ def publish_python_file(repository, fileobj, filename, identity, request=None, f
         raise PublishError(f"{filename} is an npm package (it contains package.json and no Python packaging "
                            f"files). Upload it to an npm repository.")
     kind = detected.kind
+    original_filename = filename
     try:
         fn_name, fn_version, py_tag = md.parse_python_filename(filename)
+        filename_error = ""
     except md.MetadataError as exc:
-        raise PublishError(str(exc))
+        fn_name = fn_version = py_tag = ""
+        filename_error = str(exc)
 
     hashes = compute_hashes(fileobj)
     if hashes.size == 0:
@@ -176,14 +186,14 @@ def publish_python_file(repository, fileobj, filename, identity, request=None, f
 
     name = field("name") or fn_name
     version = field("version") or fn_version
-    if not md.valid_python_name(name):
-        raise PublishError(f"Invalid project name: {name!r}")
-    if normalize_name(PYTHON, name) != normalize_name(PYTHON, fn_name):
-        raise PublishError(f"Filename {filename!r} does not match project name {name!r}.")
+    if not name or not version:
+        raise PublishError(filename_error or f"Cannot read the project name and version from {filename!r}.")
     try:
         Version(version)
     except InvalidVersion:
         raise PublishError(f"Invalid PEP 440 version: {version!r}")
+    name, filename, py_tag, renamed_from = _fix_python_name(
+        name, version, filename, fileobj, detected, fn_name, fn_version, py_tag, filename_error)
 
     requires = meta.get("requires_dist")
     if requires is None and hasattr(form, "getlist"):
@@ -201,7 +211,7 @@ def publish_python_file(repository, fileobj, filename, identity, request=None, f
             repo_url = url
     stored_meta = {k: v for k, v in meta.items() if k != "description"}
 
-    return _store(
+    pf = _store(
         repository, identity, request,
         name=name, version=version, filename=filename, fileobj=fileobj, packagetype=kind,
         python_tag=py_tag if kind == "bdist_wheel" else "source", hashes=hashes,
@@ -212,8 +222,67 @@ def publish_python_file(repository, fileobj, filename, identity, request=None, f
                         "homepage": home[:500] if home.startswith(("http://", "https://")) else "",
                         "repository_url": repo_url[:500], "license": field("license")[:200],
                         "author": field("author")[:200], "keywords": field("keywords")[:500]},
-        deps=deps, source=source,
+        deps=deps, source=source, renamed_from=renamed_from,
     )
+    pf.original_filename = original_filename if original_filename != pf.filename else ""
+    return pf
+
+
+def _same_version(a, b):
+    try:
+        return Version(a) == Version(b)
+    except InvalidVersion:
+        return a == b
+
+
+def _fix_python_name(name, version, filename, fileobj, detected, fn_name, fn_version, py_tag, filename_error):
+    """Return (name, filename, python_tag, renamed_from).
+
+    pip finds files by the name and version in the file name, so the file name must agree with the package.
+    When it does not (an invalid file name such as 'annotated_doc.whl', or a name/version that differs from
+    the metadata inside the file) and the site allows renaming, the correct file name is rebuilt from the
+    metadata ('annotated_doc-0.0.4-py3-none-any.whl'). An invalid project name is corrected as well.
+    """
+    rename = SiteSettings.get().rename_invalid_names
+    renamed_from = ""
+    if not md.valid_python_name(name):
+        fixed = md.fix_python_name(name) if rename else ""
+        if not fixed:
+            raise PublishError(f"Invalid project name: {name!r}")
+        renamed_from, name = name, fixed
+
+    matches = (not filename_error and normalize_name(PYTHON, fn_name) == normalize_name(PYTHON, name)
+               and _same_version(fn_version, version))
+    if matches:
+        return name, filename, py_tag, renamed_from
+    if not rename:
+        raise PublishError(filename_error or f"Filename {filename!r} does not match project {name!r} {version}.")
+
+    tags, build = "", ""
+    if detected.kind == ft.WHEEL:
+        try:
+            tags, build = md.read_wheel_tags(fileobj)
+        except md.MetadataError as exc:
+            raise PublishError(str(exc))
+        if not tags and not filename_error:  # keep the tags of a file name that was only partly wrong
+            m = md.WHEEL_RE.match(filename)
+            tags, build = f"{m.group('py')}-{m.group('abi')}-{m.group('plat')}", m.group("build") or ""
+    try:
+        filename = md.python_filename(detected.ext, name, version, tags, build)
+    except md.MetadataError as exc:
+        raise PublishError(f"{filename_error or 'Wrong file name.'} {exc}".strip())
+    py_tag = tags.split("-")[0] if tags else "source"
+    return name, filename, py_tag, renamed_from
+
+
+def rename_note(pf):
+    """Human-readable note about automatic renames of an uploaded file, or ''."""
+    notes = []
+    if getattr(pf, "original_filename", ""):
+        notes.append(f"file {pf.original_filename!r} renamed to {pf.filename!r}")
+    if getattr(pf, "renamed_from", ""):
+        notes.append(f"invalid name {pf.renamed_from!r} stored as {pf.version.package.name!r}")
+    return "; ".join(notes)
 
 
 # --------------------------------------------------------------------------- npm
@@ -252,8 +321,13 @@ def store_npm_version(repository, manifest, tarball_bytes, identity, request=Non
                       expected_shasum=None, expected_integrity=None):
     name = manifest.get("name", "")
     version = str(manifest.get("version", ""))
+    renamed_from = ""
     if not md.valid_npm_name(name):
-        raise PublishError(f"Invalid npm package name: {name!r}")
+        fixed = md.fix_npm_name(name) if SiteSettings.get().rename_invalid_names else ""
+        if not fixed:
+            raise PublishError(f"Invalid npm package name: {name!r}")
+        renamed_from, name = name, fixed
+        manifest = {**manifest, "name": fixed}
     if not version or not md._SEMVER_OK(version):
         raise PublishError(f"Invalid semver version: {version!r}")
     fileobj = io.BytesIO(tarball_bytes)
@@ -270,9 +344,55 @@ def store_npm_version(repository, manifest, tarball_bytes, identity, request=Non
         name=name, version=version, filename=md.npm_tarball_filename(name, version), fileobj=fileobj,
         packagetype=PackageFile.TYPE_NPM, python_tag="", hashes=hashes,
         version_fields={"summary": fields["summary"], "metadata": _clean_manifest(manifest)},
-        package_fields=fields, deps=md.npm_dependencies(manifest), source=source,
+        package_fields=fields, deps=md.npm_dependencies(manifest), source=source, renamed_from=renamed_from,
     )
     return pf
+
+
+def rename_package(package, new_name, request=None):
+    """Rename a package (administrators). Python file names are rewritten to match, npm tarballs get the new
+    <name>-<version>.tgz name, and the old name is kept in original_name (npm requests for it still work)."""
+    eco = package.ecosystem
+    new_name = (new_name or "").strip()
+    valid = md.valid_python_name if eco == PYTHON else md.valid_npm_name
+    if not valid(new_name):
+        raise PublishError(f"{new_name!r} is not a valid {package.repository.get_ecosystem_display()} package name.")
+    if new_name == package.name:
+        raise PublishError("The package already has this name.")
+    normalized = normalize_name(eco, new_name)
+    if Package.objects.filter(repository=package.repository, normalized_name=normalized).exclude(pk=package.pk).exists():
+        raise PublishError(f"Another package in {package.repository.slug} is already called {new_name}.")
+
+    old_name = package.name
+    files = list(PackageFile.objects.filter(version__package=package).select_related("version"))
+    new_filenames = {}
+    for f in files:
+        if eco == PYTHON:
+            new_filenames[f.pk] = md.python_filename_for(f.filename, old_name, new_name)
+        else:
+            new_filenames[f.pk] = md.npm_tarball_filename(new_name, f.version.version)
+    if eco == PYTHON:
+        clash = (PackageFile.objects.filter(repository=package.repository, filename__in=new_filenames.values())
+                 .exclude(version__package=package).values_list("filename", flat=True).first())
+        if clash:
+            raise PublishError(f"A file called {clash} already exists in {package.repository.slug}.")
+
+    with transaction.atomic():
+        for f in files:
+            f.filename = new_filenames[f.pk]
+            f.save(update_fields=["filename"])
+        if eco == NODE:
+            for v in package.versions.all():
+                if v.metadata and v.metadata.get("name"):
+                    v.metadata = {**v.metadata, "name": new_name}
+                    v.save(update_fields=["metadata"])
+        package.original_name = package.original_name or old_name
+        package.name = new_name
+        package.normalized_name = normalized
+        package.save()
+    log_event(AuditEvent.PACKAGE_RENAMED, request=request, package=package,
+              message=f"Renamed {old_name} to {new_name}", renamed_from=old_name)
+    return package
 
 
 def publish_npm(repository, url_name, body, identity, request=None):

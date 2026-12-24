@@ -133,6 +133,30 @@ message saying where it belongs. npm tarballs are always served to npm as `<name
 whatever their original file name. The same rules apply to uploads, twine, admin imports, the import
 folder and `tools/hub-import`.
 
+## Invalid package names
+
+Some packages have names the hub would otherwise reject. Examples are old npm packages with capital
+letters (`JSONStream`) or characters npm no longer allows, and Python files with a wrong file name. pip
+only finds a Python file if its name follows `{name}-{version}-{python}-{abi}-{platform}.whl` or
+`{name}-{version}.tar.gz` and matches the metadata inside the file. With **Admin → Settings → Rename invalid names** on (the default), these are stored
+under a corrected valid name instead of being rejected:
+
+| Case | Stored as |
+|---|---|
+| npm `JSONStream` | `jsonstream` |
+| npm `My Pkg!` | `my-pkg` |
+| Python `annotated_doc.whl` (no version or tags in the name) | `annotated_doc-0.0.4-py3-none-any.whl`, using the name, version and tags read from inside the wheel |
+| Python `annotated_doc.tar.gz` | `annotated_doc-0.0.4.tar.gz` |
+| Python file whose name or version differs from its metadata | file renamed to match the metadata |
+| Python `bad name!-1.0.tar.gz` | project `bad-name`, file `bad_name-1.0.tar.gz` |
+
+The original name is kept on the package page. npm requests for the original name still resolve, so
+projects that depend on `JSONStream` keep installing. Each rename is noted in the import log, the upload
+message and the audit log (`package_renamed`). Turn the setting off to reject such packages instead.
+
+Administrators can also rename any package on its **Manage** page. Python file names are rewritten to
+the new name. npm tarballs are served as `<new-name>-<version>.tgz`, and the old name remains an alias.
+
 ## Importing from local storage (no upload)
 
 Package files already on the server are imported straight from disk; nothing goes through HTTP.

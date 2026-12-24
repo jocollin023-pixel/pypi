@@ -89,6 +89,10 @@ class Package(models.Model):
     author = models.CharField(max_length=200, blank=True)
     keywords = models.CharField(max_length=500, blank=True)
     dist_tags = models.JSONField(default=dict, blank=True)
+    original_name = models.CharField(
+        max_length=255, blank=True,
+        help_text="The name the package had before it was renamed (automatically for an invalid name, or by an "
+                  "administrator). npm requests for this name still find the package.")
 
     download_blocked = models.BooleanField(default=False)
     blocked_reason = models.CharField(max_length=255, blank=True)
@@ -103,6 +107,18 @@ class Package(models.Model):
 
     def __str__(self):
         return self.name
+
+    @classmethod
+    def lookup(cls, repository, name):
+        """The package called `name`, or the one that was renamed from `name`."""
+        eco = repository.ecosystem
+        normalized = normalize_name(eco, name)
+        package = cls.objects.filter(repository=repository, normalized_name=normalized).first()
+        if package is None and name:
+            for candidate in cls.objects.filter(repository=repository).exclude(original_name=""):
+                if normalize_name(eco, candidate.original_name) == normalized:
+                    return candidate
+        return package
 
     @property
     def ecosystem(self):

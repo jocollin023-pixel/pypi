@@ -57,6 +57,13 @@ class SiteSettings(models.Model):
     )
     max_upload_mb = models.PositiveIntegerField(default=200)
 
+    # Packages
+    rename_invalid_names = models.BooleanField(
+        default=True,
+        help_text="When a package has an invalid name (e.g. legacy npm names with capitals such as JSONStream, "
+                  "or a Python file whose name does not match its metadata), store it under a corrected valid "
+                  "name instead of rejecting it. The original name is kept, and npm requests for it still work.")
+
     class Meta:
         verbose_name = "site settings"
         verbose_name_plural = "site settings"

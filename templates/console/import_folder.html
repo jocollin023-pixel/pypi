@@ -18,7 +18,7 @@
     <tr><th><input type="checkbox" data-select-all="files"></th><th>File</th><th>Type</th><th>Package</th><th>Version</th><th class="num">Size</th><th>Status</th></tr>
     {% for f in files %}<tr>
       <td><input type="checkbox" name="files" value="{{ f.relpath }}"{% if not f.present %} checked{% endif %}></td>
-      <td class="mono"><small>{{ f.relpath }}</small></td>
+      <td class="mono"><small>{{ f.relpath }}</small>{% if f.stored_filename %}<br><small class="muted">→ stored as {{ f.stored_filename }}</small>{% endif %}</td>
       <td class="nowrap">{% include "includes/eco_badge.html" with eco=f.ecosystem %} <small class="muted">{% if f.kind == "bdist_wheel" %}wheel{% elif f.kind == "sdist" %}sdist{% else %}tarball{% endif %}</small></td>
       <td>{{ f.name|default:"?" }}</td><td>{{ f.version|default:"?" }}</td>
       <td class="num nowrap">{{ f.size|filesizeformat }}</td>
