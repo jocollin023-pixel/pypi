@@ -6,9 +6,14 @@
 <div class="grid two">
   <div class="card">
     <h3>Upload files</h3>
-    <form method="post" enctype="multipart/form-data" class="form">{% csrf_token %}{{ upload_form.as_div }}
-      <div><label>Files</label><input type="file" name="files" multiple accept="{{ file_types.accept }}"><span class="helptext">Python repositories: {{ file_types.python }}. npm repositories: {{ file_types.node }}. A .tar.gz is checked to see whether it is a Python sdist or an npm tarball. Multiple files allowed. Files already present are skipped.</span></div>
-      <button class="btn primary">Upload &amp; import</button></form>
+    <form method="post" enctype="multipart/form-data" class="form" data-batch-upload>{% csrf_token %}{{ upload_form.as_div }}
+      <div><label>Files</label><input type="file" name="files" multiple accept="{{ file_types.accept }}"><span class="helptext">Python repositories: {{ file_types.python }}. npm repositories: {{ file_types.node }}. A .tar.gz is checked to see whether it is a Python sdist or an npm tarball. Choose as many files as you like: large uploads are sent in batches. Files already present are skipped.</span></div>
+      <button class="btn primary">Upload &amp; import</button>
+      <div class="upload-progress" hidden>
+        <div class="progress-head"><strong data-u="headline">Uploading…</strong><span class="muted" data-u="count"></span></div>
+        <div class="meter big" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div data-u="bar" style="width:0%"></div></div>
+        <p class="muted" data-u="detail"></p>
+      </div></form>
   </div>
   <div class="card">
     <h3>Offline import tool</h3>

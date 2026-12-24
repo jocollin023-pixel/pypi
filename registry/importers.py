@@ -95,12 +95,21 @@ def import_npm_folder(repo, path, identity, request=None):
         return import_one(repo, File(fileobj, name=name), name, identity, request)
 
 
-def run_upload_import(job, files, user, request=None):
+def run_upload_import(job, files, user, request=None, final=True):
+    """Import uploaded files into job.repository.
+
+    The console sends a large upload in several requests (batches) that all add to one job: only the last
+    one passes final=True, which marks the job finished; until then it stays "running"."""
     identity = Identity(user=user)
     for f in files:
+        job.current = f.name[:255]
         status, message = import_one(job.repository, f, f.name, identity, request)
         _record(job, status, f.name, message)
-    return _finish(job)
+    job.current = ""
+    if final:
+        return _finish(job)
+    job.save()
+    return job
 
 
 # --------------------------------------------------------------------------- import folder

@@ -156,6 +156,11 @@ HUB_IMPORT_DIR = Path(env("IMPORT_DIR", str(BASE_DIR / "import")))
 
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+# Without JavaScript, Admin -> Import packages sends every chosen file (and the import folder page every ticked
+# item) in one request; Django's defaults (100 files, 1000 fields) are too low for that. The pages' scripts send
+# large uploads in batches and the ticked items as one field, so these only matter as a fallback.
+DATA_UPLOAD_MAX_NUMBER_FILES = int(env("UPLOAD_MAX_FILES", "1000"))
+DATA_UPLOAD_MAX_NUMBER_FIELDS = int(env("UPLOAD_MAX_FIELDS", "10000"))
 # npm publish sends the tarball base64-encoded in a JSON body.
 NPM_MAX_PUBLISH_BYTES = int(env("NPM_MAX_PUBLISH_MB", "300")) * 1024 * 1024
 

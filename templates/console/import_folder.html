@@ -11,7 +11,7 @@
   <p class="muted">Sub-folders are scanned. Python files ({{ file_types.python }}) go to the Python repository, npm tarballs ({{ file_types.node }}) to the npm repository. <code>.tar.gz</code> and <code>.tgz</code> archives are opened to tell a Python sdist (PKG-INFO / setup.py / pyproject.toml) from an npm tarball (package.json). Installed npm packages (a <code>node_modules</code> folder or unpacked package folders with a <code>package.json</code>) are packed like <code>npm pack</code> and go to the npm repository; these folders are always left in place. The <code>_imported</code> sub-folder (where imported files are moved) is ignored.</p>
 </div>
 
-<form method="post" class="card flush">{% csrf_token %}
+<form method="post" class="card flush" data-pack-selection="files">{% csrf_token %}
   <div class="form" style="padding:1rem 1.25rem 0">{{ form.as_div }}</div>
   <h3 style="padding:0 1.25rem">{{ files|length }} item{{ files|length|pluralize }} waiting{% if files %} · {{ new_count }} new{% endif %}{% if truncated %} <small class="muted">(list truncated; "Import all" still imports everything)</small>{% endif %}</h3>
   <div class="table-wrap"><table>

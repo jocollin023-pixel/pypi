@@ -1582,3 +1582,71 @@ class BackgroundImportTests(TransactionTestCase):
             self.assertEqual((d["status"], d["imported"], d["total"]), ("done", 3, 3), d["log"])
             self.assertEqual(Package.objects.filter(repository=npm).count(), 3)
             self.assertTrue(os.path.isdir(os.path.join(root, "app", "node_modules", "left-pad")))
+
+
+class ManyFilesUploadTests(HubTestCase):
+    def test_admin_upload_of_many_files(self):
+        from registry.models import ImportJob
+        self.client.force_login(self.admin)
+        files = []
+        for i in range(150):
+            fn, data = make_wheel("many_pkg", f"1.0.{i}", ())
+            files.append(SimpleUploadedFile(fn, data, "application/zip"))
+        r = self.client.post(reverse("console:import"), {"file-repository": self.pypi.pk, "files": files})
+        self.assertEqual(r.status_code, 302, r.content[:300])
+        job = ImportJob.objects.get(source="upload")
+        self.assertEqual((job.imported, job.failed), (150, 0), job.log[-500:])
+
+    def test_import_folder_with_many_selected(self):
+        import os
+        self.client.force_login(self.admin)
+        with tempfile.TemporaryDirectory() as root:
+            names = []
+            for i in range(1200):
+                name = f"missing-{i}.whl"   # not real files: only the request size matters here
+                names.append(name)
+            with override_settings(HUB_IMPORT_DIR=root):
+                r = self.client.post(reverse("console:import_folder"), {
+                    "python_repository": self.pypi.pk, "node_repository": self.npm.pk, "after": "keep",
+                    "files": names})
+            self.assertNotEqual(r.status_code, 400)
+
+    def test_batched_upload_adds_to_one_job(self):
+        from registry.models import ImportJob
+        self.client.force_login(self.admin)
+        url = reverse("console:import")
+        hdr = {"HTTP_X_UPLOAD_BATCH": "1"}
+
+        def batch(start, extra):
+            files = [SimpleUploadedFile(*make_wheel("batch_pkg", f"2.0.{i}", ())[:2], "application/zip")
+                     for i in range(start, start + 3)]
+            return self.client.post(url, {"file-repository": self.pypi.pk, "files": files, "total": "9", **extra}, **hdr)
+
+        first = batch(0, {}).json()
+        job = ImportJob.objects.get(pk=first["job"])
+        self.assertEqual((job.status, job.total, job.imported), ("running", 9, 3))
+        self.assertEqual(self.client.get(reverse("console:import_job_status", args=[job.pk])).json()["percent"], 33)
+        batch(3, {"job": job.pk})
+        last = batch(6, {"job": job.pk, "last": "1"}).json()
+        self.assertEqual((last["status"], last["imported"], last["url"]), ("done", 9, f"/manage/import/{job.pk}/"))
+        self.assertEqual(ImportJob.objects.filter(source="upload").count(), 1)
+        # a finished job, or somebody else's, can't be added to
+        self.assertEqual(batch(9, {"job": job.pk}).status_code, 404)
+        self.assertEqual(self.client.post(url, {"file-repository": self.pypi.pk}, **hdr).status_code, 400)
+        r = self.client.get(url)
+        self.assertContains(r, "data-batch-upload")
+
+    def test_import_folder_selection_as_one_field(self):
+        import os
+        self.client.force_login(self.admin)
+        with tempfile.TemporaryDirectory() as root:
+            fn, data = make_wheel("listed_pkg", "1.0.0", ())
+            with open(os.path.join(root, fn), "wb") as fh:
+                fh.write(data)
+            names = [fn] + [f"missing-{i}.whl" for i in range(5000)]
+            with override_settings(HUB_IMPORT_DIR=root):
+                r = self.client.post(reverse("console:import_folder"), {
+                    "python_repository": self.pypi.pk, "node_repository": self.npm.pk, "after": "keep",
+                    "files_list": "\n".join(names)})
+            self.assertEqual(r.status_code, 302)
+            self.assertTrue(Package.objects.filter(repository=self.pypi, name="listed_pkg").exists())

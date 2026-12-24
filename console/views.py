@@ -11,6 +11,7 @@ from django.core.paginator import Paginator
 from django.db.models import Count, Max, Q, Sum
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
@@ -657,13 +658,31 @@ def import_packages(request):
     if request.method == "POST":
         upload_form = ImportUploadForm(request.POST, prefix="file")
         files = request.FILES.getlist("files")
+        # The page's script sends many files in batches: each batch is one request, all batches add to one job
+        # (the first creates it, the others pass its id) and the last one finishes it.
+        batched = request.headers.get("X-Upload-Batch") == "1"
         if upload_form.is_valid() and files:
             repo = upload_form.cleaned_data["repository"]
-            job = ImportJob.objects.create(source=ImportJob.SOURCE_UPLOAD, repository=repo,
-                                           query="\n".join(f.name for f in files), created_by=request.user)
-            importers.run_upload_import(job, files, request.user, request)
+            names = "\n".join(f.name for f in files)
+            if batched and request.POST.get("job"):
+                job = get_object_or_404(ImportJob, pk=request.POST["job"], source=ImportJob.SOURCE_UPLOAD,
+                                        created_by=request.user, status=ImportJob.STATUS_RUNNING, repository=repo)
+                job.query = (job.query + "\n" + names)[:200000]
+            else:
+                total = request.POST.get("total", "")
+                job = ImportJob.objects.create(source=ImportJob.SOURCE_UPLOAD, repository=repo, query=names,
+                                               created_by=request.user,
+                                               total=int(total) if total.isdigit() else len(files))
+            final = not batched or request.POST.get("last") == "1"
+            importers.run_upload_import(job, files, request.user, request, final=final)
+            if batched:
+                return JsonResponse({"job": job.pk, "url": reverse("console:import_job", args=[job.pk]),
+                                     "imported": job.imported, "skipped": job.skipped, "failed": job.failed,
+                                     "done": job.done, "status": job.status})
             _report(request, job)
             return redirect("console:import_job", pk=job.pk)
+        if batched:
+            return JsonResponse({"error": "Choose a repository and at least one file."}, status=400)
         messages.error(request, "Choose a repository and at least one file.")
     jobs = ImportJob.objects.select_related("repository", "created_by")[:30]
     return render(request, "console/import.html", {"upload_form": upload_form, "jobs": jobs})
@@ -676,7 +695,10 @@ def import_folder(request):
     form = ImportFolderForm(request.POST or None)
     if request.method == "POST":
         if form.is_valid():
-            selected = request.POST.getlist("files")
+            # the page's script sends the ticked items as one newline-separated field ("files_list"), so a
+            # selection of thousands is one form field instead of thousands
+            selected = request.POST.getlist("files") + [
+                line.strip() for line in request.POST.get("files_list", "").splitlines() if line.strip()]
             if request.POST.get("all"):
                 selected = [f.relpath for f in importers.scan_import_dir(root)[0]]
             if not selected:

@@ -294,3 +294,116 @@ document.querySelectorAll("textarea[data-markdown]").forEach(function (area) {
     tick();
   });
 })();
+
+// Import folder: send the ticked items as one newline-separated field instead of one field per checkbox,
+// so a selection of thousands stays within the server's limit on form fields.
+document.querySelectorAll("form[data-pack-selection]").forEach(function (form) {
+  const name = form.dataset.packSelection;
+  form.addEventListener("submit", function (e) {
+    if (e.submitter && e.submitter.name === "all") return;   // "Import all" needs no list
+    const boxes = form.querySelectorAll('input[type=checkbox][name="' + name + '"]');
+    const list = document.createElement("textarea");
+    list.name = name + "_list";
+    list.hidden = true;
+    list.value = Array.prototype.filter.call(boxes, function (b) { return b.checked; })
+      .map(function (b) { return b.value; }).join("\n");
+    form.appendChild(list);
+    boxes.forEach(function (b) { b.disabled = true; });
+  });
+  // coming back with the browser's Back button: make the checkboxes usable again
+  window.addEventListener("pageshow", function () {
+    form.querySelectorAll('input[type=checkbox][name="' + name + '"]').forEach(function (b) { b.disabled = false; });
+    form.querySelectorAll('textarea[name="' + name + '_list"]').forEach(function (t) { t.remove(); });
+  });
+});
+
+// Admin upload: many files are sent in batches (one request per batch, all adding to one import job), with a
+// progress bar. One huge request would hit the server's limits on files per request and could time out.
+document.querySelectorAll("form[data-batch-upload]").forEach(function (form) {
+  const MAX_FILES = 50;
+  const MAX_BYTES = 200 * 1024 * 1024;
+  const box = form.querySelector(".upload-progress");
+  const ui = function (k) { return form.querySelector('[data-u="' + k + '"]'); };
+  const fmt = function (n) { return Number(n).toLocaleString(); };
+  function batches(files) {
+    const out = [];
+    let cur = [], size = 0;
+    files.forEach(function (f) {
+      if (cur.length && (cur.length >= MAX_FILES || size + f.size > MAX_BYTES)) { out.push(cur); cur = []; size = 0; }
+      cur.push(f); size += f.size;
+    });
+    if (cur.length) out.push(cur);
+    return out;
+  }
+  function send(batch, extra, onProgress) {
+    return new Promise(function (resolve, reject) {
+      const data = new FormData();
+      form.querySelectorAll("input:not([type=file]), select, textarea").forEach(function (el) {
+        if (el.name && !el.disabled) data.append(el.name, el.value);
+      });
+      Object.keys(extra).forEach(function (k) { data.append(k, extra[k]); });
+      batch.forEach(function (f) { data.append("files", f, f.name); });
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", form.action || location.href);
+      xhr.setRequestHeader("X-Upload-Batch", "1");
+      xhr.upload.onprogress = function (e) { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+      xhr.onload = function () {
+        let body = null;
+        try { body = JSON.parse(xhr.responseText); } catch (err) { /* not JSON */ }
+        if (xhr.status === 200 && body) resolve(body);
+        else reject(new Error((body && body.error) || ("The server answered " + xhr.status + " " + xhr.statusText)));
+      };
+      xhr.onerror = function () { reject(new Error("The connection to the server was lost.")); };
+      xhr.send(data);
+    });
+  }
+  form.addEventListener("submit", function (e) {
+    const input = form.querySelector('input[type=file][name="files"]');
+    const files = Array.prototype.slice.call(input.files || []);
+    if (!files.length || !window.FormData || !window.XMLHttpRequest) return;   // plain form post
+    e.preventDefault();
+    const parts = batches(files);
+    const totalBytes = files.reduce(function (s, f) { return s + f.size; }, 0) || 1;
+    const button = form.querySelector("button");
+    button.disabled = true;
+    box.hidden = false;
+    let sentBytes = 0, done = 0, job = null;
+    ui("headline").textContent = "Uploading " + fmt(files.length) + " file" + (files.length === 1 ? "" : "s") + "…";
+    function show(fraction, current) {
+      const pct = Math.min(99, Math.floor(((sentBytes + fraction * current) / totalBytes) * 100));
+      ui("bar").style.width = pct + "%";
+      ui("bar").parentElement.setAttribute("aria-valuenow", pct);
+    }
+    (function next(i) {
+      if (i >= parts.length) {
+        ui("bar").style.width = "100%";
+        ui("headline").textContent = "Done";
+        location.href = job.url;
+        return;
+      }
+      const batch = parts[i];
+      const bytes = batch.reduce(function (s, f) { return s + f.size; }, 0);
+      ui("count").textContent = fmt(done) + " / " + fmt(files.length) + " files";
+      ui("detail").textContent = "Batch " + (i + 1) + " of " + parts.length + ": " + batch[0].name +
+        (batch.length > 1 ? " and " + (batch.length - 1) + " more" : "");
+      const extra = { total: files.length };
+      if (job) extra.job = job.job;
+      if (i === parts.length - 1) extra.last = "1";
+      send(batch, extra, function (f) { show(f, bytes); }).then(function (body) {
+        job = body;
+        sentBytes += bytes;
+        done += batch.length;
+        show(0, 0);
+        ui("count").textContent = fmt(done) + " / " + fmt(files.length) + " files";
+        ui("detail").textContent = fmt(body.imported) + " imported, " + fmt(body.skipped) + " skipped, " +
+          fmt(body.failed) + " failed so far";
+        next(i + 1);
+      }).catch(function (err) {
+        ui("headline").textContent = "Upload stopped";
+        ui("detail").textContent = err.message + (job ? " Files sent so far are in import job #" + job.job + "." : "");
+        box.classList.add("failed");
+        button.disabled = false;
+      });
+    })(0);
+  });
+});

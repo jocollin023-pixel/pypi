@@ -263,6 +263,7 @@ comment and values may be quoted. Set `HUB_ENV_FILE` to read a different file.
 | `HUB_DB_CONN_MAX_AGE` | `60` | Seconds to keep database connections open |
 | `HUB_TIME_ZONE` | `UTC` | Display time zone. Any zone works; MySQL's time-zone tables are not needed |
 | `HUB_NPM_MAX_PUBLISH_MB` | 300 | Max `npm publish` body |
+| `HUB_UPLOAD_MAX_FILES` / `HUB_UPLOAD_MAX_FIELDS` | `1000` / `10000` | Files / form fields per request. Admin → Import packages uploads in batches of 50 files, so these only matter without JavaScript |
 | `HUB_IMPORT_BACKGROUND` | `true` | Run server-folder imports in a background thread with live progress (`false`: run them inside the request) |
 
 Runtime settings (authentication requirement, registration, download switches, monitoring thresholds,
