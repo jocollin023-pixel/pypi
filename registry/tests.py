@@ -1072,6 +1072,8 @@ class MarkdownTests(HubTestCase):
         self.assertNotContains(r, "<script>alert(1)")
         Package.objects.filter(normalized_name="md-pkg").update(description="Plain *text*", description_content_type="text/x-rst")
         cache.clear()
+        self.assertContains(self.client.get("/p/pypi/md-pkg/"), '<div class="markdown rst"><p>Plain <em>text</em></p>')
+        Package.objects.filter(normalized_name="md-pkg").update(description_content_type="text/plain")
         self.assertContains(self.client.get("/p/pypi/md-pkg/"), '<pre class="readme-plain">Plain *text*</pre>')
 
     def test_forum_posts_markdown_and_preview(self):
@@ -1357,3 +1359,20 @@ class ApiKeyWordingAndUserDownloadTests(HubTestCase):
     def set_require_key(self):
         SiteSettings.objects.update(require_api_key=True)
         cache.clear()
+
+
+class RstDescriptionTests(HubTestCase):
+    def test_rst_rendered_safely(self):
+        from core.templatetags.hub_markdown import readme
+        src = ("Title\n=====\n\nSee `SQLAlchemy <http://www.sqlalchemy.org>`_.\n\n* one\n* two\n\n"
+               ".. note:: Careful\n\n.. raw:: html\n\n   <script>alert(1)</script>\n\n"
+               ".. include:: C:/Windows/win.ini\n\n`bad <javascript:alert(1)>`_\n")
+        html = str(readme(src, "text/x-rst"))
+        self.assertIn('<div class="markdown rst">', html)
+        self.assertIn('<a href="http://www.sqlalchemy.org"', html)
+        self.assertIn("<li>", html)
+        self.assertIn("Careful", html)
+        for bad in ("<script", "alert(1)</script>", "javascript:", "[fonts]", "`SQLAlchemy"):
+            self.assertNotIn(bad, html)
+        plain = str(readme("a < b\n  indented", "text/plain"))
+        self.assertIn('<pre class="readme-plain">a &lt; b', plain)

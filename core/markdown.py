@@ -20,7 +20,7 @@ ALLOWED_TAGS = {
     "a", "abbr", "b", "blockquote", "br", "code", "dd", "del", "details", "div", "dl", "dt", "em",
     "h1", "h2", "h3", "h4", "h5", "h6", "hr", "i", "img", "ins", "kbd", "li", "ol", "p", "pre", "q",
     "s", "samp", "small", "span", "strong", "sub", "summary", "sup", "table", "tbody", "td", "tfoot", "th",
-    "thead", "tr", "u", "ul", "picture", "source",
+    "thead", "tr", "u", "ul", "picture", "source", "aside",
 }
 ALLOWED_ATTRIBUTES = {
     "a": {"href", "title", "id", "name"},
@@ -29,7 +29,7 @@ ALLOWED_ATTRIBUTES = {
     "abbr": {"title"},
     "th": {"align", "colspan", "rowspan", "style"},
     "td": {"align", "colspan", "rowspan", "style"},
-    "p": {"align"}, "div": {"align"}, "h1": {"align", "id"}, "h2": {"id"}, "h3": {"id"}, "h4": {"id"},
+    "p": {"align", "class"}, "div": {"align", "class"}, "aside": {"class"}, "h1": {"align", "id"}, "h2": {"id"}, "h3": {"id"}, "h4": {"id"},
     "code": {"class"}, "pre": {"class"}, "span": {"class"},
     "ol": {"start"}, "li": {"id"}, "sup": {"id"}, "details": {"open"},
 }
@@ -78,6 +78,50 @@ def render_markdown(text, hard_breaks=False):
         html = _render(text, hard_breaks)
         cache.set(key, html, 3600)
     return mark_safe(html)
+
+
+_RST_SETTINGS = {
+    # Never read files, include raw HTML or run anything: the description comes from an uploaded package.
+    "file_insertion_enabled": False,
+    "raw_enabled": False,
+    "_disable_config": True,
+    "report_level": 5,           # don't put warnings / errors into the page
+    "halt_level": 5,
+    "warning_stream": False,
+    "syntax_highlight": "none",
+    "doctitle_xform": False,     # keep the first heading in the body
+    "initial_header_level": 2,
+    "cloak_email_addresses": True,
+    "embed_stylesheet": False,
+}
+
+
+def _render_rst(text):
+    from docutils.core import publish_parts
+
+    try:
+        html = publish_parts(text, writer_name="html5", settings_overrides=dict(_RST_SETTINGS))["body"]
+    except Exception:  # broken markup: the caller falls back to plain text
+        return None
+    return nh3.clean(html, tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRIBUTES, url_schemes=URL_SCHEMES,
+                     link_rel="nofollow noopener noreferrer", strip_comments=True)
+
+
+def render_rst(text):
+    """reStructuredText -> sanitised HTML (marked safe), or None if docutils can't parse it. Cached."""
+    text = text or ""
+    if not text.strip():
+        return mark_safe("")
+    key = "rst:%s" % hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()
+    html = cache.get(key)
+    if html is None:
+        html = _render_rst(text) or ""
+        cache.set(key, html, 3600)
+    return mark_safe(html) if html else None
+
+
+def is_rst(content_type):
+    return (content_type or "").split(";")[0].strip().lower() == "text/x-rst"
 
 
 def is_markdown(content_type):

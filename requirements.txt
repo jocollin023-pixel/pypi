@@ -3,6 +3,7 @@ packaging>=24
 mysqlclient>=2.2.1
 markdown>=3.6
 nh3>=0.2.17
+docutils>=0.20
 pillow>=10
 # Production WSGI server (optional):
 # gunicorn>=23        # Linux
